@@ -21,11 +21,15 @@ export const allowedOrigins = [
   'http://localhost:3000'
 ].filter(Boolean) as string[];
 
+// Hanya mengizinkan subdomain Vercel milik project CampusFind (production & branch preview)
+export const CAMPUSFIND_VERCEL_REGEX = /^https:\/\/(campusfind|campusfind-[a-zA-Z0-9_-]+)\.vercel\.app$/;
+
 export const isOriginAllowed = (origin: string | undefined): boolean => {
   // Izinkan request tanpa origin (seperti curl, mobile app, postman, serverless invoke)
   if (!origin) return true;
-  if (allowedOrigins.includes(origin) || allowedOrigins.includes('*')) return true;
-  if (origin.endsWith('.vercel.app')) return true;
+  const cleanOrigin = origin.replace(/\/$/, '');
+  if (allowedOrigins.includes(cleanOrigin) || allowedOrigins.includes('*')) return true;
+  if (CAMPUSFIND_VERCEL_REGEX.test(cleanOrigin)) return true;
   return false;
 };
 
