@@ -105,11 +105,12 @@ export const listReports = async (req: Request, res: Response, next: NextFunctio
     const where: any = {};
     if (Status) where.Status = Status;
     if (Type) where.Type = Type;
-    if (Search) {
+    if (Search && Search.trim()) {
+      const keyword = Search.trim();
       where.OR = [
-        { Title: { contains: Search } },
-        { Location: { contains: Search } },
-        { Reporter: { Name: { contains: Search } } },
+        { Title: { contains: keyword, mode: 'insensitive' } },
+        { Location: { contains: keyword, mode: 'insensitive' } },
+        { Reporter: { Name: { contains: keyword, mode: 'insensitive' } } },
       ];
     }
 
@@ -345,11 +346,12 @@ export const listUsers = async (req: Request, res: Response, next: NextFunction)
 
     const where: any = {};
     if (Role) where.Role = Role;
-    if (Search) {
+    if (Search && Search.trim()) {
+      const keyword = Search.trim();
       where.OR = [
-        { Name: { contains: Search } },
-        { Email: { contains: Search } },
-        { StudentNumber: { contains: Search } },
+        { Name: { contains: keyword, mode: 'insensitive' } },
+        { Email: { contains: keyword, mode: 'insensitive' } },
+        { StudentNumber: { contains: keyword, mode: 'insensitive' } },
       ];
     }
 

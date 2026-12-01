@@ -43,17 +43,17 @@ export class SearchService {
       where.Type = params.type;
     }
 
-    if (params.location) {
-      where.Location = { contains: params.location };
+    if (params.location && params.location.trim()) {
+      where.Location = { contains: params.location.trim(), mode: 'insensitive' };
     }
 
     // US-03 AC 1: Pencarian berdasarkan keyword pada judul, deskripsi, atau lokasi
     if (params.keyword && params.keyword.trim()) {
       const keyword = params.keyword.trim();
       where.OR = [
-        { Title: { contains: keyword } },
-        { Description: { contains: keyword } },
-        { Location: { contains: keyword } },
+        { Title: { contains: keyword, mode: 'insensitive' } },
+        { Description: { contains: keyword, mode: 'insensitive' } },
+        { Location: { contains: keyword, mode: 'insensitive' } },
       ];
     }
 
