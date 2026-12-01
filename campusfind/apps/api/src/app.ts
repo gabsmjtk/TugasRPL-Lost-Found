@@ -17,23 +17,48 @@ app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
 export const TRUSTED_VERCEL_ORIGINS = [
   'https://tugas-rpl-lost-found.vercel.app',
   'https://tugas-rpl-lost-found-git-p10-bugfix-ariel-f746.vercel.app',
-  'https://campusfind-web.vercel.app',
-  'https://campusfind.vercel.app',
 ];
 
-export const allowedOrigins = [
-  process.env.CLIENT_URL,
-  process.env.FRONTEND_URL,
-  ...TRUSTED_VERCEL_ORIGINS,
-  'http://localhost:5173',
-  'http://localhost:3000',
-].filter(Boolean) as string[];
+export const parseExplicitOrigins = (...values: Array<string | undefined>): string[] => {
+  const result: string[] = [];
+  for (const raw of values) {
+    if (!raw) continue;
+    for (const part of raw.split(',')) {
+      const trimmed = part.trim();
+      if (!trimmed || trimmed.includes('*')) continue;
+      try {
+        const parsed = new URL(trimmed);
+        if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+          result.push(parsed.origin);
+        }
+      } catch {
+        // Abaikan nilai environment yang bukan URL origin valid
+      }
+    }
+  }
+  return result;
+};
 
-export const isOriginAllowed = (origin: string | undefined): boolean => {
+export const buildAllowedOrigins = (env: NodeJS.ProcessEnv = process.env): string[] =>
+  Array.from(
+    new Set([
+      ...parseExplicitOrigins(env.CLIENT_URL, env.FRONTEND_URL),
+      ...TRUSTED_VERCEL_ORIGINS,
+      'http://localhost:5173',
+      'http://localhost:3000',
+    ])
+  );
+
+export const allowedOrigins = buildAllowedOrigins();
+
+export const isOriginAllowed = (
+  origin: string | undefined,
+  origins: string[] = allowedOrigins
+): boolean => {
   // Izinkan request tanpa origin (seperti curl, mobile app, postman, serverless invoke)
   if (!origin) return true;
   const cleanOrigin = origin.replace(/\/$/, '');
-  return allowedOrigins.includes(cleanOrigin) || allowedOrigins.includes('*');
+  return origins.includes(cleanOrigin);
 };
 
 app.use(cors({
