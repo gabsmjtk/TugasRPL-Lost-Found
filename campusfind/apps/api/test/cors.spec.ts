@@ -11,19 +11,20 @@ describe('CORS Security Configuration', () => {
     expect(isOriginAllowed('http://localhost:3000')).toBe(true);
   });
 
-  it('harus mengizinkan origin subdomain Vercel milik project CampusFind (production & preview)', () => {
-    expect(isOriginAllowed('https://campusfind.vercel.app')).toBe(true);
+  it('harus mengizinkan origin frontend Production dan Preview CampusFind yang terpercaya', () => {
+    expect(isOriginAllowed('https://tugas-rpl-lost-found.vercel.app')).toBe(true);
+    expect(isOriginAllowed('https://tugas-rpl-lost-found-git-p10-bugfix-ariel-f746.vercel.app')).toBe(true);
+    expect(isOriginAllowed('https://tugas-rpl-lost-found-git-p10-bugfix-ariel-f746.vercel.app/')).toBe(true);
     expect(isOriginAllowed('https://campusfind-web.vercel.app')).toBe(true);
-    expect(isOriginAllowed('https://campusfind-api-one.vercel.app')).toBe(true);
-    expect(isOriginAllowed('https://campusfind-web-git-p10-bugfix-ariel-f746.vercel.app')).toBe(true);
-    expect(isOriginAllowed('https://campusfind-preview-branch.vercel.app/')).toBe(true);
+    expect(isOriginAllowed('https://campusfind.vercel.app')).toBe(true);
   });
 
-  it('harus menolak domain Vercel milik project lain', () => {
+  it('harus menolak subdomain campusfind-*.vercel.app asing atau domain Vercel project lain', () => {
+    expect(isOriginAllowed('https://campusfind-evil.vercel.app')).toBe(false);
+    expect(isOriginAllowed('https://campusfind-preview-branch.vercel.app')).toBe(false);
+    expect(isOriginAllowed('https://campusfind-api-one.vercel.app')).toBe(false);
     expect(isOriginAllowed('https://other-project.vercel.app')).toBe(false);
     expect(isOriginAllowed('https://my-unrelated-app.vercel.app')).toBe(false);
-    expect(isOriginAllowed('https://malicious.vercel.app')).toBe(false);
-    expect(isOriginAllowed('https://not-campusfind.vercel.app')).toBe(false);
     expect(isOriginAllowed('https://attacker-campusfind.vercel.app')).toBe(false);
   });
 

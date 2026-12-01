@@ -14,23 +14,26 @@ const app = express();
 
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
 
+export const TRUSTED_VERCEL_ORIGINS = [
+  'https://tugas-rpl-lost-found.vercel.app',
+  'https://tugas-rpl-lost-found-git-p10-bugfix-ariel-f746.vercel.app',
+  'https://campusfind-web.vercel.app',
+  'https://campusfind.vercel.app',
+];
+
 export const allowedOrigins = [
   process.env.CLIENT_URL,
   process.env.FRONTEND_URL,
+  ...TRUSTED_VERCEL_ORIGINS,
   'http://localhost:5173',
-  'http://localhost:3000'
+  'http://localhost:3000',
 ].filter(Boolean) as string[];
-
-// Hanya mengizinkan subdomain Vercel milik project CampusFind (production & branch preview)
-export const CAMPUSFIND_VERCEL_REGEX = /^https:\/\/(campusfind|campusfind-[a-zA-Z0-9_-]+)\.vercel\.app$/;
 
 export const isOriginAllowed = (origin: string | undefined): boolean => {
   // Izinkan request tanpa origin (seperti curl, mobile app, postman, serverless invoke)
   if (!origin) return true;
   const cleanOrigin = origin.replace(/\/$/, '');
-  if (allowedOrigins.includes(cleanOrigin) || allowedOrigins.includes('*')) return true;
-  if (CAMPUSFIND_VERCEL_REGEX.test(cleanOrigin)) return true;
-  return false;
+  return allowedOrigins.includes(cleanOrigin) || allowedOrigins.includes('*');
 };
 
 app.use(cors({
