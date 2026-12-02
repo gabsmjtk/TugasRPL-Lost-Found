@@ -51,8 +51,9 @@ describe('US-03: Pencarian dan Filter Barang (SearchService)', () => {
         expect.objectContaining({
           where: expect.objectContaining({
             OR: [
-              { Title: { contains: keyword } },
-              { Description: { contains: keyword } },
+              { Title: { contains: keyword, mode: 'insensitive' } },
+              { Description: { contains: keyword, mode: 'insensitive' } },
+              { Location: { contains: keyword, mode: 'insensitive' } },
             ],
           }),
         })
@@ -74,13 +75,35 @@ describe('US-03: Pencarian dan Filter Barang (SearchService)', () => {
         expect.objectContaining({
           where: expect.objectContaining({
             OR: [
-              { Title: { contains: keyword } },
-              { Description: { contains: keyword } },
+              { Title: { contains: keyword, mode: 'insensitive' } },
+              { Description: { contains: keyword, mode: 'insensitive' } },
+              { Location: { contains: keyword, mode: 'insensitive' } },
             ],
           }),
         })
       );
       expect(result.Data[0].Description).toContain('perpustakaan');
+    });
+
+    it('harus mengembalikan daftar barang yang lokasinya cocok dengan keyword', async () => {
+      (prisma.report.findMany as jest.Mock).mockResolvedValue([sampleReports[0]]);
+      (prisma.report.count as jest.Mock).mockResolvedValue(1);
+
+      const keyword = 'Lab Komputer';
+      const result = await searchService.searchReports({ keyword });
+
+      expect(prisma.report.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            OR: [
+              { Title: { contains: keyword, mode: 'insensitive' } },
+              { Description: { contains: keyword, mode: 'insensitive' } },
+              { Location: { contains: keyword, mode: 'insensitive' } },
+            ],
+          }),
+        })
+      );
+      expect(result.Data[0].Location).toContain('Lab Komputer');
     });
   });
 
@@ -137,12 +160,110 @@ describe('US-03: Pencarian dan Filter Barang (SearchService)', () => {
             CategoryId: 'cat-elektronik',
             Status: ReportStatus.OPEN,
             OR: [
-              { Title: { contains: 'Laptop' } },
-              { Description: { contains: 'Laptop' } },
+              { Title: { contains: 'Laptop', mode: 'insensitive' } },
+              { Description: { contains: 'Laptop', mode: 'insensitive' } },
+              { Location: { contains: 'Laptop', mode: 'insensitive' } },
             ],
           },
         })
       );
+    });
+  });
+
+  describe('Regression: Pencarian Case-Insensitive (Issue #14)', () => {
+    const laptopReport = {
+      Id: 'rep-laptop',
+      Title: 'Laptop ASUS',
+      Description: 'Hilang di ruang baca utama',
+      Location: 'Gedung Perpustakaan Lt 1',
+      Status: ReportStatus.OPEN,
+      CategoryId: 'cat-elektronik',
+      Type: ReportType.LOST,
+      CreatedAt: new Date('2026-10-12'),
+    };
+
+    const matchCondition = (value: string, filter: { contains: string; mode?: string }) => {
+      if (filter.mode === 'insensitive') {
+        return value.toLowerCase().includes(filter.contains.toLowerCase());
+      }
+      return value.includes(filter.contains);
+    };
+
+    const setupInMemorySearchMock = () => {
+      const dataset = [laptopReport];
+      (prisma.report.findMany as jest.Mock).mockImplementation(async ({ where }: any) => {
+        return dataset.filter((item) => {
+          if (where.Location && !matchCondition(item.Location, where.Location)) {
+            return false;
+          }
+          if (where.OR) {
+            return where.OR.some((cond: any) => {
+              if (cond.Title) return matchCondition(item.Title, cond.Title);
+              if (cond.Description) return matchCondition(item.Description, cond.Description);
+              if (cond.Location) return matchCondition(item.Location, cond.Location);
+              return false;
+            });
+          }
+          return true;
+        });
+      });
+      (prisma.report.count as jest.Mock).mockImplementation(async ({ where }: any) => {
+        const matched = await (prisma.report.findMany as jest.Mock)({ where });
+        return matched.length;
+      });
+    };
+
+    it.each(['laptop', 'LAPTOP', 'Laptop'])(
+      'pencarian "%s" harus menemukan "Laptop ASUS" dengan mode insensitive',
+      async (keyword) => {
+        setupInMemorySearchMock();
+
+        const result = await searchService.searchReports({ keyword });
+
+        expect(prisma.report.findMany).toHaveBeenCalledWith(
+          expect.objectContaining({
+            where: expect.objectContaining({
+              OR: [
+                { Title: { contains: keyword, mode: 'insensitive' } },
+                { Description: { contains: keyword, mode: 'insensitive' } },
+                { Location: { contains: keyword, mode: 'insensitive' } },
+              ],
+            }),
+          })
+        );
+        expect(result.Data).toHaveLength(1);
+        expect(result.Data[0].Title).toBe('Laptop ASUS');
+        expect(result.Total).toBe(1);
+      }
+    );
+
+    it('pencarian lokasi (via keyword dan filter location) tetap berfungsi secara case-insensitive', async () => {
+      setupInMemorySearchMock();
+
+      const byKeyword = await searchService.searchReports({ keyword: 'perpustakaan' });
+      expect(byKeyword.Data).toHaveLength(1);
+      expect(byKeyword.Data[0].Location).toBe('Gedung Perpustakaan Lt 1');
+
+      const byLocationFilter = await searchService.searchReports({ location: 'GEDUNG PERPUSTAKAAN' });
+      expect(prisma.report.findMany).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            Location: { contains: 'GEDUNG PERPUSTAKAAN', mode: 'insensitive' },
+          }),
+        })
+      );
+      expect(byLocationFilter.Data).toHaveLength(1);
+      expect(byLocationFilter.Data[0].Title).toBe('Laptop ASUS');
+    });
+
+    it('pencarian kata yang tidak tersedia harus menghasilkan empty state (Data kosong & Total 0)', async () => {
+      setupInMemorySearchMock();
+
+      const result = await searchService.searchReports({ keyword: 'Kamera Canon' });
+
+      expect(result.Data).toEqual([]);
+      expect(result.Total).toBe(0);
+      expect(result.TotalPages).toBe(1);
     });
   });
 });

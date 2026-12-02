@@ -4,8 +4,13 @@ import { z } from 'zod';
 import { ReportStatus, ClaimStatus } from '@campusfind/shared';
 import { adminService } from '../services/admin.service';
 import { handoverService } from '../services/handover.service';
+import { storageService } from '../services/storage.service';
 
-function toReportSummary(r: any) {
+async function toReportSummary(r: any) {
+  const imageUrl = r.Images?.[0]
+    ? await storageService.getImageUrl(r.Images[0])
+    : undefined;
+
   return {
     Id: r.Id,
     Type: r.Type,
@@ -20,7 +25,7 @@ function toReportSummary(r: any) {
     ReporterId: r.ReporterId,
     ReporterName: r.Reporter?.Name ?? '',
     ReporterEmail: r.Reporter?.Email ?? '',
-    ImageUrl: r.Images?.[0] ? `/uploads/${r.Images[0].FileName}` : undefined,
+    ImageUrl: imageUrl,
     ModeratorNote: r.ModeratorNote ?? null,
     VerifiedAt: r.VerifiedAt?.toISOString() ?? null,
     Brand: r.Brand ?? null,
@@ -79,7 +84,7 @@ export const dashboard = async (req: Request, res: Response, next: NextFunction)
       ]);
 
     res.json({
-      PendingReports: pendingReportList.map(toReportSummary),
+      PendingReports: await Promise.all(pendingReportList.map(toReportSummary)),
       PendingClaims: pendingClaimList.map(toClaimSummary),
       Summary: {
         PendingReportsCount: pendingReports,
@@ -105,11 +110,12 @@ export const listReports = async (req: Request, res: Response, next: NextFunctio
     const where: any = {};
     if (Status) where.Status = Status;
     if (Type) where.Type = Type;
-    if (Search) {
+    if (Search && Search.trim()) {
+      const keyword = Search.trim();
       where.OR = [
-        { Title: { contains: Search } },
-        { Location: { contains: Search } },
-        { Reporter: { Name: { contains: Search } } },
+        { Title: { contains: keyword, mode: 'insensitive' } },
+        { Location: { contains: keyword, mode: 'insensitive' } },
+        { Reporter: { Name: { contains: keyword, mode: 'insensitive' } } },
       ];
     }
 
@@ -124,7 +130,13 @@ export const listReports = async (req: Request, res: Response, next: NextFunctio
       prisma.report.count({ where }),
     ]);
 
-    res.json({ Data: reports.map(toReportSummary), Total: total, Page: page, PageSize: pageSize, TotalPages: Math.ceil(total / pageSize) });
+    res.json({
+      Data: await Promise.all(reports.map(toReportSummary)),
+      Total: total,
+      Page: page,
+      PageSize: pageSize,
+      TotalPages: Math.ceil(total / pageSize),
+    });
   } catch (err) {
     next(err);
   }
@@ -144,19 +156,29 @@ export const verifyReport = async (req: Request, res: Response, next: NextFuncti
     if (report.Status !== ReportStatus.PENDING)
       return res.status(400).json({ Message: 'Hanya laporan pending yang dapat diverifikasi' });
 
-    const updated = await prisma.report.update({
-      where: { Id: id },
-      data: {
-        Status: Status as ReportStatus,
-        VerifiedAt: new Date(),
-        VerifiedById: admin.Id,
-        ModeratorNote: ModeratorNote ?? null,
-      },
-      include: { Category: true, Images: { take: 1 }, Reporter: true },
-    });
+    const [updated] = await prisma.$transaction([
+      prisma.report.update({
+        where: { Id: id },
+        data: {
+          Status: Status as ReportStatus,
+          VerifiedAt: new Date(),
+          VerifiedById: admin.Id,
+          ModeratorNote: ModeratorNote ?? null,
+        },
+        include: { Category: true, Images: { take: 1 }, Reporter: true },
+      }),
+      prisma.auditLog.create({
+        data: {
+          ActorId: admin.Id,
+          EntityType: 'Report',
+          EntityId: id,
+          Action: 'VERIFY',
+          Details: JSON.stringify({ Status, ModeratorNote }),
+        },
+      }),
+    ]);
 
-    await logAudit(admin.Id, 'Report', id, 'VERIFY', { Status, ModeratorNote });
-    res.json(toReportSummary(updated));
+    res.json(await toReportSummary(updated));
   } catch (err) {
     next(err);
   }
@@ -176,7 +198,7 @@ export const changeReportStatus = async (req: Request, res: Response, next: Next
       ModeratorNote
     );
 
-    res.json(toReportSummary(updated));
+    res.json(await toReportSummary(updated));
   } catch (err) {
     next(err);
   }
@@ -335,11 +357,12 @@ export const listUsers = async (req: Request, res: Response, next: NextFunction)
 
     const where: any = {};
     if (Role) where.Role = Role;
-    if (Search) {
+    if (Search && Search.trim()) {
+      const keyword = Search.trim();
       where.OR = [
-        { Name: { contains: Search } },
-        { Email: { contains: Search } },
-        { StudentNumber: { contains: Search } },
+        { Name: { contains: keyword, mode: 'insensitive' } },
+        { Email: { contains: keyword, mode: 'insensitive' } },
+        { StudentNumber: { contains: keyword, mode: 'insensitive' } },
       ];
     }
 

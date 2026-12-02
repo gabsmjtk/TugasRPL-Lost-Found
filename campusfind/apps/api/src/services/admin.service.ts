@@ -1,6 +1,7 @@
 import { prisma } from '../utils/prisma';
 import { ReportStatus, Role } from '@campusfind/shared';
 import { BadRequestError, ForbiddenError, NotFoundError } from '../utils/errors';
+import { storageService } from './storage.service';
 
 export class AdminService {
   // US-05 AC 2: Pengguna non-admin akan menerima error 403 Forbidden jika mencoba melakukan akses ini
@@ -69,29 +70,44 @@ export class AdminService {
 
     const report = await prisma.report.findUnique({
       where: { Id: reportId },
+      include: { Images: true },
     });
 
     if (!report) {
       throw new NotFoundError('Laporan tidak ditemukan');
     }
 
-    await prisma.reportImage.deleteMany({
-      where: { ReportId: reportId },
-    });
+    const existingClaim = await prisma.claim.findFirst({ where: { ReportId: reportId } });
+    if (existingClaim) {
+      throw new BadRequestError('Laporan tidak dapat dihapus karena sudah memiliki klaim terkait');
+    }
 
-    await prisma.report.delete({
-      where: { Id: reportId },
-    });
+    const existingHandover = await prisma.handover.findFirst({ where: { ReportId: reportId } });
+    if (existingHandover) {
+      throw new BadRequestError('Laporan tidak dapat dihapus karena memiliki riwayat serah terima');
+    }
 
-    await prisma.auditLog.create({
-      data: {
-        ActorId: adminId,
-        EntityType: 'Report',
-        EntityId: reportId,
-        Action: 'DELETE_REPORT',
-        Details: JSON.stringify({ ReportId: reportId, Title: report.Title }),
-      },
-    }).catch(() => null);
+    await prisma.$transaction([
+      prisma.reportImage.deleteMany({
+        where: { ReportId: reportId },
+      }),
+      prisma.report.delete({
+        where: { Id: reportId },
+      }),
+      prisma.auditLog.create({
+        data: {
+          ActorId: adminId,
+          EntityType: 'Report',
+          EntityId: reportId,
+          Action: 'DELETE_REPORT',
+          Details: JSON.stringify({ ReportId: reportId, Title: report.Title }),
+        },
+      }),
+    ]);
+
+    if (report.Images && report.Images.length > 0) {
+      await storageService.deleteReportImages(report.Images);
+    }
 
     return { Message: 'Laporan berhasil dihapus oleh admin' };
   }

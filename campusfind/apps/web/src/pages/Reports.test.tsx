@@ -1,0 +1,86 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import Reports from './Reports';
+import api from '../services/api';
+
+vi.mock('../services/api', () => ({
+  BACKEND_URL: 'https://campusfind-api-git-p10-bugfix-ariel-f746.vercel.app',
+  default: {
+    get: vi.fn(),
+  },
+}));
+
+const iphoneReport = {
+  Id: 'rep-iphone-18',
+  Type: 'LOST',
+  Status: 'OPEN',
+  Title: 'Iphone 18 Pro Max Burgundy',
+  CategoryName: 'Elektronik',
+  Location: 'Gedung Kuliah Umum',
+  EventAt: '2026-11-20T09:00:00.000Z',
+  CreatedAt: '2026-11-20T09:30:00.000Z',
+  ReporterName: 'Mahasiswa',
+};
+
+const renderReports = (initialUrl = '/reports') =>
+  render(
+    <MemoryRouter initialEntries={[initialUrl]}>
+      <Routes>
+        <Route path="/reports" element={<Reports />} />
+      </Routes>
+    </MemoryRouter>
+  );
+
+describe('Reports Page Search Flow', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  afterEach(() => {
+    cleanup();
+  });
+
+  it.each(['iphone', 'IPHONE', 'Iphone'])(
+    'sends Search=%s to API and renders "Iphone 18 Pro Max Burgundy"',
+    async (keyword) => {
+      vi.mocked(api.get).mockImplementation((url: string) => {
+        if (url === '/categories') {
+          return Promise.resolve({ data: [{ Id: 'cat-1', Name: 'Elektronik' }] });
+        }
+        if (url.startsWith('/reports?')) {
+          return Promise.resolve({
+            data: {
+              Data: [iphoneReport],
+              Total: 1,
+              Page: 1,
+              PageSize: 9,
+              TotalPages: 1,
+            },
+          });
+        }
+        return Promise.reject(new Error(`Unexpected url: ${url}`));
+      });
+
+      const { container } = renderReports();
+
+      await waitFor(() => {
+        expect(screen.getByText('Iphone 18 Pro Max Burgundy')).toBeTruthy();
+      });
+
+      const searchInput = container.querySelector('input[type="text"]') as HTMLInputElement;
+      const form = container.querySelector('form') as HTMLFormElement;
+
+      fireEvent.change(searchInput, { target: { value: keyword } });
+      fireEvent.submit(form);
+
+      await waitFor(() => {
+        expect(api.get).toHaveBeenCalledWith(
+          `/reports?Search=${keyword}&Sort=newest&Page=1&PageSize=9`
+        );
+      });
+
+      expect(screen.getByText('Iphone 18 Pro Max Burgundy')).toBeTruthy();
+    }
+  );
+});

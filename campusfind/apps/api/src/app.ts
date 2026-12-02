@@ -14,24 +14,59 @@ const app = express();
 
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
 
-const allowedOrigins = [
-  process.env.CLIENT_URL,
-  process.env.FRONTEND_URL,
-  'http://localhost:5173',
-  'http://localhost:3000'
-].filter(Boolean) as string[];
+export const TRUSTED_VERCEL_ORIGINS = [
+  'https://tugas-rpl-lost-found.vercel.app',
+  'https://tugas-rpl-lost-found-git-p10-bugfix-ariel-f746.vercel.app',
+];
+
+export const parseExplicitOrigins = (...values: Array<string | undefined>): string[] => {
+  const result: string[] = [];
+  for (const raw of values) {
+    if (!raw) continue;
+    for (const part of raw.split(',')) {
+      const trimmed = part.trim();
+      if (!trimmed || trimmed.includes('*')) continue;
+      try {
+        const parsed = new URL(trimmed);
+        if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+          result.push(parsed.origin);
+        }
+      } catch {
+        // Abaikan nilai environment yang bukan URL origin valid
+      }
+    }
+  }
+  return result;
+};
+
+export const buildAllowedOrigins = (env: NodeJS.ProcessEnv = process.env): string[] =>
+  Array.from(
+    new Set([
+      ...parseExplicitOrigins(env.CLIENT_URL, env.FRONTEND_URL),
+      ...TRUSTED_VERCEL_ORIGINS,
+      'http://localhost:5173',
+      'http://localhost:3000',
+    ])
+  );
+
+export const allowedOrigins = buildAllowedOrigins();
+
+export const isOriginAllowed = (
+  origin: string | undefined,
+  origins: string[] = allowedOrigins
+): boolean => {
+  // Izinkan request tanpa origin (seperti curl, mobile app, postman, serverless invoke)
+  if (!origin) return true;
+  const cleanOrigin = origin.replace(/\/$/, '');
+  return origins.includes(cleanOrigin);
+};
 
 app.use(cors({
   origin: (origin, callback) => {
-    // Izinkan request tanpa origin (seperti curl, mobile app, postman, atau internal serverless invoke)
-    if (!origin || allowedOrigins.includes(origin) || allowedOrigins.includes('*')) {
+    if (isOriginAllowed(origin)) {
       return callback(null, true);
     }
-    // Jika origin berupa subdomain vercel.app milik deployment sendiri
-    if (origin.endsWith('.vercel.app')) {
-      return callback(null, true);
-    }
-    return callback(null, true); // fallback permissive untuk kenyamanan preview / production deployment
+    return callback(new Error('Origin tidak diizinkan oleh CORS'));
   },
   credentials: true,
 }));
@@ -39,11 +74,11 @@ app.use(cors({
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Serve folder upload lokal atau /tmp di Vercel
-const uploadStaticDir = process.env.VERCEL
-  ? path.join('/tmp', 'uploads')
-  : path.join(__dirname, '..', 'uploads');
-app.use('/uploads', express.static(uploadStaticDir));
+// Serve folder upload lokal hanya untuk development non-Vercel (Production/Preview memakai Supabase Storage)
+if (!process.env.VERCEL) {
+  const uploadStaticDir = path.join(process.cwd(), process.env.UPLOAD_DIR || 'uploads');
+  app.use('/uploads', express.static(uploadStaticDir));
+}
 
 app.get('/api/health', (_req, res) => res.json({ Status: 'ok', timestamp: new Date().toISOString() }));
 app.get('/health', (_req, res) => res.json({ Status: 'ok', timestamp: new Date().toISOString() }));
