@@ -55,7 +55,7 @@ describe('Navbar', () => {
     renderNavbar();
     fireEvent.click(screen.getByRole('button', { name: 'Buka menu' }));
 
-    expect(screen.getByRole('link', { name: 'Panel admin' })).toBeTruthy();
+    expect(screen.getAllByRole('link', { name: 'Panel admin' })).toHaveLength(2);
     expect(screen.queryByRole('link', { name: 'Dashboard saya' })).toBeNull();
   });
 
@@ -71,7 +71,7 @@ describe('Navbar', () => {
     renderNavbar();
     fireEvent.click(screen.getByRole('button', { name: 'Buka menu' }));
 
-    expect(screen.getByRole('link', { name: 'Masuk' }).getAttribute('href')).toBe('/login');
-    expect(screen.getByRole('link', { name: 'Daftar akun' }).getAttribute('href')).toBe('/register');
+    expect(screen.getAllByRole('link', { name: 'Masuk' }).some((link) => link.getAttribute('href') === '/login')).toBe(true);
+    expect(screen.getAllByRole('link', { name: 'Daftar akun' }).some((link) => link.getAttribute('href') === '/register')).toBe(true);
   });
 });
