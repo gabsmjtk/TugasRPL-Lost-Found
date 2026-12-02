@@ -84,3 +84,7 @@ To run linter:
 ```bash
 npm run lint
 ```
+
+## Project Architecture
+
+For the folder structure, responsibilities of each workspace, request flow, build/test process, and architectural rationale, see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
