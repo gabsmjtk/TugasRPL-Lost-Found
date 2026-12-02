@@ -27,4 +27,20 @@ describe('Image URL Utility Tests', () => {
   it('should resolve plain filename foto.jpg by prepending /uploads/', () => {
     expect(getImageUrl('foto.jpg')).toBe(`${BACKEND_URL}/uploads/foto.jpg`);
   });
+
+  it('should resolve Preview image URLs through /api/proxy/uploads without duplication', () => {
+    expect(getImageUrl('/uploads/foto.jpg', '/api/proxy')).toBe('/api/proxy/uploads/foto.jpg');
+    expect(getImageUrl('uploads/foto.jpg', '/api/proxy')).toBe('/api/proxy/uploads/foto.jpg');
+    expect(getImageUrl('foto.jpg', '/api/proxy')).toBe('/api/proxy/uploads/foto.jpg');
+  });
+
+  it('should resolve Production image URLs through Production backend unchanged', () => {
+    const prodBackend = 'https://campusfind-api-one.vercel.app';
+    expect(getImageUrl('/uploads/foto.jpg', prodBackend)).toBe(
+      'https://campusfind-api-one.vercel.app/uploads/foto.jpg'
+    );
+    expect(getImageUrl('foto.jpg', prodBackend)).toBe(
+      'https://campusfind-api-one.vercel.app/uploads/foto.jpg'
+    );
+  });
 });
