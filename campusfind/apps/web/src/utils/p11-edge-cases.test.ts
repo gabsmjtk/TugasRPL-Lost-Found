@@ -72,7 +72,7 @@ describe('P11 edge cases: additional image validation (4 cases)', () => {
   it.each([
     [{ type: 'image/jpeg', size: 5 * 1024 * 1024 + 1 }, 'Ukuran file'],
     [{ type: 'image/png', size: 6 * 1024 * 1024 }, 'Ukuran file'],
-    [{ type: 'image/gif', size: 100 }, 'Ukuran file'],
+    [{ type: 'image/gif', size: 100 }, 'Format file'],
     [{ type: 'application/pdf', size: 100 }, 'Format file'],
   ])('returns the appropriate validation message for invalid file metadata', (file, expectedMessage) => {
     const result = validateImageFile(file);
