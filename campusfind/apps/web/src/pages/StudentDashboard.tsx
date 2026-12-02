@@ -1,11 +1,12 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import api from '../services/api';
 import StatusBadge from '../components/StatusBadge';
 import {
-  FileText, Send, RotateCcw, Plus, LayoutDashboard,
-  Loader2, AlertCircle, ChevronRight, MapPin, Calendar, AlertTriangle, PackageCheck
+  FileText, Send, RotateCcw, Plus, Loader2, AlertCircle, ChevronRight,
+  MapPin, Calendar, AlertTriangle, PackageCheck, RefreshCw, Search,
+  ArrowUpRight, ClipboardList
 } from 'lucide-react';
 
 interface Report {
@@ -29,155 +30,236 @@ const StudentDashboard: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  useEffect(() => {
-    if (!user) { navigate('/login'); return; }
-    api.get('/me/dashboard')
-      .then(r => setData(r.data))
-      .catch(() => setError('Gagal memuat dashboard'))
-      .finally(() => setLoading(false));
-  }, [user, navigate]);
+  const fetchDashboard = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const response = await api.get('/me/dashboard');
+      setData(response.data);
+    } catch {
+      setError('Dashboard belum dapat dimuat. Periksa koneksi Anda lalu coba lagi.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
-  if (loading) return <div className="flex justify-center py-24"><Loader2 className="animate-spin text-emerald-500" size={36} /></div>;
-  if (error) return (
-    <div className="flex flex-col items-center py-24 text-center">
-      <AlertCircle className="text-red-400 mb-3" size={40} />
-      <p className="text-red-600 font-medium">{error}</p>
-    </div>
-  );
+  useEffect(() => {
+    if (!user) {
+      navigate('/login');
+      return;
+    }
+    void fetchDashboard();
+  }, [user, navigate, fetchDashboard]);
+
+  if (loading) {
+    return (
+      <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8" role="status" aria-label="Memuat dashboard">
+        <div className="mb-8 h-36 animate-pulse rounded-3xl bg-slate-200" />
+        <div className="grid gap-4 sm:grid-cols-3">
+          {[1, 2, 3].map((item) => <div key={item} className="h-24 animate-pulse rounded-2xl bg-slate-200" />)}
+        </div>
+        <Loader2 className="mx-auto mt-10 animate-spin text-emerald-600" size={30} />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="mx-auto max-w-3xl px-4 py-20 sm:px-6 lg:px-8">
+        <div className="rounded-3xl border border-red-100 bg-white p-8 text-center shadow-sm">
+          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-red-50">
+            <AlertCircle className="text-red-500" size={26} />
+          </div>
+          <h1 className="text-lg font-bold text-slate-900">Terjadi kendala</h1>
+          <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-500">{error}</p>
+          <button
+            type="button"
+            onClick={() => void fetchDashboard()}
+            className="mt-6 inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700"
+          >
+            <RefreshCw size={15} /> Coba lagi
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const summary = data?.Summary;
+  const metricCards = [
+    { label: 'Total laporan saya', value: summary?.MyReportsCount ?? 0, icon: FileText, tone: 'blue' },
+    { label: 'Klaim yang masih aktif', value: summary?.ActiveClaimsCount ?? 0, icon: Send, tone: 'amber' },
+    { label: 'Barang berhasil dikembalikan', value: summary?.ReturnedItemsCount ?? 0, icon: RotateCcw, tone: 'emerald' },
+  ];
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      {/* Header */}
-      <div className="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">
-            Selamat datang, {user?.Name.split(' ')[0]}! 👋
-          </h1>
-          <p className="text-gray-500 text-sm mt-1">Kelola laporan dan klaim barang Anda di sini</p>
-        </div>
-        <div className="flex gap-2">
-          <Link
-            to="/reports/create?type=lost"
-            className="flex items-center gap-2 px-4 py-2.5 bg-red-500 hover:bg-red-600 text-white text-sm font-semibold rounded-xl transition-colors shadow-sm"
-          >
-            <AlertTriangle size={15} /> Laporkan Hilang
-          </Link>
-          <Link
-            to="/reports/create?type=found"
-            className="flex items-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-xl transition-colors shadow-sm"
-          >
-            <PackageCheck size={15} /> Laporkan Temuan
-          </Link>
-        </div>
-      </div>
-
-      {/* Summary cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
-        {[
-          {
-            label: 'Total Laporan Saya', value: data?.Summary.MyReportsCount,
-            icon: FileText, color: 'text-blue-600', bg: 'bg-blue-50', border: 'border-blue-100',
-          },
-          {
-            label: 'Klaim Aktif', value: data?.Summary.ActiveClaimsCount,
-            icon: Send, color: 'text-orange-600', bg: 'bg-orange-50', border: 'border-orange-100',
-          },
-          {
-            label: 'Barang Dikembalikan', value: data?.Summary.ReturnedItemsCount,
-            icon: RotateCcw, color: 'text-green-600', bg: 'bg-green-50', border: 'border-green-100',
-          },
-        ].map(({ label, value, icon: Icon, color, bg, border }) => (
-          <div key={label} className={`bg-white rounded-2xl border ${border} shadow-sm p-5`}>
-            <div className="flex items-center gap-3">
-              <div className={`w-10 h-10 ${bg} rounded-xl flex items-center justify-center`}>
-                <Icon className={color} size={20} />
+    <div className="min-h-full bg-slate-50">
+      <div className="mx-auto max-w-7xl px-4 py-7 sm:px-6 lg:px-8 lg:py-10">
+        <section className="relative isolate overflow-hidden rounded-[28px] bg-slate-950 px-6 py-8 text-white shadow-xl shadow-slate-900/10 sm:px-9 sm:py-10">
+          <div className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full bg-emerald-500/20 blur-3xl" />
+          <div className="pointer-events-none absolute -bottom-28 left-1/3 h-64 w-64 rounded-full bg-cyan-500/15 blur-3xl" />
+          <div className="relative flex flex-col gap-7 xl:flex-row xl:items-end xl:justify-between">
+            <div className="max-w-2xl">
+              <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-semibold tracking-wide text-emerald-100">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                RUANG MAHASISWA
               </div>
-              <div>
-                <div className={`text-2xl font-extrabold ${color}`}>{value ?? 0}</div>
-                <div className="text-xs text-gray-500 font-medium">{label}</div>
-              </div>
+              <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
+                Halo, {user?.Name?.trim().split(/\s+/)[0] || 'Mahasiswa'}.
+              </h1>
+              <p className="mt-3 max-w-xl text-sm leading-6 text-slate-300 sm:text-base">
+                Pantau laporan, ikuti perkembangan klaim, dan bantu barang yang hilang kembali ke pemiliknya.
+              </p>
             </div>
-          </div>
-        ))}
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* My reports */}
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm">
-          <div className="flex items-center justify-between p-5 border-b border-gray-100">
-            <h2 className="font-semibold text-gray-900 flex items-center gap-2">
-              <FileText size={18} className="text-gray-400" /> Laporan Terbaru
-            </h2>
-            <Link to="/me/reports" className="text-xs text-emerald-600 hover:underline flex items-center gap-0.5">
-              Lihat semua <ChevronRight size={12} />
-            </Link>
-          </div>
-          {data?.MyReports.length === 0 ? (
-            <div className="p-8 text-center">
-              <FileText className="mx-auto mb-3 text-gray-300" size={36} />
-              <p className="text-sm text-gray-500 mb-3">Belum ada laporan</p>
-              <Link to="/reports/create" className="inline-flex items-center gap-1.5 text-sm font-medium text-emerald-600 hover:underline">
-                <Plus size={14} /> Buat laporan pertama
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <Link
+                to="/reports/create?type=lost"
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-rose-500 px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-rose-950/20 transition hover:-translate-y-0.5 hover:bg-rose-400"
+              >
+                <AlertTriangle size={17} /> Laporkan kehilangan
+              </Link>
+              <Link
+                to="/reports/create?type=found"
+                className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:bg-white/15"
+              >
+                <PackageCheck size={17} /> Laporkan temuan
               </Link>
             </div>
-          ) : (
-            <div className="divide-y divide-gray-50">
-              {data?.MyReports.slice(0, 5).map(r => (
-                <Link key={r.Id} to={`/reports/${r.Id}`} className="flex items-start gap-3 p-4 hover:bg-gray-50 transition-colors">
-                  <div className={`w-2 h-2 rounded-full mt-2 shrink-0 ${r.Type === 'LOST' ? 'bg-red-400' : 'bg-emerald-400'}`} />
-                  <div className="flex-grow min-w-0">
-                    <div className="flex items-start justify-between gap-2">
-                      <p className="text-sm font-medium text-gray-900 line-clamp-1">{r.Title}</p>
-                      <StatusBadge status={r.Status} size="sm" />
-                    </div>
-                    <div className="flex items-center gap-3 mt-1">
-                      <span className="text-xs text-gray-400 flex items-center gap-1"><MapPin size={10} /> {r.Location}</span>
-                      <span className="text-xs text-gray-400 flex items-center gap-1"><Calendar size={10} /> {new Date(r.UpdatedAt).toLocaleDateString('id-ID')}</span>
-                    </div>
-                  </div>
-                </Link>
-              ))}
-            </div>
-          )}
-          <div className="p-4 border-t border-gray-50">
-            <Link
-              to="/reports/create"
-              className="w-full flex items-center justify-center gap-2 py-2.5 text-sm font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-xl transition-colors"
-            >
-              <Plus size={15} /> Buat Laporan Baru
-            </Link>
           </div>
-        </div>
+        </section>
 
-        {/* My claims */}
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm">
-          <div className="flex items-center justify-between p-5 border-b border-gray-100">
-            <h2 className="font-semibold text-gray-900 flex items-center gap-2">
-              <Send size={18} className="text-gray-400" /> Klaim Saya
-            </h2>
-          </div>
-          {data?.MyClaims.length === 0 ? (
-            <div className="p-8 text-center">
-              <Send className="mx-auto mb-3 text-gray-300" size={36} />
-              <p className="text-sm text-gray-500">Belum ada klaim yang diajukan</p>
-              <p className="text-xs text-gray-400 mt-1">Cari laporan barang ditemukan untuk mengajukan klaim</p>
-            </div>
-          ) : (
-            <div className="divide-y divide-gray-50">
-              {data?.MyClaims.slice(0, 5).map(c => (
-                <div key={c.Id} className="p-4">
-                  <div className="flex items-start justify-between gap-2">
-                    <p className="text-sm font-medium text-gray-900 line-clamp-1">{c.ReportTitle}</p>
-                    <StatusBadge status={c.Status} size="sm" />
+        <section aria-label="Ringkasan aktivitas" className="mt-6 grid gap-4 sm:grid-cols-3">
+          {metricCards.map(({ label, value, icon: Icon, tone }) => {
+            const styles = tone === 'blue'
+              ? 'bg-blue-50 text-blue-700 ring-blue-100'
+              : tone === 'amber'
+                ? 'bg-amber-50 text-amber-700 ring-amber-100'
+                : 'bg-emerald-50 text-emerald-700 ring-emerald-100';
+            return (
+              <div key={label} className="group rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md">
+                <div className="flex items-center justify-between gap-3">
+                  <div className={`flex h-11 w-11 items-center justify-center rounded-xl ring-1 ${styles}`}>
+                    <Icon size={20} />
                   </div>
-                  {c.DecisionNote && (
-                    <p className="text-xs text-gray-500 mt-1 line-clamp-1">Catatan: {c.DecisionNote}</p>
-                  )}
-                  <p className="text-xs text-gray-400 mt-1">{new Date(c.UpdatedAt).toLocaleDateString('id-ID')}</p>
+                  <span className="text-3xl font-extrabold tracking-tight text-slate-900">{value}</span>
                 </div>
-              ))}
+                <p className="mt-4 text-sm font-medium text-slate-500">{label}</p>
+              </div>
+            );
+          })}
+        </section>
+
+        <div className="mt-7 grid items-start gap-6 lg:grid-cols-[1.15fr_0.85fr]">
+          <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
+            <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-5 sm:px-6">
+              <div>
+                <div className="flex items-center gap-2 text-emerald-700">
+                  <ClipboardList size={17} />
+                  <span className="text-xs font-bold uppercase tracking-wider">Aktivitas</span>
+                </div>
+                <h2 className="mt-1 text-lg font-bold text-slate-900">Laporan terbaru</h2>
+              </div>
+              <Link to="/me/reports" className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-emerald-700 transition hover:text-emerald-800">
+                Semua laporan <ChevronRight size={15} />
+              </Link>
             </div>
-          )}
+
+            {data?.MyReports?.length === 0 ? (
+              <div className="px-6 py-10 text-center">
+                <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
+                  <FileText size={25} />
+                </div>
+                <h3 className="font-semibold text-slate-800">Belum ada laporan</h3>
+                <p className="mt-1 text-sm text-slate-500">Laporan yang Anda buat akan muncul di bagian ini.</p>
+                <Link to="/reports/create" className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-emerald-700 hover:text-emerald-800">
+                  <Plus size={16} /> Buat laporan pertama
+                </Link>
+              </div>
+            ) : (
+              <div className="divide-y divide-slate-100">
+                {data?.MyReports?.slice(0, 5).map((report) => (
+                  <Link
+                    key={report.Id}
+                    to={`/reports/${report.Id}`}
+                    className="group flex items-start gap-3 px-5 py-4 transition hover:bg-slate-50 sm:px-6"
+                  >
+                    <span className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${report.Type === 'LOST' ? 'bg-rose-500' : 'bg-emerald-500'}`} />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="truncate text-sm font-semibold text-slate-800 transition group-hover:text-emerald-700">{report.Title}</p>
+                        <StatusBadge status={report.Status} size="sm" />
+                      </div>
+                      <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
+                        <span className="inline-flex items-center gap-1"><MapPin size={12} />{report.Location}</span>
+                        <span className="inline-flex items-center gap-1"><Calendar size={12} />{new Date(report.UpdatedAt || report.CreatedAt).toLocaleDateString('id-ID')}</span>
+                      </div>
+                    </div>
+                    <ArrowUpRight className="mt-1 shrink-0 text-slate-300 transition group-hover:text-emerald-600" size={16} />
+                  </Link>
+                ))}
+              </div>
+            )}
+            <div className="border-t border-slate-100 bg-slate-50/70 px-5 py-3 sm:px-6">
+              <Link to="/reports/create" className="inline-flex items-center gap-2 text-sm font-semibold text-emerald-700 hover:text-emerald-800">
+                <Plus size={16} /> Tambah laporan baru
+              </Link>
+            </div>
+          </section>
+
+          <div className="space-y-6">
+            <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
+              <div className="border-b border-slate-100 px-5 py-5 sm:px-6">
+                <div className="flex items-center gap-2 text-amber-700">
+                  <Send size={16} />
+                  <span className="text-xs font-bold uppercase tracking-wider">Pemantauan</span>
+                </div>
+                <h2 className="mt-1 text-lg font-bold text-slate-900">Klaim saya</h2>
+              </div>
+              {data?.MyClaims?.length === 0 ? (
+                <div className="px-6 py-9 text-center">
+                  <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+                    <Send size={21} />
+                  </div>
+                  <p className="text-sm font-semibold text-slate-800">Belum ada klaim</p>
+                  <p className="mt-1 text-xs leading-5 text-slate-500">Temukan laporan barang yang sesuai untuk mengajukan klaim kepemilikan.</p>
+                  <Link to="/reports?Type=FOUND" className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-700 hover:text-emerald-800">
+                    <Search size={15} /> Cari barang temuan
+                  </Link>
+                </div>
+              ) : (
+                <div className="divide-y divide-slate-100">
+                  {data?.MyClaims?.slice(0, 5).map((claim) => (
+                    <div key={claim.Id} className="px-5 py-4 sm:px-6">
+                      <div className="flex items-start justify-between gap-3">
+                        <p className="min-w-0 text-sm font-semibold text-slate-800">{claim.ReportTitle}</p>
+                        <StatusBadge status={claim.Status} size="sm" />
+                      </div>
+                      {claim.DecisionNote && (
+                        <p className="mt-2 rounded-lg bg-slate-50 px-3 py-2 text-xs leading-5 text-slate-600">
+                          <span className="font-semibold text-slate-700">Catatan:</span> {claim.DecisionNote}
+                        </p>
+                      )}
+                      <p className="mt-2 text-xs text-slate-400">{new Date(claim.UpdatedAt || claim.CreatedAt).toLocaleDateString('id-ID')}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            <section className="rounded-2xl border border-emerald-100 bg-emerald-50/80 p-5 sm:p-6">
+              <div className="flex items-start gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-emerald-700 shadow-sm">
+                  <PackageCheck size={19} />
+                </div>
+                <div>
+                  <h2 className="font-bold text-slate-900">Bantu barang kembali ke pemiliknya</h2>
+                  <p className="mt-1 text-sm leading-6 text-slate-600">Saat menemukan barang, buat laporan dengan lokasi dan ciri-ciri yang jelas. Hindari membagikan data pribadi di deskripsi publik.</p>
+                  <Link to="/reports" className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-800 hover:text-emerald-900">
+                    Telusuri semua laporan <ArrowUpRight size={15} />
+                  </Link>
+                </div>
+              </div>
+            </section>
+          </div>
         </div>
       </div>
     </div>
