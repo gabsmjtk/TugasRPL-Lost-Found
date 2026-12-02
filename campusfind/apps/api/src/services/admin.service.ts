@@ -1,6 +1,7 @@
 import { prisma } from '../utils/prisma';
 import { ReportStatus, Role } from '@campusfind/shared';
 import { BadRequestError, ForbiddenError, NotFoundError } from '../utils/errors';
+import { storageService } from './storage.service';
 
 export class AdminService {
   // US-05 AC 2: Pengguna non-admin akan menerima error 403 Forbidden jika mencoba melakukan akses ini
@@ -69,6 +70,7 @@ export class AdminService {
 
     const report = await prisma.report.findUnique({
       where: { Id: reportId },
+      include: { Images: true },
     });
 
     if (!report) {
@@ -102,6 +104,10 @@ export class AdminService {
         },
       }),
     ]);
+
+    if (report.Images && report.Images.length > 0) {
+      await storageService.deleteReportImages(report.Images);
+    }
 
     return { Message: 'Laporan berhasil dihapus oleh admin' };
   }

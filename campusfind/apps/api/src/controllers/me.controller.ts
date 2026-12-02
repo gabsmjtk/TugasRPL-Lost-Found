@@ -2,10 +2,15 @@ import { Request, Response, NextFunction } from 'express';
 import { prisma } from '../utils/prisma';
 import { z } from 'zod';
 import { ReportType, ReportStatus, ClaimStatus } from '@campusfind/shared';
+import { storageService } from '../services/storage.service';
 
 // ── helpers ──────────────────────────────────────────────────────────────────
 
-function toReportSummary(r: any) {
+async function toReportSummary(r: any) {
+  const imageUrl = r.Images?.[0]
+    ? await storageService.getImageUrl(r.Images[0])
+    : undefined;
+
   return {
     Id: r.Id,
     Type: r.Type,
@@ -21,9 +26,7 @@ function toReportSummary(r: any) {
     ReporterName: r.Reporter
       ? r.Reporter.Name.split(' ')[0] + ' ' + (r.Reporter.Name.split(' ')[1]?.[0] ?? '') + '.'
       : '',
-    ImageUrl: r.Images?.[0]
-      ? `/uploads/${r.Images[0].FileName}`
-      : undefined,
+    ImageUrl: imageUrl,
   };
 }
 
@@ -84,17 +87,36 @@ export const createReport = async (req: Request, res: Response, next: NextFuncti
     const data = createReportSchema.parse(req.body);
     const files = (req.files as Express.Multer.File[]) ?? [];
 
-    const report = await reportService.createReport(user.Id, {
-      ...data,
-      Images: files.map((f, i) => ({
-        FileName: f.filename,
-        FilePath: f.path,
-        MimeType: f.mimetype,
-        SortOrder: i,
-      })),
-    } as any);
+    const uploadedImages =
+      files.length > 0
+        ? await storageService.uploadReportImages(
+            files.map((f) => ({
+              originalname: f.originalname,
+              mimetype: f.mimetype,
+              buffer: f.buffer,
+            }))
+          )
+        : [];
 
-    res.status(201).json(toReportSummary(report));
+    let report;
+    try {
+      report = await reportService.createReport(user.Id, {
+        ...data,
+        Images: uploadedImages.map((img, i) => ({
+          FileName: img.FileName,
+          FilePath: img.FilePath,
+          MimeType: img.MimeType,
+          SortOrder: i,
+        })),
+      } as any);
+    } catch (createErr) {
+      if (uploadedImages.length > 0) {
+        await storageService.deleteReportImages(uploadedImages);
+      }
+      throw createErr;
+    }
+
+    res.status(201).json(await toReportSummary(report));
   } catch (err) {
     next(err);
   }
@@ -122,7 +144,7 @@ export const updateReport = async (req: Request, res: Response, next: NextFuncti
       include: { Category: true, Images: true, Reporter: true },
     });
 
-    res.json(toReportSummary(updated));
+    res.json(await toReportSummary(updated));
   } catch (err) {
     next(err);
   }
@@ -133,7 +155,10 @@ export const deleteReport = async (req: Request, res: Response, next: NextFuncti
     const user = req.user!;
     const { id } = req.params;
 
-    const report = await prisma.report.findUnique({ where: { Id: id } });
+    const report = await prisma.report.findUnique({
+      where: { Id: id },
+      include: { Images: true },
+    });
     if (!report) return res.status(404).json({ Message: 'Laporan tidak ditemukan' });
     if (report.ReporterId !== user.Id)
       return res.status(403).json({ Message: 'Tidak diizinkan' });
@@ -155,6 +180,10 @@ export const deleteReport = async (req: Request, res: Response, next: NextFuncti
       prisma.reportImage.deleteMany({ where: { ReportId: id } }),
       prisma.report.delete({ where: { Id: id } }),
     ]);
+
+    if (report.Images && report.Images.length > 0) {
+      await storageService.deleteReportImages(report.Images);
+    }
 
     res.json({ Message: 'Laporan berhasil dihapus' });
   } catch (err) {
@@ -180,7 +209,7 @@ export const markFound = async (req: Request, res: Response, next: NextFunction)
       include: { Category: true, Images: true, Reporter: true },
     });
 
-    res.json(toReportSummary(updated));
+    res.json(await toReportSummary(updated));
   } catch (err) {
     next(err);
   }
@@ -253,7 +282,7 @@ export const myReports = async (req: Request, res: Response, next: NextFunction)
       include: { Category: true, Images: { take: 1 }, Reporter: true },
       orderBy: { CreatedAt: 'desc' },
     });
-    res.json(reports.map(toReportSummary));
+    res.json(await Promise.all(reports.map(toReportSummary)));
   } catch (err) {
     next(err);
   }
@@ -301,7 +330,7 @@ export const myDashboard = async (req: Request, res: Response, next: NextFunctio
     });
 
     res.json({
-      MyReports: reports.map(toReportSummary),
+      MyReports: await Promise.all(reports.map(toReportSummary)),
       MyClaims: claims.map(toClaimSummary),
       Summary: {
         MyReportsCount: allReportsCount,

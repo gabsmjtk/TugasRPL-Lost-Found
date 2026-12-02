@@ -2,8 +2,23 @@ import { Request, Response, NextFunction } from 'express';
 import { prisma } from '../utils/prisma';
 import { z } from 'zod';
 import { ReportType, ReportStatus, ClaimStatus } from '@campusfind/shared';
+import { storageService } from '../services/storage.service';
 
-function toReportSummary(r: any) {
+async function toReportSummary(r: any) {
+  const resolvedImages = r.Images
+    ? await Promise.all(
+        r.Images.map(async (img: any) => ({
+          Id: img.Id,
+          FileName: img.FileName,
+          FilePath: img.FilePath,
+          MimeType: img.MimeType,
+          SortOrder: img.SortOrder,
+          CreatedAt: img.CreatedAt.toISOString(),
+          ImageUrl: await storageService.getImageUrl(img),
+        }))
+      )
+    : undefined;
+
   return {
     Id: r.Id,
     Type: r.Type,
@@ -19,15 +34,8 @@ function toReportSummary(r: any) {
     ReporterName: r.Reporter
       ? r.Reporter.Name.split(' ')[0] + ' ' + (r.Reporter.Name.split(' ')[1]?.[0] ?? '') + '.'
       : '',
-    ImageUrl: r.Images?.[0] ? `/uploads/${r.Images[0].FileName}` : undefined,
-    Images: r.Images?.map((img: any) => ({
-      Id: img.Id,
-      FileName: img.FileName,
-      FilePath: img.FilePath,
-      MimeType: img.MimeType,
-      SortOrder: img.SortOrder,
-      CreatedAt: img.CreatedAt.toISOString(),
-    })),
+    ImageUrl: resolvedImages?.[0]?.ImageUrl,
+    Images: resolvedImages,
     ModeratorNote: r.ModeratorNote ?? null,
     Brand: r.Brand ?? null,
     Color: r.Color ?? null,
@@ -80,7 +88,7 @@ export const getPublicReports = async (req: Request, res: Response, next: NextFu
     });
 
     res.json({
-      Data: result.Data.map(toReportSummary),
+      Data: await Promise.all(result.Data.map(toReportSummary)),
       Total: result.Total,
       Page: result.Page,
       PageSize: result.PageSize,
@@ -134,8 +142,8 @@ export const getReportById = async (req: Request, res: Response, next: NextFunct
     });
 
     const detail = {
-      ...toReportSummary(report),
-      SimilarReports: similar.map(toReportSummary),
+      ...(await toReportSummary(report)),
+      SimilarReports: await Promise.all(similar.map(toReportSummary)),
     };
 
     res.json(detail);

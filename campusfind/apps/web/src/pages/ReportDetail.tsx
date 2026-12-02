@@ -15,7 +15,7 @@ interface ReportDetail {
   CreatedAt: string; UpdatedAt: string; Description: string;
   Brand?: string | null; Color?: string | null; ModeratorNote?: string | null;
   ReporterName: string; ReporterId: string; VerifiedAt?: string | null;
-  Images: Array<{ Id: string; FileName: string; MimeType: string; SortOrder: number; }>;
+  Images: Array<{ Id: string; FileName: string; FilePath?: string; ImageUrl?: string; MimeType: string; SortOrder: number; }>;
   SimilarReports: Array<{ Id: string; Title: string; Type: string; Status: string; Location: string; CategoryName: string; }>;
 }
 
@@ -100,7 +100,7 @@ const ReportDetail: React.FC = () => {
             <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
               <div className="aspect-video bg-gray-100 relative">
                 <img
-                  src={getImageUrl(report.Images[selectedImg]?.FileName)}
+                  src={getImageUrl(report.Images[selectedImg]?.ImageUrl || report.Images[selectedImg]?.FileName)}
                   alt={report.Title}
                   className="w-full h-full object-contain"
                 />
@@ -113,7 +113,7 @@ const ReportDetail: React.FC = () => {
                       onClick={() => setSelectedImg(i)}
                       className={`w-16 h-16 rounded-lg overflow-hidden border-2 transition-colors ${i === selectedImg ? 'border-emerald-500' : 'border-transparent'}`}
                     >
-                      <img src={getImageUrl(img.FileName)} alt="" className="w-full h-full object-cover" />
+                      <img src={getImageUrl(img.ImageUrl || img.FileName)} alt="" className="w-full h-full object-cover" />
                     </button>
                   ))}
                 </div>

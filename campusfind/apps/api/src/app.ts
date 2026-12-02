@@ -74,11 +74,11 @@ app.use(cors({
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Serve folder upload lokal atau /tmp di Vercel
-const uploadStaticDir = process.env.VERCEL
-  ? path.join('/tmp', 'uploads')
-  : path.join(__dirname, '..', 'uploads');
-app.use('/uploads', express.static(uploadStaticDir));
+// Serve folder upload lokal hanya untuk development non-Vercel (Production/Preview memakai Supabase Storage)
+if (!process.env.VERCEL) {
+  const uploadStaticDir = path.join(process.cwd(), process.env.UPLOAD_DIR || 'uploads');
+  app.use('/uploads', express.static(uploadStaticDir));
+}
 
 app.get('/api/health', (_req, res) => res.json({ Status: 'ok', timestamp: new Date().toISOString() }));
 app.get('/health', (_req, res) => res.json({ Status: 'ok', timestamp: new Date().toISOString() }));
