@@ -198,25 +198,38 @@ const AdminDashboard: React.FC = () => {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-      {/* Header */}
-      <div className="flex items-center gap-3 mb-6">
-        <div className="w-10 h-10 bg-gradient-to-br from-purple-500 to-indigo-600 rounded-xl flex items-center justify-center text-white">
-          <Shield size={20} />
+      {/* Admin page heading */}
+      <section className="relative mb-6 overflow-hidden rounded-3xl bg-slate-950 px-5 py-6 text-white shadow-lg shadow-slate-900/10 sm:px-7">
+        <div className="pointer-events-none absolute -right-12 -top-20 h-56 w-56 rounded-full bg-violet-500/20 blur-3xl" />
+        <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/15 bg-white/10 text-violet-200">
+              <Shield size={22} />
+            </div>
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-violet-200">CampusFind · Control Center</p>
+              <h1 className="mt-1 text-2xl font-extrabold tracking-tight">Panel Admin</h1>
+              <p className="mt-1 text-sm text-slate-300">Kelola laporan, klaim, kategori, dan akun pengguna.</p>
+            </div>
+          </div>
+          <div className="inline-flex items-center gap-2 self-start rounded-full border border-emerald-300/20 bg-emerald-400/10 px-3 py-2 text-xs font-semibold text-emerald-200 sm:self-center">
+            <span className="h-2 w-2 rounded-full bg-emerald-400" />
+            Sesi administrator
+          </div>
         </div>
-        <div>
-          <h1 className="text-xl font-bold text-gray-900">Panel Admin</h1>
-          <p className="text-sm text-gray-500">CampusFind Management</p>
-        </div>
-      </div>
+      </section>
 
-      {/* Tabs */}
-      <div className="flex gap-1 bg-gray-100 rounded-xl p-1 mb-6 overflow-x-auto">
+      {/* Responsive admin navigation */}
+      <div role="tablist" aria-label="Menu administrasi" className="mb-6 flex gap-1.5 overflow-x-auto rounded-2xl border border-slate-200/80 bg-white p-1.5 shadow-sm">
         {TABS.map(({ key, label, icon: Icon }) => (
           <button
             key={key}
+            type="button"
+            role="tab"
+            aria-selected={tab === key}
             onClick={() => setTab(key)}
-            className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium transition-all whitespace-nowrap ${
-              tab === key ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'
+            className={`inline-flex shrink-0 items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all ${
+              tab === key ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-500 hover:bg-slate-50 hover:text-slate-900'
             }`}
           >
             <Icon size={15} /> {label}
@@ -519,7 +532,24 @@ const AdminDashboard: React.FC = () => {
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl shadow-xl max-w-md w-full p-6">
             <h3 className="font-bold text-lg text-gray-900 mb-1">Verifikasi Laporan</h3>
-            <p className="text-sm text-gray-500 mb-4 line-clamp-1">{verifyModal.report.Title}</p>
+            <p className="text-sm text-gray-500 mb-3 line-clamp-1">{verifyModal.report.Title}</p>
+            <div className="mb-4 grid grid-cols-2 gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400">Jenis laporan</p>
+                <span className={`mt-1 inline-flex rounded-full px-2.5 py-1 text-xs font-bold ${verifyModal.report.Type === 'LOST' ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}`}>
+                  {verifyModal.report.Type === 'LOST' ? 'Barang Hilang' : 'Barang Ditemukan'}
+                </span>
+              </div>
+              <div className="min-w-0">
+                <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400">Pelapor</p>
+                <p className="mt-1 truncate text-xs font-semibold text-slate-700">{verifyModal.report.ReporterName}</p>
+              </div>
+              <div className="col-span-2">
+                <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400">Lokasi</p>
+                <p className="mt-1 text-xs text-slate-700">{verifyModal.report.Location}</p>
+              </div>
+            </div>
+            <p className="mb-3 text-xs leading-5 text-slate-500">Pastikan jenis dan informasi laporan sudah sesuai sebelum menyimpan keputusan verifikasi.</p>
             {modalError && <div className="bg-red-50 border border-red-200 rounded-lg p-3 mb-3 text-sm text-red-600">{modalError}</div>}
             <div className="space-y-3">
               <div>

@@ -25,9 +25,14 @@ const Reports: React.FC = () => {
   const categoryId = searchParams.get('CategoryId') || '';
   const status = searchParams.get('Status') || '';
   const sort = searchParams.get('Sort') || 'newest';
-  const page = parseInt(searchParams.get('Page') || '1');
+  const requestedPage = Number.parseInt(searchParams.get('Page') || '1', 10);
+  const page = Number.isInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
 
   const [searchInput, setSearchInput] = useState(search);
+
+  useEffect(() => {
+    setSearchInput(search);
+  }, [search]);
 
   const fetchReports = useCallback(async () => {
     setLoading(true);
@@ -59,7 +64,7 @@ const Reports: React.FC = () => {
   const setFilter = (key: string, value: string) => {
     const next = new URLSearchParams(searchParams);
     if (value) next.set(key, value); else next.delete(key);
-    next.delete('Page');
+    if (key !== 'Page') next.delete('Page');
     setSearchParams(next);
   };
 
@@ -211,6 +216,7 @@ const Reports: React.FC = () => {
           {reports && reports.TotalPages > 1 && (
             <div className="flex items-center justify-center gap-2 mt-8">
               <button
+                aria-label="Halaman sebelumnya"
                 onClick={() => setFilter('Page', String(page - 1))}
                 disabled={page <= 1}
                 className="p-2 rounded-lg border border-gray-200 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
@@ -221,6 +227,7 @@ const Reports: React.FC = () => {
                 Halaman {page} dari {reports.TotalPages}
               </span>
               <button
+                aria-label="Halaman berikutnya"
                 onClick={() => setFilter('Page', String(page + 1))}
                 disabled={page >= reports.TotalPages}
                 className="p-2 rounded-lg border border-gray-200 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"

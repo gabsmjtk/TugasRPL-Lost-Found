@@ -84,3 +84,19 @@ To run linter:
 ```bash
 npm run lint
 ```
+
+## Project Architecture
+
+For the folder structure, responsibilities of each workspace, request flow, build/test process, and architectural rationale, see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+
+## UI/UX Improvements (P13)
+
+The `V1.1` development branch includes a first P13 interface and usability pass:
+
+- Student dashboard: clearer activity summary, separate report and claim sections, helpful empty states, and retry when the dashboard request fails.
+- Navigation: responsive desktop/mobile menus, role-aware links, active-route styling, and accessible menu controls.
+- Admin panel: clearer navigation and report-type context in the verification dialog.
+- Report catalog: corrected page navigation so the selected page is retained in the query string, plus accessible pagination labels and synchronized search input.
+
+Regression tests cover dashboard loading/empty/retry states, navigation by role, and report pagination.
