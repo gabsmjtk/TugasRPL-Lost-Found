@@ -3,7 +3,7 @@ import {
   handleProxyRequest,
   proxyBodyParserConfig,
   type ProxyRequest,
-} from './_preview-proxy';
+} from './_preview-proxy.js';
 
 export const config = proxyBodyParserConfig;
 
