@@ -6,7 +6,7 @@ import {
   PREVIEW_BACKEND_ORIGIN,
   resolveUpstreamPath,
   type ProxyRequest,
-} from './[...path]';
+} from './_preview-proxy';
 
 const VALID_PREVIEW_HOST = 'tugas-rpl-lost-found-git-p10-bugfix-ariel-f746.vercel.app';
 const TEST_SECRET = 'super-secret-bypass-token-value-12345';
@@ -20,6 +20,7 @@ const validPreviewEnv: NodeJS.ProcessEnv = {
 function createMockReq(options: {
   method?: string;
   url?: string;
+  query?: Record<string, string | string[] | undefined>;
   headers?: Record<string, string>;
   body?: Buffer | string;
 }): ProxyRequest {
@@ -28,7 +29,8 @@ function createMockReq(options: {
     : [];
   const stream = Readable.from(chunks) as unknown as ProxyRequest;
   stream.method = options.method ?? 'GET';
-  stream.url = options.url ?? '/api/proxy/health';
+  stream.url = options.url ?? '/api/proxy-handler?proxyPath=health';
+  stream.query = options.query;
   stream.headers = {
     host: VALID_PREVIEW_HOST,
     ...(options.headers ?? {}),
@@ -63,14 +65,14 @@ function createMockRes() {
   };
 }
 
-describe('Preview API Proxy (/api/proxy/[...path])', () => {
+describe('Preview Static Proxy Handler (/api/proxy-handler + _preview-proxy)', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
   });
 
-  it('forwards GET request with query string and Authorization header to Preview backend', async () => {
+  it('1. GET /api/proxy/health (via rewrite proxyPath=health) succeeds', async () => {
     const fetchMock = vi.fn().mockResolvedValue(
-      new Response(JSON.stringify({ Data: [], Total: 0 }), {
+      new Response(JSON.stringify({ Status: 'ok' }), {
         status: 200,
         headers: { 'content-type': 'application/json' },
       })
@@ -78,34 +80,20 @@ describe('Preview API Proxy (/api/proxy/[...path])', () => {
 
     const req = createMockReq({
       method: 'GET',
-      url: '/api/proxy/reports?Search=iphone&Page=1',
-      headers: {
-        authorization: 'Bearer jwt-token-abc',
-        accept: 'application/json',
-        connection: 'keep-alive',
-      },
+      url: '/api/proxy-handler?proxyPath=health',
+      query: { proxyPath: 'health' },
     });
     const mockRes = createMockRes();
 
-    await handleProxyRequest(req, mockRes.res, {
-      fetchImpl: fetchMock,
-      env: validPreviewEnv,
-    });
+    await handleProxyRequest(req, mockRes.res, { fetchImpl: fetchMock, env: validPreviewEnv });
 
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    const [targetUrl, init] = fetchMock.mock.calls[0];
-    expect(targetUrl).toBe(`${PREVIEW_BACKEND_ORIGIN}/api/reports?Search=iphone&Page=1`);
-    expect(init.method).toBe('GET');
-    expect(init.headers['authorization']).toBe('Bearer jwt-token-abc');
-    expect(init.headers['x-vercel-protection-bypass']).toBe(TEST_SECRET);
-    expect(init.headers['connection']).toBeUndefined();
-
+    const [targetUrl] = fetchMock.mock.calls[0];
+    expect(targetUrl).toBe(`${PREVIEW_BACKEND_ORIGIN}/api/health`);
     expect(mockRes.res.statusCode).toBe(200);
-    expect(mockRes.headers['content-type']).toBe('application/json');
-    expect(mockRes.getJson()).toEqual({ Data: [], Total: 0 });
+    expect(mockRes.getJson()).toEqual({ Status: 'ok' });
   });
 
-  it('forwards POST /auth/login with JSON body and preserves response status', async () => {
+  it('2 & 5. POST /api/proxy/auth/login forwards to /api/auth/login with JSON body intact', async () => {
     const loginPayload = JSON.stringify({ Email: 'mhs@campus.ac.id', Password: 'Password123!' });
     const fetchMock = vi.fn().mockResolvedValue(
       new Response(JSON.stringify({ Token: 'signed-jwt', User: { Id: 'u1' } }), {
@@ -116,16 +104,14 @@ describe('Preview API Proxy (/api/proxy/[...path])', () => {
 
     const req = createMockReq({
       method: 'POST',
-      url: '/api/proxy/auth/login',
+      url: '/api/proxy-handler?proxyPath=auth/login',
+      query: { proxyPath: 'auth/login' },
       headers: { 'content-type': 'application/json' },
       body: loginPayload,
     });
     const mockRes = createMockRes();
 
-    await handleProxyRequest(req, mockRes.res, {
-      fetchImpl: fetchMock,
-      env: validPreviewEnv,
-    });
+    await handleProxyRequest(req, mockRes.res, { fetchImpl: fetchMock, env: validPreviewEnv });
 
     const [targetUrl, init] = fetchMock.mock.calls[0];
     expect(targetUrl).toBe(`${PREVIEW_BACKEND_ORIGIN}/api/auth/login`);
@@ -135,7 +121,61 @@ describe('Preview API Proxy (/api/proxy/[...path])', () => {
     expect(mockRes.getJson()).toEqual({ Token: 'signed-jwt', User: { Id: 'u1' } });
   });
 
-  it('preserves multipart/form-data boundary and binary upload body intact', async () => {
+  it('3, 6, 7 & 8. GET /api/proxy/reports preserves Search/Page/Limit & Authorization while stripping proxyPath', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ Data: [], Total: 0 }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      })
+    );
+
+    const req = createMockReq({
+      method: 'GET',
+      url: '/api/proxy-handler?proxyPath=reports&Search=iphone&Page=2&Limit=9',
+      query: { proxyPath: 'reports', Search: 'iphone', Page: '2', Limit: '9' },
+      headers: {
+        authorization: 'Bearer jwt-token-abc',
+        accept: 'application/json',
+        connection: 'keep-alive',
+      },
+    });
+    const mockRes = createMockRes();
+
+    await handleProxyRequest(req, mockRes.res, { fetchImpl: fetchMock, env: validPreviewEnv });
+
+    const [targetUrl, init] = fetchMock.mock.calls[0];
+    expect(targetUrl).toBe(`${PREVIEW_BACKEND_ORIGIN}/api/reports?Search=iphone&Page=2&Limit=9`);
+    expect(targetUrl).not.toContain('proxyPath');
+    expect(init.headers['authorization']).toBe('Bearer jwt-token-abc');
+    expect(init.headers['x-vercel-protection-bypass']).toBe(TEST_SECRET);
+    expect(init.headers['connection']).toBeUndefined();
+    expect(mockRes.res.statusCode).toBe(200);
+  });
+
+  it('4. GET /api/proxy/reports/123 forwards multi-segment path to /api/reports/123', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ Id: '123', Title: 'Iphone 18 Pro Max Burgundy' }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      })
+    );
+
+    const req = createMockReq({
+      method: 'GET',
+      url: '/api/proxy-handler?proxyPath=reports/123',
+      query: { proxyPath: 'reports/123' },
+    });
+    const mockRes = createMockRes();
+
+    await handleProxyRequest(req, mockRes.res, { fetchImpl: fetchMock, env: validPreviewEnv });
+
+    const [targetUrl] = fetchMock.mock.calls[0];
+    expect(targetUrl).toBe(`${PREVIEW_BACKEND_ORIGIN}/api/reports/123`);
+    expect(mockRes.res.statusCode).toBe(200);
+    expect(mockRes.getJson()).toEqual({ Id: '123', Title: 'Iphone 18 Pro Max Burgundy' });
+  });
+
+  it('9. Preserves multipart/form-data boundary and binary upload body intact', async () => {
     const boundary = '----WebKitFormBoundary7MA4YWxkTrZu0gW';
     const rawMultipart = Buffer.concat([
       Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="Title"\r\n\r\nLaptop\r\n`),
@@ -153,7 +193,8 @@ describe('Preview API Proxy (/api/proxy/[...path])', () => {
 
     const req = createMockReq({
       method: 'POST',
-      url: '/api/proxy/reports',
+      url: '/api/proxy-handler?proxyPath=reports',
+      query: { proxyPath: 'reports' },
       headers: {
         'content-type': `multipart/form-data; boundary=${boundary}`,
         authorization: 'Bearer jwt-token-abc',
@@ -162,10 +203,7 @@ describe('Preview API Proxy (/api/proxy/[...path])', () => {
     });
     const mockRes = createMockRes();
 
-    await handleProxyRequest(req, mockRes.res, {
-      fetchImpl: fetchMock,
-      env: validPreviewEnv,
-    });
+    await handleProxyRequest(req, mockRes.res, { fetchImpl: fetchMock, env: validPreviewEnv });
 
     const [targetUrl, init] = fetchMock.mock.calls[0];
     expect(targetUrl).toBe(`${PREVIEW_BACKEND_ORIGIN}/api/reports`);
@@ -174,7 +212,7 @@ describe('Preview API Proxy (/api/proxy/[...path])', () => {
     expect(mockRes.res.statusCode).toBe(201);
   });
 
-  it('forwards /uploads/* image files without /api prefix and preserves binary bytes & content-type', async () => {
+  it('10. Forwards /uploads/* binary image files without /api prefix', async () => {
     const fakeJpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10]);
     const fetchMock = vi.fn().mockResolvedValue(
       new Response(fakeJpeg, {
@@ -185,14 +223,12 @@ describe('Preview API Proxy (/api/proxy/[...path])', () => {
 
     const req = createMockReq({
       method: 'GET',
-      url: '/api/proxy/uploads/foto-barang.jpg',
+      url: '/api/proxy-handler?proxyPath=uploads/foto-barang.jpg',
+      query: { proxyPath: 'uploads/foto-barang.jpg' },
     });
     const mockRes = createMockRes();
 
-    await handleProxyRequest(req, mockRes.res, {
-      fetchImpl: fetchMock,
-      env: validPreviewEnv,
-    });
+    await handleProxyRequest(req, mockRes.res, { fetchImpl: fetchMock, env: validPreviewEnv });
 
     const [targetUrl] = fetchMock.mock.calls[0];
     expect(targetUrl).toBe(`${PREVIEW_BACKEND_ORIGIN}/uploads/foto-barang.jpg`);
@@ -201,44 +237,47 @@ describe('Preview API Proxy (/api/proxy/[...path])', () => {
     expect(mockRes.getBodyBuffer().equals(fakeJpeg)).toBe(true);
   });
 
-  it('rejects disallowed paths, arbitrary URLs, and path traversal with HTTP 404', async () => {
+  it('11 & 12. Rejects path traversal, arbitrary hostnames/URLs, and disallowed paths with 404', async () => {
     const fetchMock = vi.fn();
-    const invalidUrls = [
-      '/api/proxy/internal/metrics',
-      '/api/proxy/unknown',
-      '/api/proxy/https://evil.com/steal',
-      '/api/proxy//evil.com/steal',
-      '/api/proxy/reports/../../etc/passwd',
-      '/api/proxy/uploads/%2e%2e/secret',
+    const invalidProxyPaths = [
+      'internal/metrics',
+      'unknown',
+      'https://evil.com/steal',
+      '//evil.com/steal',
+      'reports/../../etc/passwd',
+      'uploads/%2e%2e/secret',
+      'reports\\..\\secret',
     ];
 
-    for (const url of invalidUrls) {
-      const req = createMockReq({ method: 'GET', url });
-      const mockRes = createMockRes();
-      await handleProxyRequest(req, mockRes.res, {
-        fetchImpl: fetchMock,
-        env: validPreviewEnv,
+    for (const proxyPath of invalidProxyPaths) {
+      const req = createMockReq({
+        method: 'GET',
+        url: `/api/proxy-handler?proxyPath=${encodeURIComponent(proxyPath)}`,
+        query: { proxyPath },
       });
+      const mockRes = createMockRes();
+      await handleProxyRequest(req, mockRes.res, { fetchImpl: fetchMock, env: validPreviewEnv });
       expect(mockRes.res.statusCode).toBe(404);
     }
 
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(resolveUpstreamPath('/api/proxy/reports/..\\secret')).toBeNull();
+    expect(resolveUpstreamPath(undefined, 'https://evil.com/auth/login')).toBeNull();
   });
 
-  it('never leaks bypass secret in response headers, response body, or console logs', async () => {
+  it('13 & 14. Never leaks bypass secret in response headers, response body, or logs', async () => {
     const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
     const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
     const fetchMock = vi.fn().mockRejectedValue(new Error(`Upstream error with ${TEST_SECRET}`));
-    const req = createMockReq({ method: 'GET', url: '/api/proxy/health' });
+    const req = createMockReq({
+      method: 'GET',
+      url: '/api/proxy-handler?proxyPath=health',
+      query: { proxyPath: 'health' },
+    });
     const mockRes = createMockRes();
 
-    await handleProxyRequest(req, mockRes.res, {
-      fetchImpl: fetchMock,
-      env: validPreviewEnv,
-    });
+    await handleProxyRequest(req, mockRes.res, { fetchImpl: fetchMock, env: validPreviewEnv });
 
     expect(mockRes.res.statusCode).toBe(502);
     expect(mockRes.getBodyBuffer().toString('utf8')).not.toContain(TEST_SECRET);
@@ -251,62 +290,49 @@ describe('Preview API Proxy (/api/proxy/[...path])', () => {
     expect(allLogs).not.toContain(TEST_SECRET);
   });
 
-  it('rejects non-Preview or non-p10-bugfix environments and untrusted hosts with HTTP 403', async () => {
+  it('15. Rejects Production, non-p10-bugfix branches, untrusted hosts (403) and missing secret (503) without fallback', async () => {
     const fetchMock = vi.fn();
 
     const prodRes = createMockRes();
     await handleProxyRequest(
-      createMockReq({ url: '/api/proxy/health' }),
+      createMockReq({ query: { proxyPath: 'health' } }),
       prodRes.res,
-      {
-        fetchImpl: fetchMock,
-        env: { ...validPreviewEnv, VERCEL_ENV: 'production' },
-      }
+      { fetchImpl: fetchMock, env: { ...validPreviewEnv, VERCEL_ENV: 'production' } }
     );
     expect(prodRes.res.statusCode).toBe(403);
 
     const otherBranchRes = createMockRes();
     await handleProxyRequest(
-      createMockReq({ url: '/api/proxy/health' }),
+      createMockReq({ query: { proxyPath: 'health' } }),
       otherBranchRes.res,
-      {
-        fetchImpl: fetchMock,
-        env: { ...validPreviewEnv, VERCEL_GIT_COMMIT_REF: 'P9-Deployment' },
-      }
+      { fetchImpl: fetchMock, env: { ...validPreviewEnv, VERCEL_GIT_COMMIT_REF: 'P9-Deployment' } }
     );
     expect(otherBranchRes.res.statusCode).toBe(403);
 
     const badHostRes = createMockRes();
     await handleProxyRequest(
       createMockReq({
-        url: '/api/proxy/health',
+        query: { proxyPath: 'health' },
         headers: { host: 'tugas-rpl-lost-found.vercel.app' },
       }),
       badHostRes.res,
-      {
-        fetchImpl: fetchMock,
-        env: validPreviewEnv,
-      }
+      { fetchImpl: fetchMock, env: validPreviewEnv }
     );
     expect(badHostRes.res.statusCode).toBe(403);
+
+    const missingSecretRes = createMockRes();
+    await handleProxyRequest(
+      createMockReq({ query: { proxyPath: 'health' } }),
+      missingSecretRes.res,
+      {
+        fetchImpl: fetchMock,
+        env: { VERCEL_ENV: 'preview', VERCEL_GIT_COMMIT_REF: 'p10-bugfix' },
+      }
+    );
+    expect(missingSecretRes.res.statusCode).toBe(503);
+    expect(missingSecretRes.getBodyBuffer().toString('utf8')).not.toContain(
+      'campusfind-api-one.vercel.app'
+    );
     expect(fetchMock).not.toHaveBeenCalled();
-  });
-
-  it('returns HTTP 503 when bypass secret is missing and never falls back to Production backend', async () => {
-    const fetchMock = vi.fn();
-    const req = createMockReq({ method: 'GET', url: '/api/proxy/health' });
-    const mockRes = createMockRes();
-
-    await handleProxyRequest(req, mockRes.res, {
-      fetchImpl: fetchMock,
-      env: {
-        VERCEL_ENV: 'preview',
-        VERCEL_GIT_COMMIT_REF: 'p10-bugfix',
-      },
-    });
-
-    expect(mockRes.res.statusCode).toBe(503);
-    expect(fetchMock).not.toHaveBeenCalled();
-    expect(mockRes.getBodyBuffer().toString('utf8')).not.toContain('campusfind-api-one.vercel.app');
   });
 });

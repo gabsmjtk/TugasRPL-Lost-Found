@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'http';
 
-export const config = {
+export const proxyBodyParserConfig = {
   api: {
     bodyParser: false,
   },
@@ -56,44 +56,68 @@ export function isAllowedPreviewEnvironment(env: NodeJS.ProcessEnv = process.env
   return env.VERCEL_ENV === 'preview' && env.VERCEL_GIT_COMMIT_REF === ALLOWED_PREVIEW_BRANCH;
 }
 
+function getProxyPathFromRequest(req: ProxyRequest): string | undefined {
+  const fromQuery = req.query?.proxyPath;
+  if (Array.isArray(fromQuery)) {
+    const joined = fromQuery.filter(Boolean).join('/');
+    if (joined) return joined;
+  } else if (typeof fromQuery === 'string' && fromQuery.length > 0) {
+    return fromQuery;
+  }
+
+  if (req.url) {
+    try {
+      const parsed = new URL(req.url, 'http://localhost');
+      const urlParam = parsed.searchParams.get('proxyPath');
+      if (urlParam) return urlParam;
+    } catch {
+      // Abaikan jika URL tidak dapat diparse
+    }
+  }
+
+  return undefined;
+}
+
 /**
- * Mengekstrak dan memvalidasi sub-path proxy, menolak path traversal,
- * arbitrary URL/host, serta path di luar allowlist.
+ * Mengekstrak dan memvalidasi sub-path proxy dengan prioritas req.query.proxyPath,
+ * menolak path traversal, arbitrary URL/host, serta path di luar allowlist.
  * Mengembalikan path upstream (mis. /api/auth/login atau /uploads/foto.jpg) atau null jika tidak valid.
  */
-export function resolveUpstreamPath(rawUrl?: string, queryPath?: string | string[]): string | null {
-  let subPath = '';
+export function resolveUpstreamPath(
+  rawUrl?: string,
+  proxyPath?: string | string[]
+): string | null {
+  let rawSubPath = '';
 
-  if (rawUrl) {
+  if (Array.isArray(proxyPath)) {
+    rawSubPath = proxyPath.join('/');
+  } else if (typeof proxyPath === 'string' && proxyPath.length > 0) {
+    rawSubPath = proxyPath;
+  } else if (rawUrl) {
     const [pathname] = rawUrl.split('?');
     if (pathname.startsWith('/api/proxy/')) {
-      subPath = pathname.slice('/api/proxy'.length);
-    } else if (pathname === '/api/proxy') {
-      subPath = '';
+      rawSubPath = pathname.slice('/api/proxy/'.length);
     } else {
       return null;
     }
-  } else if (queryPath) {
-    const segments = Array.isArray(queryPath) ? queryPath : [queryPath];
-    subPath = `/${segments.join('/')}`;
   } else {
     return null;
   }
 
   // Tolak URL absolut, protocol-relative, backslash, null byte, atau path traversal (termasuk encoded)
-  if (!subPath || subPath === '/') return null;
+  if (!rawSubPath) return null;
   if (
-    subPath.includes('://') ||
-    subPath.startsWith('//') ||
-    subPath.includes('\\') ||
-    subPath.includes('\0')
+    rawSubPath.includes('://') ||
+    rawSubPath.startsWith('//') ||
+    rawSubPath.includes('\\') ||
+    rawSubPath.includes('\0')
   ) {
     return null;
   }
 
   let decoded: string;
   try {
-    decoded = decodeURIComponent(subPath);
+    decoded = decodeURIComponent(rawSubPath);
   } catch {
     return null;
   }
@@ -108,7 +132,12 @@ export function resolveUpstreamPath(rawUrl?: string, queryPath?: string | string
     return null;
   }
 
-  const normalized = subPath.replace(/\/{2,}/g, '/');
+  const withLeadingSlash = rawSubPath.startsWith('/') ? rawSubPath : `/${rawSubPath}`;
+  const normalized = withLeadingSlash.replace(/\/{2,}/g, '/');
+
+  if (normalized === '/' || normalized.includes('..')) {
+    return null;
+  }
 
   if (normalized === ALLOWED_UPLOAD_PREFIX || normalized.startsWith(`${ALLOWED_UPLOAD_PREFIX}/`)) {
     return normalized;
@@ -125,11 +154,39 @@ export function resolveUpstreamPath(rawUrl?: string, queryPath?: string | string
   return `/api${normalized}`;
 }
 
-function extractQueryString(rawUrl?: string): string {
-  if (!rawUrl) return '';
-  const qIndex = rawUrl.indexOf('?');
-  if (qIndex === -1) return '';
-  return rawUrl.slice(qIndex);
+/**
+ * Membangun query string untuk backend dengan menghapus parameter internal proxyPath
+ * sambil mempertahankan semua query string asli lainnya (Search, Page, Limit, dll.).
+ */
+export function buildForwardedQueryString(
+  rawUrl?: string,
+  query?: Record<string, string | string[] | undefined>
+): string {
+  const params = new URLSearchParams();
+
+  if (rawUrl && rawUrl.includes('?')) {
+    const qString = rawUrl.slice(rawUrl.indexOf('?') + 1);
+    const parsed = new URLSearchParams(qString);
+    parsed.forEach((value, key) => {
+      if (key !== 'proxyPath') {
+        params.append(key, value);
+      }
+    });
+  } else if (query) {
+    for (const [key, value] of Object.entries(query)) {
+      if (key === 'proxyPath' || value === undefined) continue;
+      if (Array.isArray(value)) {
+        for (const item of value) {
+          params.append(key, item);
+        }
+      } else {
+        params.append(key, value);
+      }
+    }
+  }
+
+  const serialized = params.toString();
+  return serialized ? `?${serialized}` : '';
 }
 
 async function readRawBody(req: ProxyRequest): Promise<Buffer | undefined> {
@@ -193,7 +250,8 @@ export async function handleProxyRequest(
     return;
   }
 
-  const upstreamPath = resolveUpstreamPath(req.url, req.query?.path);
+  const proxyPath = getProxyPathFromRequest(req);
+  const upstreamPath = resolveUpstreamPath(req.url, proxyPath);
   if (!upstreamPath) {
     sendJson(res, 404, { Message: 'Endpoint proxy tidak ditemukan.' });
     return;
@@ -207,7 +265,7 @@ export async function handleProxyRequest(
     return;
   }
 
-  const queryString = extractQueryString(req.url);
+  const queryString = buildForwardedQueryString(req.url, req.query);
   const targetUrl = `${PREVIEW_BACKEND_ORIGIN}${upstreamPath}${queryString}`;
 
   const upstreamHeaders: Record<string, string> = {
@@ -262,8 +320,4 @@ export async function handleProxyRequest(
       Message: 'Gagal menghubungi backend Preview CampusFind.',
     });
   }
-}
-
-export default async function handler(req: ProxyRequest, res: ServerResponse): Promise<void> {
-  return handleProxyRequest(req, res);
 }
