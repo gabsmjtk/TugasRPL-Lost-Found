@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - v1.0_dev
+      - V1.1
   pull_request:
     branches:
       - v1.0
