@@ -216,6 +216,7 @@ const Reports: React.FC = () => {
           {reports && reports.TotalPages > 1 && (
             <div className="flex items-center justify-center gap-2 mt-8">
               <button
+                aria-label="Halaman sebelumnya"
                 onClick={() => setFilter('Page', String(page - 1))}
                 disabled={page <= 1}
                 className="p-2 rounded-lg border border-gray-200 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
@@ -226,6 +227,7 @@ const Reports: React.FC = () => {
                 Halaman {page} dari {reports.TotalPages}
               </span>
               <button
+                aria-label="Halaman berikutnya"
                 onClick={() => setFilter('Page', String(page + 1))}
                 disabled={page >= reports.TotalPages}
                 className="p-2 rounded-lg border border-gray-200 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
