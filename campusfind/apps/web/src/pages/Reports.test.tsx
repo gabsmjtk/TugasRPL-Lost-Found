@@ -84,3 +84,38 @@ describe('Reports Page Search Flow', () => {
     }
   );
 });
+
+
+describe('Reports Page Pagination', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(api.get).mockImplementation((url: string) => {
+      if (url === '/categories') return Promise.resolve({ data: [] });
+      if (url.includes('Page=2')) {
+        return Promise.resolve({
+          data: { Data: [iphoneReport], Total: 10, Page: 2, PageSize: 9, TotalPages: 2 },
+        });
+      }
+      if (url.startsWith('/reports?')) {
+        return Promise.resolve({
+          data: { Data: [iphoneReport], Total: 10, Page: 1, PageSize: 9, TotalPages: 2 },
+        });
+      }
+      return Promise.reject(new Error(`Unexpected url: ${url}`));
+    });
+  });
+
+  afterEach(() => cleanup());
+
+  it('moves to the next page and requests the correct page from the API', async () => {
+    renderReports();
+
+    expect(await screen.findByText('Halaman 1 dari 2')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Halaman berikutnya' }));
+
+    expect(await screen.findByText('Halaman 2 dari 2')).toBeTruthy();
+    await waitFor(() => {
+      expect(api.get).toHaveBeenCalledWith('/reports?Sort=newest&Page=2&PageSize=9');
+    });
+  });
+});
