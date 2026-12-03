@@ -30,6 +30,8 @@ vi.mock('../services/api', () => ({
   default: {
     get: vi.fn(),
     post: vi.fn(),
+    patch: vi.fn(),
+    delete: vi.fn(),
   },
 }));
 
@@ -238,5 +240,197 @@ describe('AdminDashboard KPI Interactive Navigation', () => {
         /Gunakan fitur ini hanya setelah barang benar-benar diserahkan kepada penerima\. Setelah dicatat, status laporan menjadi RETURNED dan status klaim menjadi COMPLETED\./i
       )
     ).toBeTruthy();
+  });
+
+  it('supports Report Detail, Change Status (without ARCHIVED), Delete with backend error feedback, and Search + Pagination on Reports tab', async () => {
+    const openReport = {
+      ...sampleReport,
+      Id: 'rep-open-1',
+      Status: 'OPEN',
+      Title: 'Laptop ThinkPad X1',
+      Location: 'Perpustakaan Lt. 3',
+      ReporterName: 'Citra Dewi',
+    };
+
+    vi.mocked(api.get).mockImplementation((url: string) => {
+      if (url === '/admin/dashboard') return Promise.resolve({ data: mockDashboard });
+      if (url === '/admin/reports/rep-open-1') {
+        return Promise.resolve({
+          data: {
+            ...openReport,
+            CategoryName: 'Elektronik',
+            Description: 'Tertinggal di meja baca utara.',
+            ReporterEmail: 'citra@campus.ac.id',
+            CreatedAt: '2026-11-18T10:00:00.000Z',
+            EventAt: '2026-11-18T09:00:00.000Z',
+            Images: [{ Id: 'img-1', FileName: 'laptop.jpg', ImageUrl: 'https://storage.example/laptop.jpg' }],
+          },
+        });
+      }
+      if (url.startsWith('/admin/reports')) {
+        return Promise.resolve({ data: { Data: [openReport], Total: 25, Page: 1, TotalPages: 2 } });
+      }
+      return Promise.reject(new Error(`Unexpected URL: ${url}`));
+    });
+    vi.mocked(api.patch).mockResolvedValueOnce({ data: { ...openReport, Status: 'MATCHED' } });
+    vi.mocked(api.delete).mockRejectedValueOnce({
+      response: { data: { Message: 'Laporan tidak dapat dihapus karena sudah memiliki klaim terkait' } },
+    });
+
+    renderAdmin('/admin?tab=reports');
+
+    await waitFor(() => {
+      expect(screen.getByText('Laptop ThinkPad X1')).toBeTruthy();
+    });
+
+    // Must never show ARCHIVED / Arsipkan option
+    expect(screen.queryByText(/Arsipkan/i)).toBeNull();
+    expect(screen.queryByText(/ARCHIVED/i)).toBeNull();
+
+    // 1. Report Detail modal
+    fireEvent.click(screen.getByRole('button', { name: /Detail/i }));
+    await waitFor(() => {
+      expect(api.get).toHaveBeenCalledWith('/admin/reports/rep-open-1');
+      expect(screen.getByText('Tertinggal di meja baca utara.')).toBeTruthy();
+      expect(screen.getByText('citra@campus.ac.id')).toBeTruthy();
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Tutup detail laporan' }));
+
+    // 2. Change Status modal (valid options only, no ARCHIVED)
+    fireEvent.click(screen.getByRole('button', { name: /Ubah Status/i }));
+    const statusSelect = screen.getByLabelText('Status Baru') as HTMLSelectElement;
+    const optionValues = Array.from(statusSelect.options).map((o) => o.value);
+    expect(optionValues).not.toContain('ARCHIVED');
+    expect(optionValues).toContain('MATCHED');
+
+    fireEvent.change(statusSelect, { target: { value: 'MATCHED' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Simpan Status' }));
+    await waitFor(() => {
+      expect(api.patch).toHaveBeenCalledWith('/admin/reports/rep-open-1/status', {
+        Status: 'MATCHED',
+        ModeratorNote: '',
+      });
+    });
+
+    // 3. Delete Report confirmation + backend rejection reason shown clearly
+    fireEvent.click(screen.getByRole('button', { name: /Hapus/i }));
+    expect(screen.getByRole('dialog', { name: 'Konfirmasi Hapus Laporan' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Ya, Hapus Laporan/i }));
+
+    await waitFor(() => {
+      expect(api.delete).toHaveBeenCalledWith('/admin/reports/rep-open-1');
+      expect(
+        screen.getAllByText('Laporan tidak dapat dihapus karena sudah memiliki klaim terkait').length
+      ).toBeGreaterThan(0);
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Tutup konfirmasi hapus laporan' }));
+
+    // 4. Search + Pagination without breaking filters
+    const searchInput = screen.getByLabelText('Kata kunci pencarian laporan');
+    fireEvent.change(searchInput, { target: { value: 'ThinkPad' } });
+    fireEvent.submit(searchInput.closest('form') as HTMLFormElement);
+
+    await waitFor(() => {
+      expect(api.get).toHaveBeenCalledWith('/admin/reports?PageSize=20&Search=ThinkPad');
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Halaman laporan berikutnya' }));
+    await waitFor(() => {
+      expect(api.get).toHaveBeenCalledWith('/admin/reports?PageSize=20&Search=ThinkPad&Page=2');
+    });
+  });
+
+  it('displays Claim Detail with decision, handover, and full resubmission history, plus Search, CANCELLED filter, and Pagination on Claims tab', async () => {
+    vi.mocked(api.get).mockImplementation((url: string) => {
+      if (url === '/admin/dashboard') return Promise.resolve({ data: mockDashboard });
+      if (url === '/admin/claims/clm-10') {
+        return Promise.resolve({
+          data: {
+            ...sampleClaim,
+            Status: 'COMPLETED',
+            DeciderName: 'Admin Moderasi',
+            DecisionNote: 'Bukti sangat sesuai',
+            DecidedAt: '2026-11-19T09:00:00.000Z',
+            Handover: {
+              Id: 'hnd-1',
+              AdminName: 'Admin Serah Terima',
+              RecipientName: 'Dika Pratama',
+              HandoverLocation: 'Pos Satpam Utama',
+              HandedOverAt: '2026-11-19T14:00:00.000Z',
+              Note: 'KTM diverifikasi',
+            },
+            ClaimHistory: [
+              {
+                Id: 'clm-old',
+                AttemptNumber: 1,
+                Status: 'REJECTED',
+                ProofAnswer: 'Bukti awal',
+                OwnershipDescription: 'Ciri awal',
+                ContactPhone: '08123456789',
+                DecisionNote: 'Kurang spesifik',
+                DeciderName: 'Admin Moderasi',
+                DecidedAt: '2026-11-18T15:00:00.000Z',
+                CreatedAt: '2026-11-18T11:00:00.000Z',
+              },
+              {
+                Id: 'clm-10',
+                AttemptNumber: 2,
+                Status: 'COMPLETED',
+                ProofAnswer: 'Ada goresan di casing kanan',
+                OwnershipDescription: 'Dibeli bulan lalu',
+                ContactPhone: '08123456789',
+                DecisionNote: 'Bukti sangat sesuai',
+                DeciderName: 'Admin Moderasi',
+                DecidedAt: '2026-11-19T09:00:00.000Z',
+                CreatedAt: '2026-11-19T08:00:00.000Z',
+              },
+            ],
+          },
+        });
+      }
+      if (url.startsWith('/admin/claims')) {
+        return Promise.resolve({ data: { Data: [sampleClaim], Total: 30, Page: 1, TotalPages: 2 } });
+      }
+      return Promise.reject(new Error(`Unexpected URL: ${url}`));
+    });
+
+    renderAdmin('/admin?tab=claims');
+
+    await waitFor(() => {
+      expect(screen.getByText('Earphone Putih')).toBeTruthy();
+    });
+
+    // Open Claim Detail modal
+    fireEvent.click(screen.getByRole('button', { name: /Detail/i }));
+
+    await waitFor(() => {
+      expect(api.get).toHaveBeenCalledWith('/admin/claims/clm-10');
+      expect(screen.getByText('Admin Moderasi')).toBeTruthy();
+      expect(screen.getByText('Pos Satpam Utama')).toBeTruthy();
+      expect(screen.getByText('Admin Serah Terima')).toBeTruthy();
+      expect(screen.getByText('Percobaan #1')).toBeTruthy();
+      expect(screen.getByText('Percobaan #2')).toBeTruthy();
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Tutup detail klaim' }));
+
+    // Filter by CANCELLED status + Search + Pagination
+    fireEvent.click(screen.getByRole('button', { name: 'Dibatalkan' }));
+    await waitFor(() => {
+      expect(api.get).toHaveBeenCalledWith('/admin/claims?PageSize=20&Status=CANCELLED');
+    });
+
+    const claimSearch = screen.getByLabelText('Kata kunci pencarian klaim');
+    fireEvent.change(claimSearch, { target: { value: 'Dika' } });
+    fireEvent.submit(claimSearch.closest('form') as HTMLFormElement);
+    await waitFor(() => {
+      expect(api.get).toHaveBeenCalledWith('/admin/claims?PageSize=20&Status=CANCELLED&Search=Dika');
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Halaman klaim berikutnya' }));
+    await waitFor(() => {
+      expect(api.get).toHaveBeenCalledWith(
+        '/admin/claims?PageSize=20&Status=CANCELLED&Search=Dika&Page=2'
+      );
+    });
   });
 });

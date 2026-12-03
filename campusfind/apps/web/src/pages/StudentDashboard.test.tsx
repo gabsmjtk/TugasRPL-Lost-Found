@@ -7,7 +7,7 @@ import { useAuth } from '../contexts/AuthContext';
 
 vi.mock('../services/api', () => ({
   BACKEND_URL: 'https://campusfind-api-one.vercel.app',
-  default: { get: vi.fn() },
+  default: { get: vi.fn(), post: vi.fn() },
 }));
 
 vi.mock('../contexts/AuthContext', () => ({
@@ -145,5 +145,81 @@ describe('StudentDashboard', () => {
     const backdrop = screen.getByRole('dialog').parentElement as HTMLElement;
     fireEvent.click(backdrop);
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('shows Batalkan Klaim only on PENDING claims, confirms cancellation, calls API, and preserves history', async () => {
+    const multiStatusDashboard = {
+      ...dashboardData,
+      MyClaims: [
+        {
+          Id: 'claim-pending',
+          ReportTitle: 'Dompet hitam',
+          Status: 'PENDING',
+          CreatedAt: '2026-12-01T10:00:00.000Z',
+          UpdatedAt: '2026-12-01T10:00:00.000Z',
+        },
+        {
+          Id: 'claim-approved',
+          ReportTitle: 'Jam tangan perak',
+          Status: 'APPROVED',
+          CreatedAt: '2026-11-30T10:00:00.000Z',
+          UpdatedAt: '2026-11-30T10:00:00.000Z',
+        },
+        {
+          Id: 'claim-rejected',
+          ReportTitle: 'Payung biru',
+          Status: 'REJECTED',
+          CreatedAt: '2026-11-29T10:00:00.000Z',
+          UpdatedAt: '2026-11-29T10:00:00.000Z',
+        },
+        {
+          Id: 'claim-completed',
+          ReportTitle: 'Botol minum',
+          Status: 'COMPLETED',
+          CreatedAt: '2026-11-28T10:00:00.000Z',
+          UpdatedAt: '2026-11-28T10:00:00.000Z',
+        },
+      ],
+    };
+
+    const afterCancelDashboard = {
+      ...multiStatusDashboard,
+      MyClaims: multiStatusDashboard.MyClaims.map((c) =>
+        c.Id === 'claim-pending' ? { ...c, Status: 'CANCELLED' } : c
+      ),
+    };
+
+    vi.mocked(api.get)
+      .mockResolvedValueOnce({ data: multiStatusDashboard })
+      .mockResolvedValueOnce({ data: afterCancelDashboard });
+    vi.mocked(api.post).mockResolvedValueOnce({
+      data: { Id: 'claim-pending', Status: 'CANCELLED' },
+    });
+
+    renderDashboard();
+
+    // Only 1 Batalkan Klaim button (exclusively for PENDING)
+    const cancelBtns = await screen.findAllByRole('button', { name: /Batalkan Klaim/i });
+    expect(cancelBtns).toHaveLength(1);
+
+    // Click -> opens confirmation modal without calling API yet
+    fireEvent.click(cancelBtns[0]);
+    expect(screen.getByRole('dialog', { name: 'Konfirmasi pembatalan klaim' })).toBeTruthy();
+    expect(api.post).not.toHaveBeenCalled();
+
+    // Confirm -> calls POST /me/claims/claim-pending/cancel and refreshes dashboard
+    fireEvent.click(screen.getByRole('button', { name: /Ya, Batalkan Klaim/i }));
+
+    await waitFor(() => {
+      expect(api.post).toHaveBeenCalledWith('/me/claims/claim-pending/cancel');
+      expect(
+        screen.getByText('Klaim berhasil dibatalkan. Riwayat klaim tetap tersimpan.')
+      ).toBeTruthy();
+    });
+
+    // Claim remains visible in history with Dibatalkan status and no Batalkan Klaim button left
+    expect(screen.getByText('Dompet hitam')).toBeTruthy();
+    expect(screen.getByText('Dibatalkan')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Batalkan Klaim/i })).toBeNull();
   });
 });

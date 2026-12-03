@@ -3,6 +3,21 @@ import { ReportStatus, Role } from '@campusfind/shared';
 import { BadRequestError, ForbiddenError, NotFoundError } from '../utils/errors';
 import { storageService } from './storage.service';
 
+export const ALLOWED_REPORT_STATUS_TRANSITIONS: Record<ReportStatus, ReportStatus[]> = {
+  [ReportStatus.PENDING]: [ReportStatus.OPEN, ReportStatus.REJECTED],
+  [ReportStatus.OPEN]: [
+    ReportStatus.MATCHED,
+    ReportStatus.CLAIMED,
+    ReportStatus.RETURNED,
+    ReportStatus.REJECTED,
+  ],
+  [ReportStatus.MATCHED]: [ReportStatus.OPEN, ReportStatus.CLAIMED, ReportStatus.RETURNED],
+  [ReportStatus.CLAIMED]: [ReportStatus.OPEN, ReportStatus.RETURNED],
+  [ReportStatus.REJECTED]: [ReportStatus.OPEN],
+  [ReportStatus.RETURNED]: [],
+  [ReportStatus.ARCHIVED]: [ReportStatus.OPEN],
+};
+
 export class AdminService {
   // US-05 AC 2: Pengguna non-admin akan menerima error 403 Forbidden jika mencoba melakukan akses ini
   private validateAdmin(userRole?: string) {
@@ -21,6 +36,10 @@ export class AdminService {
   ) {
     this.validateAdmin(userRole);
 
+    if (newStatus === ReportStatus.ARCHIVED) {
+      throw new BadRequestError('Status ARCHIVED tidak tersedia untuk perubahan status');
+    }
+
     const validStatuses = Object.values(ReportStatus);
     if (!validStatuses.includes(newStatus)) {
       throw new BadRequestError('Status laporan tidak valid');
@@ -32,6 +51,17 @@ export class AdminService {
 
     if (!report) {
       throw new NotFoundError('Laporan tidak ditemukan');
+    }
+
+    if (report.Status === newStatus) {
+      throw new BadRequestError('Laporan sudah berada pada status tersebut');
+    }
+
+    const allowedTargets = ALLOWED_REPORT_STATUS_TRANSITIONS[report.Status as ReportStatus] ?? [];
+    if (!allowedTargets.includes(newStatus)) {
+      throw new BadRequestError(
+        `Transisi status dari ${report.Status} ke ${newStatus} tidak diizinkan`
+      );
     }
 
     const updated = await prisma.report.update({
@@ -53,7 +83,11 @@ export class AdminService {
         EntityType: 'Report',
         EntityId: reportId,
         Action: 'CHANGE_STATUS',
-        Details: JSON.stringify({ Status: newStatus, ModeratorNote: moderatorNote }),
+        Details: JSON.stringify({
+          PreviousStatus: report.Status,
+          Status: newStatus,
+          ModeratorNote: moderatorNote,
+        }),
       },
     }).catch(() => null);
 

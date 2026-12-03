@@ -2,13 +2,24 @@ import { Request, Response, NextFunction } from 'express';
 import { prisma } from '../utils/prisma';
 import { z } from 'zod';
 import { ReportStatus, ClaimStatus } from '@campusfind/shared';
-import { adminService } from '../services/admin.service';
+import { adminService, ALLOWED_REPORT_STATUS_TRANSITIONS } from '../services/admin.service';
 import { handoverService } from '../services/handover.service';
 import { storageService } from '../services/storage.service';
 
 async function toReportSummary(r: any) {
-  const imageUrl = r.Images?.[0]
-    ? await storageService.getImageUrl(r.Images[0])
+  const resolvedImages = Array.isArray(r.Images)
+    ? await Promise.all(
+        r.Images.map(async (img: any) => ({
+          Id: img.Id,
+          FileName: img.FileName,
+          FilePath: img.FilePath,
+          MimeType: img.MimeType,
+          SortOrder: img.SortOrder,
+          CreatedAt:
+            img.CreatedAt instanceof Date ? img.CreatedAt.toISOString() : img.CreatedAt,
+          ImageUrl: await storageService.getImageUrl(img),
+        }))
+      )
     : undefined;
 
   return {
@@ -25,16 +36,36 @@ async function toReportSummary(r: any) {
     ReporterId: r.ReporterId,
     ReporterName: r.Reporter?.Name ?? '',
     ReporterEmail: r.Reporter?.Email ?? '',
-    ImageUrl: imageUrl,
+    ReporterStudentNumber: r.Reporter?.StudentNumber ?? null,
+    ImageUrl: resolvedImages?.[0]?.ImageUrl,
+    Images: resolvedImages,
     ModeratorNote: r.ModeratorNote ?? null,
     VerifiedAt: r.VerifiedAt?.toISOString() ?? null,
+    VerifierName: r.Verifier?.Name ?? null,
     Brand: r.Brand ?? null,
     Color: r.Color ?? null,
     Description: r.Description,
   };
 }
 
+function toHandoverSummary(h: any) {
+  return {
+    Id: h.Id,
+    ReportId: h.ReportId,
+    ClaimId: h.ClaimId,
+    AdminId: h.AdminId,
+    AdminName: h.Admin?.Name ?? '',
+    RecipientName: h.RecipientName,
+    HandoverLocation: h.HandoverLocation,
+    HandedOverAt: h.HandedOverAt instanceof Date ? h.HandedOverAt.toISOString() : h.HandedOverAt,
+    Note: h.Note ?? null,
+    CorrectionNote: h.CorrectionNote ?? null,
+    CreatedAt: h.CreatedAt instanceof Date ? h.CreatedAt.toISOString() : h.CreatedAt,
+  };
+}
+
 function toClaimSummary(c: any) {
+  const handovers = Array.isArray(c.Handovers) ? c.Handovers.map(toHandoverSummary) : undefined;
   return {
     Id: c.Id,
     ReportId: c.ReportId,
@@ -47,9 +78,13 @@ function toClaimSummary(c: any) {
     ContactPhone: c.ContactPhone,
     Status: c.Status,
     DecisionNote: c.DecisionNote ?? null,
+    DecidedById: c.DecidedById ?? null,
+    DeciderName: c.Decider?.Name ?? null,
     DecidedAt: c.DecidedAt?.toISOString() ?? null,
     CreatedAt: c.CreatedAt.toISOString(),
     UpdatedAt: c.UpdatedAt.toISOString(),
+    Handover: handovers?.[0] ?? null,
+    Handovers: handovers,
   };
 }
 
@@ -103,8 +138,8 @@ export const dashboard = async (req: Request, res: Response, next: NextFunction)
 export const listReports = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { Search, Status, Type, Page = '1', PageSize = '20' } = req.query as Record<string, string>;
-    const page = Math.max(1, parseInt(Page));
-    const pageSize = Math.min(50, Math.max(1, parseInt(PageSize)));
+    const page = Math.max(1, parseInt(Page, 10) || 1);
+    const pageSize = Math.min(50, Math.max(1, parseInt(PageSize, 10) || 20));
     const skip = (page - 1) * pageSize;
 
     const where: any = {};
@@ -114,15 +149,20 @@ export const listReports = async (req: Request, res: Response, next: NextFunctio
       const keyword = Search.trim();
       where.OR = [
         { Title: { contains: keyword, mode: 'insensitive' } },
+        { Description: { contains: keyword, mode: 'insensitive' } },
         { Location: { contains: keyword, mode: 'insensitive' } },
+        { Brand: { contains: keyword, mode: 'insensitive' } },
+        { Color: { contains: keyword, mode: 'insensitive' } },
+        { Category: { Name: { contains: keyword, mode: 'insensitive' } } },
         { Reporter: { Name: { contains: keyword, mode: 'insensitive' } } },
+        { Reporter: { Email: { contains: keyword, mode: 'insensitive' } } },
       ];
     }
 
     const [reports, total] = await Promise.all([
       prisma.report.findMany({
         where,
-        include: { Category: true, Images: { take: 1 }, Reporter: true },
+        include: { Category: true, Images: { orderBy: { SortOrder: 'asc' }, take: 1 }, Reporter: true },
         orderBy: { CreatedAt: 'desc' },
         skip,
         take: pageSize,
@@ -136,6 +176,42 @@ export const listReports = async (req: Request, res: Response, next: NextFunctio
       Page: page,
       PageSize: pageSize,
       TotalPages: Math.ceil(total / pageSize),
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+export const getReportDetail = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { id } = req.params;
+    const report = await prisma.report.findUnique({
+      where: { Id: id },
+      include: {
+        Category: true,
+        Images: { orderBy: { SortOrder: 'asc' } },
+        Reporter: true,
+        Verifier: true,
+        _count: {
+          select: {
+            Claims: true,
+            Handovers: true,
+          },
+        },
+      },
+    });
+
+    if (!report) {
+      return res.status(404).json({ Message: 'Laporan tidak ditemukan' });
+    }
+
+    const summary = await toReportSummary(report);
+    res.json({
+      ...summary,
+      ClaimsCount: report._count?.Claims ?? 0,
+      HandoversCount: report._count?.Handovers ?? 0,
+      AllowedNextStatuses:
+        ALLOWED_REPORT_STATUS_TRANSITIONS[report.Status as ReportStatus] ?? [],
     });
   } catch (err) {
     next(err);
@@ -220,18 +296,35 @@ export const deleteReport = async (req: Request, res: Response, next: NextFuncti
 
 export const listClaims = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const { Status, Page = '1', PageSize = '20' } = req.query as Record<string, string>;
-    const page = Math.max(1, parseInt(Page));
-    const pageSize = Math.min(50, Math.max(1, parseInt(PageSize)));
+    const { Search, Status, Page = '1', PageSize = '20' } = req.query as Record<string, string>;
+    const page = Math.max(1, parseInt(Page, 10) || 1);
+    const pageSize = Math.min(50, Math.max(1, parseInt(PageSize, 10) || 20));
     const skip = (page - 1) * pageSize;
 
     const where: any = {};
     if (Status) where.Status = Status;
+    if (Search && Search.trim()) {
+      const keyword = Search.trim();
+      where.OR = [
+        { Report: { Title: { contains: keyword, mode: 'insensitive' } } },
+        { Claimant: { Name: { contains: keyword, mode: 'insensitive' } } },
+        { Claimant: { Email: { contains: keyword, mode: 'insensitive' } } },
+        { ContactPhone: { contains: keyword, mode: 'insensitive' } },
+      ];
+    }
 
     const [claims, total] = await Promise.all([
       prisma.claim.findMany({
         where,
-        include: { Report: true, Claimant: true },
+        include: {
+          Report: true,
+          Claimant: true,
+          Decider: { select: { Id: true, Name: true } },
+          Handovers: {
+            include: { Admin: { select: { Id: true, Name: true } } },
+            orderBy: { HandedOverAt: 'desc' },
+          },
+        },
         orderBy: { CreatedAt: 'desc' },
         skip,
         take: pageSize,
@@ -239,7 +332,88 @@ export const listClaims = async (req: Request, res: Response, next: NextFunction
       prisma.claim.count({ where }),
     ]);
 
-    res.json({ Data: claims.map(toClaimSummary), Total: total, Page: page, PageSize: pageSize, TotalPages: Math.ceil(total / pageSize) });
+    res.json({
+      Data: claims.map(toClaimSummary),
+      Total: total,
+      Page: page,
+      PageSize: pageSize,
+      TotalPages: Math.ceil(total / pageSize),
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+export const getClaimDetail = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { id } = req.params;
+    const claim = await prisma.claim.findUnique({
+      where: { Id: id },
+      include: {
+        Report: {
+          include: {
+            Category: true,
+            Images: { orderBy: { SortOrder: 'asc' } },
+          },
+        },
+        Claimant: true,
+        Decider: true,
+        Handovers: {
+          include: { Admin: true },
+          orderBy: { HandedOverAt: 'desc' },
+        },
+      },
+    });
+
+    if (!claim) {
+      return res.status(404).json({ Message: 'Klaim tidak ditemukan' });
+    }
+
+    const historyRows = await prisma.claim.findMany({
+      where: {
+        ReportId: claim.ReportId,
+        ClaimantId: claim.ClaimantId,
+      },
+      include: {
+        Report: true,
+        Claimant: true,
+        Decider: true,
+        Handovers: {
+          include: { Admin: true },
+          orderBy: { HandedOverAt: 'desc' },
+        },
+      },
+      orderBy: { CreatedAt: 'asc' },
+    });
+
+    const reportImages = Array.isArray(claim.Report?.Images)
+      ? await Promise.all(
+          claim.Report.Images.map(async (img: any) => ({
+            Id: img.Id,
+            FileName: img.FileName,
+            FilePath: img.FilePath,
+            MimeType: img.MimeType,
+            SortOrder: img.SortOrder,
+            ImageUrl: await storageService.getImageUrl(img),
+          }))
+        )
+      : [];
+
+    const claimHistory = historyRows.map((row: any, idx: number) => ({
+      ...toClaimSummary(row),
+      AttemptNumber: idx + 1,
+    }));
+
+    res.json({
+      ...toClaimSummary(claim),
+      ClaimantStudentNumber: claim.Claimant?.StudentNumber ?? null,
+      ReportType: claim.Report?.Type ?? null,
+      ReportStatus: claim.Report?.Status ?? null,
+      ReportLocation: claim.Report?.Location ?? '',
+      ReportCategoryName: claim.Report?.Category?.Name ?? '',
+      ReportImages: reportImages,
+      ClaimHistory: claimHistory,
+    });
   } catch (err) {
     next(err);
   }

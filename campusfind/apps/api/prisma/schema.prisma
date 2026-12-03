@@ -126,7 +126,7 @@ model Claim {
   Decider              User?       @relation("Decider", fields: [DecidedById], references: [Id])
   Handovers            Handover[]
 
-  @@unique([ReportId, ClaimantId])
+  @@index([ReportId, ClaimantId])
   @@index([Status])
 }
 
