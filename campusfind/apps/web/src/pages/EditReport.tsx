@@ -106,7 +106,7 @@ const EditReport: React.FC = () => {
   }
 
   return (
-    <div className="max-w-2xl mx-auto px-4 py-8">
+    <div className="cf-form-page">
       <Link
         to={`/reports/${id}`}
         className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-emerald-600 mb-6 transition-colors"
@@ -114,8 +114,8 @@ const EditReport: React.FC = () => {
         <ArrowLeft size={16} /> Kembali ke Detail Laporan
       </Link>
 
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 sm:p-8">
-        <h1 className="text-xl font-bold text-gray-900 mb-1">Edit Laporan</h1>
+      <div className="cf-form-card">
+        <div className="cf-kicker mb-2">PERBARUI INFORMASI</div>\n        <h1 className="text-xl font-bold text-gray-900 mb-1">Edit Laporan</h1>
         <p className="text-sm text-gray-500 mb-6">Perbarui informasi laporan barang Anda.</p>
 
         {error && (
