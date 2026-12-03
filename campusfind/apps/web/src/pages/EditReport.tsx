@@ -228,8 +228,8 @@ const EditReport: React.FC = () => {
         const formData = new FormData();
         formData.append('Title', form.Title);
         formData.append('CategoryId', form.CategoryId);
-        if (form.Brand) formData.append('Brand', form.Brand);
-        if (form.Color) formData.append('Color', form.Color);
+        formData.append('Brand', form.Brand);
+        formData.append('Color', form.Color);
         formData.append('Description', form.Description);
         formData.append('Location', form.Location);
         if (eventAtIso) formData.append('EventAt', eventAtIso);

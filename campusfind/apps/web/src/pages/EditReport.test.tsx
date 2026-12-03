@@ -293,4 +293,148 @@ describe('EditReport Page', () => {
       URL.revokeObjectURL = originalRevokeObjectURL;
     }
   });
+
+  it('sends empty Brand string in FormData when user clears Brand while adding a new photo', async () => {
+    const originalCreateObjectURL = URL.createObjectURL;
+    const originalRevokeObjectURL = URL.revokeObjectURL;
+    URL.createObjectURL = vi.fn(() => 'blob:mock-preview');
+    URL.revokeObjectURL = vi.fn();
+
+    try {
+      const reportWithExistingImage = {
+        ...mockReport,
+        Images: [
+          {
+            Id: 'img-old-1',
+            FileName: 'existing-1.jpg',
+            ImageUrl: 'https://storage.example/existing-1.jpg',
+            SortOrder: 0,
+          },
+        ],
+      };
+
+      vi.mocked(api.get).mockImplementation((url: string) => {
+        if (url === '/categories') return Promise.resolve({ data: mockCategories });
+        if (url === '/reports/rep-1') return Promise.resolve({ data: reportWithExistingImage });
+        return Promise.reject(new Error('Unexpected URL'));
+      });
+      vi.mocked(api.put).mockResolvedValueOnce({ data: reportWithExistingImage });
+
+      const { container } = renderEditReport();
+
+      await waitFor(() => {
+        expect(screen.getByAltText('Foto laporan 1')).toBeTruthy();
+      });
+
+      const brandInput = container.querySelector('input[name="Brand"]') as HTMLInputElement;
+      const locationInput = container.querySelector('input[name="Location"]') as HTMLInputElement;
+      const fileInput = container.querySelector('#edit-report-photos') as HTMLInputElement;
+
+      // Clear Brand, update Location, add new photo
+      fireEvent.change(brandInput, { target: { name: 'Brand', value: '' } });
+      fireEvent.change(locationInput, { target: { name: 'Location', value: 'Gedung C Lt. 1' } });
+      const newPhoto = new File(['photo-bytes'], 'foto-baru-1.jpg', { type: 'image/jpeg' });
+      fireEvent.change(fileInput, { target: { files: [newPhoto] } });
+
+      // Existing photo remains displayed alongside new photo (2/3 foto)
+      expect(screen.getByAltText('Foto laporan 1')).toBeTruthy();
+      expect(screen.getByText('foto-baru-1.jpg')).toBeTruthy();
+      expect(screen.getByText('2/3 foto')).toBeTruthy();
+
+      fireEvent.submit(container.querySelector('form') as HTMLFormElement);
+
+      await waitFor(() => {
+        expect(api.put).toHaveBeenCalledWith(
+          '/reports/rep-1',
+          expect.any(FormData),
+          { headers: { 'Content-Type': 'multipart/form-data' } }
+        );
+        expect(mockNavigate).toHaveBeenCalledWith('/reports/rep-1');
+      });
+
+      const submittedFormData = vi.mocked(api.put).mock.calls[0][1] as FormData;
+      expect(submittedFormData.has('Brand')).toBe(true);
+      expect(submittedFormData.get('Brand')).toBe('');
+      expect(submittedFormData.get('Color')).toBe('Hitam');
+      expect(submittedFormData.get('Title')).toBe('Dompet Kulit Hitam');
+      expect(submittedFormData.get('CategoryId')).toBe('cat-2');
+      expect(submittedFormData.get('Description')).toBe('Hilang di sekitar kantin pusat.');
+      expect(submittedFormData.get('Location')).toBe('Gedung C Lt. 1');
+      expect(submittedFormData.getAll('images')).toHaveLength(1);
+    } finally {
+      URL.createObjectURL = originalCreateObjectURL;
+      URL.revokeObjectURL = originalRevokeObjectURL;
+    }
+  });
+
+  it('sends empty Color string in FormData when user clears Color while adding a new photo', async () => {
+    const originalCreateObjectURL = URL.createObjectURL;
+    const originalRevokeObjectURL = URL.revokeObjectURL;
+    URL.createObjectURL = vi.fn(() => 'blob:mock-preview');
+    URL.revokeObjectURL = vi.fn();
+
+    try {
+      const reportWithExistingImage = {
+        ...mockReport,
+        Images: [
+          {
+            Id: 'img-old-1',
+            FileName: 'existing-1.jpg',
+            ImageUrl: 'https://storage.example/existing-1.jpg',
+            SortOrder: 0,
+          },
+        ],
+      };
+
+      vi.mocked(api.get).mockImplementation((url: string) => {
+        if (url === '/categories') return Promise.resolve({ data: mockCategories });
+        if (url === '/reports/rep-1') return Promise.resolve({ data: reportWithExistingImage });
+        return Promise.reject(new Error('Unexpected URL'));
+      });
+      vi.mocked(api.put).mockResolvedValueOnce({ data: reportWithExistingImage });
+
+      const { container } = renderEditReport();
+
+      await waitFor(() => {
+        expect(screen.getByAltText('Foto laporan 1')).toBeTruthy();
+      });
+
+      const colorInput = container.querySelector('input[name="Color"]') as HTMLInputElement;
+      const titleInput = container.querySelector('input[name="Title"]') as HTMLInputElement;
+      const fileInput = container.querySelector('#edit-report-photos') as HTMLInputElement;
+
+      // Clear Color, update Title, add new photo
+      fireEvent.change(colorInput, { target: { name: 'Color', value: '' } });
+      fireEvent.change(titleInput, { target: { name: 'Title', value: 'Dompet Kulit Update' } });
+      const newPhoto = new File(['photo-bytes-2'], 'foto-baru-2.png', { type: 'image/png' });
+      fireEvent.change(fileInput, { target: { files: [newPhoto] } });
+
+      expect(screen.getByAltText('Foto laporan 1')).toBeTruthy();
+      expect(screen.getByText('foto-baru-2.png')).toBeTruthy();
+
+      fireEvent.submit(container.querySelector('form') as HTMLFormElement);
+
+      await waitFor(() => {
+        expect(api.put).toHaveBeenCalledWith(
+          '/reports/rep-1',
+          expect.any(FormData),
+          { headers: { 'Content-Type': 'multipart/form-data' } }
+        );
+        expect(mockNavigate).toHaveBeenCalledWith('/reports/rep-1');
+      });
+
+      const submittedFormData = vi.mocked(api.put).mock.calls[0][1] as FormData;
+      expect(submittedFormData.has('Color')).toBe(true);
+      expect(submittedFormData.get('Color')).toBe('');
+      expect(submittedFormData.get('Brand')).toBe('Eiger');
+      expect(submittedFormData.get('Title')).toBe('Dompet Kulit Update');
+      expect(submittedFormData.get('CategoryId')).toBe('cat-2');
+      expect(submittedFormData.get('Description')).toBe('Hilang di sekitar kantin pusat.');
+      expect(submittedFormData.get('Location')).toBe('Kantin Pusat');
+      expect(submittedFormData.getAll('images')).toHaveLength(1);
+    } finally {
+      URL.createObjectURL = originalCreateObjectURL;
+      URL.revokeObjectURL = originalRevokeObjectURL;
+    }
+  });
 });

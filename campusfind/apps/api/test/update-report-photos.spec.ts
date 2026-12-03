@@ -343,4 +343,155 @@ describe('updateReport — Edit Report Photo Upload', () => {
 
     consoleSpy.mockRestore();
   });
+
+  it('clears Brand to empty string while keeping other fields, preserving old photos, and appending a new photo', async () => {
+    (prisma.report.findUnique as jest.Mock).mockResolvedValue(baseReport);
+    (storageService.uploadReportImages as jest.Mock).mockResolvedValue([
+      { FileName: 'brand-cleared.jpg', FilePath: 'reports/brand-cleared.jpg', MimeType: 'image/jpeg' },
+    ]);
+    (prisma.report.update as jest.Mock).mockResolvedValue({
+      ...baseReport,
+      Brand: '',
+      Location: 'Gedung C',
+      Images: [
+        ...baseReport.Images,
+        {
+          Id: 'img-new-brand',
+          FileName: 'brand-cleared.jpg',
+          FilePath: 'reports/brand-cleared.jpg',
+          MimeType: 'image/jpeg',
+          SortOrder: 1,
+          CreatedAt: new Date('2026-11-12T10:00:00.000Z'),
+        },
+      ],
+    });
+
+    const req: any = {
+      user: { Id: 'user-1', Role: 'STUDENT' },
+      params: { id: 'rep-1' },
+      body: {
+        Title: 'Dompet Hitam',
+        CategoryId: 'cat-1',
+        Brand: '',
+        Color: 'Hitam',
+        Description: 'Hilang di sekitar perpustakaan kampus.',
+        Location: 'Gedung C',
+      },
+      files: [makeMulterFile('brand-cleared.jpg')],
+    };
+    const res = createResponseMock();
+    const next = jest.fn();
+
+    await updateReport(req, res, next);
+
+    expect(next).not.toHaveBeenCalled();
+    expect(prisma.report.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { Id: 'rep-1' },
+        data: expect.objectContaining({
+          Title: 'Dompet Hitam',
+          CategoryId: 'cat-1',
+          Brand: '',
+          Color: 'Hitam',
+          Location: 'Gedung C',
+          Images: {
+            create: [
+              {
+                FileName: 'brand-cleared.jpg',
+                FilePath: 'reports/brand-cleared.jpg',
+                MimeType: 'image/jpeg',
+                SortOrder: 1,
+              },
+            ],
+          },
+        }),
+      })
+    );
+    expect(storageService.deleteReportImages).not.toHaveBeenCalled();
+    expect(res.json).toHaveBeenCalledWith(
+      expect.objectContaining({
+        Id: 'rep-1',
+        Location: 'Gedung C',
+        Images: expect.arrayContaining([
+          expect.objectContaining({ Id: 'img-old-1', SortOrder: 0 }),
+          expect.objectContaining({ Id: 'img-new-brand', SortOrder: 1 }),
+        ]),
+      })
+    );
+  });
+
+  it('clears Color to empty string while keeping other fields, preserving old photos, and appending a new photo', async () => {
+    (prisma.report.findUnique as jest.Mock).mockResolvedValue(baseReport);
+    (storageService.uploadReportImages as jest.Mock).mockResolvedValue([
+      { FileName: 'color-cleared.png', FilePath: 'reports/color-cleared.png', MimeType: 'image/png' },
+    ]);
+    (prisma.report.update as jest.Mock).mockResolvedValue({
+      ...baseReport,
+      Color: '',
+      Title: 'Dompet Baru',
+      Images: [
+        ...baseReport.Images,
+        {
+          Id: 'img-new-color',
+          FileName: 'color-cleared.png',
+          FilePath: 'reports/color-cleared.png',
+          MimeType: 'image/png',
+          SortOrder: 1,
+          CreatedAt: new Date('2026-11-12T10:05:00.000Z'),
+        },
+      ],
+    });
+
+    const req: any = {
+      user: { Id: 'user-1', Role: 'STUDENT' },
+      params: { id: 'rep-1' },
+      body: {
+        Title: 'Dompet Baru',
+        CategoryId: 'cat-1',
+        Brand: 'Eiger',
+        Color: '',
+        Description: 'Hilang di sekitar perpustakaan kampus.',
+        Location: 'Perpustakaan',
+      },
+      files: [makeMulterFile('color-cleared.png', 'image/png')],
+    };
+    const res = createResponseMock();
+    const next = jest.fn();
+
+    await updateReport(req, res, next);
+
+    expect(next).not.toHaveBeenCalled();
+    expect(prisma.report.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { Id: 'rep-1' },
+        data: expect.objectContaining({
+          Title: 'Dompet Baru',
+          Brand: 'Eiger',
+          Color: '',
+          Location: 'Perpustakaan',
+          Images: {
+            create: [
+              {
+                FileName: 'color-cleared.png',
+                FilePath: 'reports/color-cleared.png',
+                MimeType: 'image/png',
+                SortOrder: 1,
+              },
+            ],
+          },
+        }),
+      })
+    );
+    expect(storageService.deleteReportImages).not.toHaveBeenCalled();
+    expect(res.json).toHaveBeenCalledWith(
+      expect.objectContaining({
+        Id: 'rep-1',
+        Title: 'Dompet Baru',
+        Images: expect.arrayContaining([
+          expect.objectContaining({ Id: 'img-old-1', SortOrder: 0 }),
+          expect.objectContaining({ Id: 'img-new-color', SortOrder: 1 }),
+        ]),
+      })
+    );
+  });
 });
