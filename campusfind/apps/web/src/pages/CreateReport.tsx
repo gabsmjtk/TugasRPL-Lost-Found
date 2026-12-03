@@ -94,12 +94,12 @@ const CreateReport: React.FC = () => {
 
   if (success) {
     return (
-      <div className="max-w-lg mx-auto py-24 text-center px-4">
-        <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
-          <CheckCircle2 className="text-green-600" size={32} />
+      <div className="cf-form-page"><div className="cf-catalog-empty">
+        <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#eff7da]">
+          <CheckCircle2 className="text-[#52783b]" size={32} />
         </div>
-        <h2 className="text-2xl font-bold text-gray-900 mb-2">Laporan Terkirim!</h2>
-        <p className="text-gray-500">Laporan Anda sedang menunggu verifikasi admin. Anda akan diarahkan ke halaman laporan...</p>
+        <h2>Laporan Terkirim!</h2>
+        <p>Laporan Anda sedang menunggu verifikasi admin. Anda akan diarahkan ke halaman laporan...</p>
       </div>
     );
   }
@@ -111,7 +111,7 @@ const CreateReport: React.FC = () => {
         <p className="text-gray-500 text-sm mt-1">Isi form di bawah ini untuk melaporkan barang hilang atau ditemukan</p>
       </div>
 
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+      <div className="cf-form-card">
         {error && (
           <div className="bg-red-50 border border-red-200 rounded-xl p-4 mb-5 flex gap-2">
             <AlertTriangle className="text-red-500 shrink-0 mt-0.5" size={16} />
