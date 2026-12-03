@@ -2,16 +2,18 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import api from '../services/api';
+import { getImageUrl } from '../utils/imageUrl';
 import StatusBadge from '../components/StatusBadge';
 import {
-  FileText, Send, RotateCcw, Plus, Loader2, AlertCircle, ChevronRight,
+  FileText, Send, RotateCcw, Plus, AlertCircle, ChevronRight,
   MapPin, Calendar, AlertTriangle, PackageCheck, RefreshCw, Search,
-  ArrowUpRight, ClipboardList
+  ArrowUpRight, ClipboardList, ShieldCheck
 } from 'lucide-react';
 
 interface Report {
   Id: string; Type: string; Status: string; Title: string;
   CategoryName: string; Location: string; UpdatedAt: string; CreatedAt: string;
+  ImageUrl?: string | null;
 }
 interface Claim {
   Id: string; ReportTitle: string; Status: string;
@@ -53,29 +55,34 @@ const StudentDashboard: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8" role="status" aria-label="Memuat dashboard">
-        <div className="mb-8 h-36 animate-pulse rounded-3xl bg-slate-200" />
-        <div className="grid gap-4 sm:grid-cols-3">
-          {[1, 2, 3].map((item) => <div key={item} className="h-24 animate-pulse rounded-2xl bg-slate-200" />)}
+      <div className="cf-workspace cf-section" role="status" aria-label="Memuat dashboard">
+        <div className="cf-skeleton-box h-44 rounded-3xl mb-6" />
+        <div className="cf-kpi-grid-3">
+          {[1, 2, 3].map((item) => (
+            <div key={item} className="cf-skeleton-box h-28 rounded-2xl" />
+          ))}
         </div>
-        <Loader2 className="mx-auto mt-10 animate-spin text-emerald-600" size={30} />
+        <div className="cf-dashboard-cols">
+          <div className="cf-skeleton-box h-80 rounded-2xl" />
+          <div className="cf-skeleton-box h-80 rounded-2xl" />
+        </div>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-20 sm:px-6 lg:px-8">
-        <div className="rounded-3xl border border-red-100 bg-white p-8 text-center shadow-sm">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-red-50">
-            <AlertCircle className="text-red-500" size={26} />
+      <div className="cf-workspace cf-section">
+        <div className="cf-catalog-empty max-w-xl mx-auto my-8">
+          <div className="cf-catalog-empty-icon !bg-[#FFF0EC] !text-[#C84332]">
+            <AlertCircle size={28} />
           </div>
-          <h1 className="text-lg font-bold text-slate-900">Terjadi kendala</h1>
-          <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-500">{error}</p>
+          <h1 className="text-xl font-extrabold text-[#102820] m-0 mb-2">Terjadi kendala</h1>
+          <p>{error}</p>
           <button
             type="button"
             onClick={() => void fetchDashboard()}
-            className="mt-6 inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700"
+            className="cf-button cf-button-dark mt-6"
           >
             <RefreshCw size={15} /> Coba lagi
           </button>
@@ -85,181 +92,219 @@ const StudentDashboard: React.FC = () => {
   }
 
   const summary = data?.Summary;
+  const firstName = user?.Name?.trim().split(/\s+/)[0] || 'Mahasiswa';
+
   const metricCards = [
-    { label: 'Total laporan saya', value: summary?.MyReportsCount ?? 0, icon: FileText, tone: 'blue' },
-    { label: 'Klaim yang masih aktif', value: summary?.ActiveClaimsCount ?? 0, icon: Send, tone: 'amber' },
-    { label: 'Barang berhasil dikembalikan', value: summary?.ReturnedItemsCount ?? 0, icon: RotateCcw, tone: 'emerald' },
+    { label: 'Total laporan saya', value: summary?.MyReportsCount ?? 0, icon: FileText, tone: 'forest' },
+    { label: 'Klaim yang masih aktif', value: summary?.ActiveClaimsCount ?? 0, icon: Send, tone: 'coral' },
+    { label: 'Barang berhasil dikembalikan', value: summary?.ReturnedItemsCount ?? 0, icon: RotateCcw, tone: 'lime' },
   ];
 
   return (
-    <div className="min-h-full bg-slate-50">
-      <div className="mx-auto max-w-7xl px-4 py-7 sm:px-6 lg:px-8 lg:py-10">
-        <section className="relative isolate overflow-hidden rounded-[28px] bg-slate-950 px-6 py-8 text-white shadow-xl shadow-slate-900/10 sm:px-9 sm:py-10">
-          <div className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full bg-emerald-500/20 blur-3xl" />
-          <div className="pointer-events-none absolute -bottom-28 left-1/3 h-64 w-64 rounded-full bg-cyan-500/15 blur-3xl" />
-          <div className="relative flex flex-col gap-7 xl:flex-row xl:items-end xl:justify-between">
-            <div className="max-w-2xl">
-              <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-semibold tracking-wide text-emerald-100">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                RUANG MAHASISWA
+    <div className="cf-workspace cf-section">
+      {/* ── WORKSPACE HERO ────────────────────────────────────────────────── */}
+      <section className="cf-catalog-hero">
+        <div className="cf-catalog-hero-copy">
+          <div className="cf-eyebrow">
+            <span className="cf-eyebrow-dot" />
+            Ruang Mahasiswa
+          </div>
+          <h1>
+            Halo, <em>{firstName}.</em>
+          </h1>
+          <p>
+            Pantau laporan barang hilang dan temuan Anda, ikuti perkembangan klaim kepemilikan,
+            dan bantu barang penting kembali ke pemiliknya.
+          </p>
+        </div>
+
+        <div className="relative z-10 flex flex-col sm:flex-row gap-3">
+          <Link to="/reports/create?type=lost" className="cf-button cf-button-coral">
+            <AlertTriangle size={16} /> Laporkan kehilangan
+          </Link>
+          <Link to="/reports/create?type=found" className="cf-button cf-button-glass">
+            <PackageCheck size={16} /> Laporkan temuan
+          </Link>
+        </div>
+      </section>
+
+      {/* ── ACTIVITY SUMMARY KPIS ─────────────────────────────────────────── */}
+      <section aria-label="Ringkasan aktivitas" className="cf-kpi-grid-3">
+        {metricCards.map(({ label, value, icon: Icon, tone }) => (
+          <div key={label} className="cf-kpi-card">
+            <div className="cf-kpi-top">
+              <span className={`cf-kpi-icon ${tone}`}>
+                <Icon size={21} />
+              </span>
+              <span className="cf-kpi-value">{value}</span>
+            </div>
+            <p className="cf-kpi-label">{label}</p>
+          </div>
+        ))}
+      </section>
+
+      {/* ── MAIN WORKSPACE COLUMNS ────────────────────────────────────────── */}
+      <div className="cf-dashboard-cols">
+        {/* My Recent Reports */}
+        <section className="cf-panel">
+          <div className="cf-panel-head">
+            <div>
+              <span className="cf-kicker inline-flex items-center gap-1.5">
+                <ClipboardList size={13} /> Aktivitas
+              </span>
+              <h2 className="cf-panel-title">Laporan terbaru</h2>
+            </div>
+            <Link to="/me/reports" className="cf-panel-link">
+              Semua laporan <ChevronRight size={14} />
+            </Link>
+          </div>
+
+          {data?.MyReports?.length === 0 ? (
+            <div className="px-6 py-12 text-center">
+              <div className="cf-catalog-empty-icon !w-14 !h-14 !mb-3">
+                <FileText size={24} />
               </div>
-              <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
-                Halo, {user?.Name?.trim().split(/\s+/)[0] || 'Mahasiswa'}.
-              </h1>
-              <p className="mt-3 max-w-xl text-sm leading-6 text-slate-300 sm:text-base">
-                Pantau laporan, ikuti perkembangan klaim, dan bantu barang yang hilang kembali ke pemiliknya.
+              <h3 className="text-base font-extrabold text-[#102820] m-0">Belum ada laporan</h3>
+              <p className="mt-1.5 text-sm text-[#5C6B63]">
+                Laporan yang Anda buat akan muncul di bagian ini.
               </p>
-            </div>
-            <div className="flex flex-col gap-3 sm:flex-row">
-              <Link
-                to="/reports/create?type=lost"
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-rose-500 px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-rose-950/20 transition hover:-translate-y-0.5 hover:bg-rose-400"
-              >
-                <AlertTriangle size={17} /> Laporkan kehilangan
-              </Link>
-              <Link
-                to="/reports/create?type=found"
-                className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:bg-white/15"
-              >
-                <PackageCheck size={17} /> Laporkan temuan
+              <Link to="/reports/create" className="cf-button cf-button-dark mt-5 !min-h-[42px]">
+                <Plus size={16} /> Buat laporan pertama
               </Link>
             </div>
+          ) : (
+            <div className="divide-y divide-[#152C27]/10">
+              {data?.MyReports?.slice(0, 5).map((report) => (
+                <Link
+                  key={report.Id}
+                  to={`/reports/${report.Id}`}
+                  className="group flex items-center gap-4 px-5 py-4 sm:px-6 transition hover:bg-[#FAFBF8] no-underline"
+                >
+                  {report.ImageUrl ? (
+                    <div className="w-12 h-12 rounded-xl overflow-hidden bg-[#E6EAE0] shrink-0">
+                      <img
+                        src={getImageUrl(report.ImageUrl)}
+                        alt={report.Title}
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                  ) : (
+                    <span
+                      className={`w-10 h-10 rounded-xl grid place-items-center shrink-0 ${
+                        report.Type === 'LOST'
+                          ? 'bg-[#FFF0EC] text-[#B84330]'
+                          : 'bg-[#EEF6DC] text-[#2B501C]'
+                      }`}
+                    >
+                      {report.Type === 'LOST' ? <AlertTriangle size={17} /> : <PackageCheck size={17} />}
+                    </span>
+                  )}
+
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="m-0 truncate text-[15px] font-bold text-[#102820] group-hover:text-[#2B501C] transition-colors">
+                        {report.Title}
+                      </p>
+                      <StatusBadge status={report.Status} size="sm" />
+                    </div>
+                    <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs font-medium text-[#5C6B63]">
+                      <span className="inline-flex items-center gap-1">
+                        <MapPin size={12} className="text-[#486E34]" />
+                        {report.Location}
+                      </span>
+                      <span className="inline-flex items-center gap-1 text-[#7B8880]">
+                        <Calendar size={12} />
+                        {new Date(report.UpdatedAt || report.CreatedAt).toLocaleDateString('id-ID')}
+                      </span>
+                    </div>
+                  </div>
+                  <ArrowUpRight className="shrink-0 text-[#7B8880] group-hover:text-[#102820] transition-colors" size={17} />
+                </Link>
+              ))}
+            </div>
+          )}
+
+          <div className="border-t border-[#152C27]/10 bg-[#FAFBF8] px-5 py-3.5 sm:px-6">
+            <Link
+              to="/reports/create"
+              className="inline-flex items-center gap-2 text-sm font-bold text-[#102820] hover:text-[#3D6E29] no-underline"
+            >
+              <Plus size={16} /> Tambah laporan baru
+            </Link>
           </div>
         </section>
 
-        <section aria-label="Ringkasan aktivitas" className="mt-6 grid gap-4 sm:grid-cols-3">
-          {metricCards.map(({ label, value, icon: Icon, tone }) => {
-            const styles = tone === 'blue'
-              ? 'bg-blue-50 text-blue-700 ring-blue-100'
-              : tone === 'amber'
-                ? 'bg-amber-50 text-amber-700 ring-amber-100'
-                : 'bg-emerald-50 text-emerald-700 ring-emerald-100';
-            return (
-              <div key={label} className="group rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md">
-                <div className="flex items-center justify-between gap-3">
-                  <div className={`flex h-11 w-11 items-center justify-center rounded-xl ring-1 ${styles}`}>
-                    <Icon size={20} />
-                  </div>
-                  <span className="text-3xl font-extrabold tracking-tight text-slate-900">{value}</span>
-                </div>
-                <p className="mt-4 text-sm font-medium text-slate-500">{label}</p>
-              </div>
-            );
-          })}
-        </section>
-
-        <div className="mt-7 grid items-start gap-6 lg:grid-cols-[1.15fr_0.85fr]">
-          <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
-            <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-5 sm:px-6">
+        {/* Right Column: Claims + Tip */}
+        <div className="space-y-6">
+          <section className="cf-panel">
+            <div className="cf-panel-head">
               <div>
-                <div className="flex items-center gap-2 text-emerald-700">
-                  <ClipboardList size={17} />
-                  <span className="text-xs font-bold uppercase tracking-wider">Aktivitas</span>
-                </div>
-                <h2 className="mt-1 text-lg font-bold text-slate-900">Laporan terbaru</h2>
+                <span className="cf-kicker inline-flex items-center gap-1.5 !text-[#B84330]">
+                  <Send size={13} /> Pemantauan
+                </span>
+                <h2 className="cf-panel-title">Klaim saya</h2>
               </div>
-              <Link to="/me/reports" className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-emerald-700 transition hover:text-emerald-800">
-                Semua laporan <ChevronRight size={15} />
-              </Link>
             </div>
 
-            {data?.MyReports?.length === 0 ? (
+            {data?.MyClaims?.length === 0 ? (
               <div className="px-6 py-10 text-center">
-                <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
-                  <FileText size={25} />
+                <div className="cf-catalog-empty-icon !w-13 !h-13 !mb-3 !bg-[#FFF0EC] !text-[#B84330]">
+                  <Send size={21} />
                 </div>
-                <h3 className="font-semibold text-slate-800">Belum ada laporan</h3>
-                <p className="mt-1 text-sm text-slate-500">Laporan yang Anda buat akan muncul di bagian ini.</p>
-                <Link to="/reports/create" className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-emerald-700 hover:text-emerald-800">
-                  <Plus size={16} /> Buat laporan pertama
+                <p className="text-sm font-extrabold text-[#102820] m-0">Belum ada klaim</p>
+                <p className="mt-1.5 text-xs leading-5 text-[#5C6B63] max-w-xs mx-auto">
+                  Temukan laporan barang temuan yang sesuai untuk mengajukan klaim kepemilikan.
+                </p>
+                <Link
+                  to="/reports?Type=FOUND"
+                  className="mt-4 inline-flex items-center gap-1.5 text-sm font-bold text-[#102820] underline decoration-[#D8FF69] decoration-2 underline-offset-4"
+                >
+                  <Search size={15} /> Cari barang temuan
                 </Link>
               </div>
             ) : (
-              <div className="divide-y divide-slate-100">
-                {data?.MyReports?.slice(0, 5).map((report) => (
-                  <Link
-                    key={report.Id}
-                    to={`/reports/${report.Id}`}
-                    className="group flex items-start gap-3 px-5 py-4 transition hover:bg-slate-50 sm:px-6"
-                  >
-                    <span className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${report.Type === 'LOST' ? 'bg-rose-500' : 'bg-emerald-500'}`} />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <p className="truncate text-sm font-semibold text-slate-800 transition group-hover:text-emerald-700">{report.Title}</p>
-                        <StatusBadge status={report.Status} size="sm" />
-                      </div>
-                      <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
-                        <span className="inline-flex items-center gap-1"><MapPin size={12} />{report.Location}</span>
-                        <span className="inline-flex items-center gap-1"><Calendar size={12} />{new Date(report.UpdatedAt || report.CreatedAt).toLocaleDateString('id-ID')}</span>
-                      </div>
+              <div className="divide-y divide-[#152C27]/10">
+                {data?.MyClaims?.slice(0, 5).map((claim) => (
+                  <div key={claim.Id} className="px-5 py-4 sm:px-6">
+                    <div className="flex items-start justify-between gap-3">
+                      <p className="m-0 min-w-0 text-sm font-bold text-[#102820]">{claim.ReportTitle}</p>
+                      <StatusBadge status={claim.Status} size="sm" />
                     </div>
-                    <ArrowUpRight className="mt-1 shrink-0 text-slate-300 transition group-hover:text-emerald-600" size={16} />
-                  </Link>
+                    {claim.DecisionNote && (
+                      <p className="mt-2.5 mb-0 rounded-xl bg-[#F6F5EF] border border-[#152C27]/10 px-3.5 py-2.5 text-xs leading-5 text-[#35463E]">
+                        <span className="font-bold text-[#102820]">Catatan:</span> {claim.DecisionNote}
+                      </p>
+                    )}
+                    <p className="mt-2 mb-0 text-xs font-medium text-[#7B8880]">
+                      {new Date(claim.UpdatedAt || claim.CreatedAt).toLocaleDateString('id-ID')}
+                    </p>
+                  </div>
                 ))}
               </div>
             )}
-            <div className="border-t border-slate-100 bg-slate-50/70 px-5 py-3 sm:px-6">
-              <Link to="/reports/create" className="inline-flex items-center gap-2 text-sm font-semibold text-emerald-700 hover:text-emerald-800">
-                <Plus size={16} /> Tambah laporan baru
-              </Link>
-            </div>
           </section>
 
-          <div className="space-y-6">
-            <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
-              <div className="border-b border-slate-100 px-5 py-5 sm:px-6">
-                <div className="flex items-center gap-2 text-amber-700">
-                  <Send size={16} />
-                  <span className="text-xs font-bold uppercase tracking-wider">Pemantauan</span>
-                </div>
-                <h2 className="mt-1 text-lg font-bold text-slate-900">Klaim saya</h2>
+          <section className="rounded-[22px] bg-[#102820] text-white p-6 border border-white/10">
+            <div className="flex items-start gap-3.5">
+              <div className="w-11 h-11 rounded-xl bg-[#D8FF69] text-[#102820] grid place-items-center shrink-0">
+                <ShieldCheck size={20} />
               </div>
-              {data?.MyClaims?.length === 0 ? (
-                <div className="px-6 py-9 text-center">
-                  <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
-                    <Send size={21} />
-                  </div>
-                  <p className="text-sm font-semibold text-slate-800">Belum ada klaim</p>
-                  <p className="mt-1 text-xs leading-5 text-slate-500">Temukan laporan barang yang sesuai untuk mengajukan klaim kepemilikan.</p>
-                  <Link to="/reports?Type=FOUND" className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-700 hover:text-emerald-800">
-                    <Search size={15} /> Cari barang temuan
-                  </Link>
-                </div>
-              ) : (
-                <div className="divide-y divide-slate-100">
-                  {data?.MyClaims?.slice(0, 5).map((claim) => (
-                    <div key={claim.Id} className="px-5 py-4 sm:px-6">
-                      <div className="flex items-start justify-between gap-3">
-                        <p className="min-w-0 text-sm font-semibold text-slate-800">{claim.ReportTitle}</p>
-                        <StatusBadge status={claim.Status} size="sm" />
-                      </div>
-                      {claim.DecisionNote && (
-                        <p className="mt-2 rounded-lg bg-slate-50 px-3 py-2 text-xs leading-5 text-slate-600">
-                          <span className="font-semibold text-slate-700">Catatan:</span> {claim.DecisionNote}
-                        </p>
-                      )}
-                      <p className="mt-2 text-xs text-slate-400">{new Date(claim.UpdatedAt || claim.CreatedAt).toLocaleDateString('id-ID')}</p>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </section>
-
-            <section className="rounded-2xl border border-emerald-100 bg-emerald-50/80 p-5 sm:p-6">
-              <div className="flex items-start gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-emerald-700 shadow-sm">
-                  <PackageCheck size={19} />
-                </div>
-                <div>
-                  <h2 className="font-bold text-slate-900">Bantu barang kembali ke pemiliknya</h2>
-                  <p className="mt-1 text-sm leading-6 text-slate-600">Saat menemukan barang, buat laporan dengan lokasi dan ciri-ciri yang jelas. Hindari membagikan data pribadi di deskripsi publik.</p>
-                  <Link to="/reports" className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-800 hover:text-emerald-900">
-                    Telusuri semua laporan <ArrowUpRight size={15} />
-                  </Link>
-                </div>
+              <div>
+                <h2 className="text-base font-extrabold text-white m-0">
+                  Bantu barang kembali ke pemiliknya
+                </h2>
+                <p className="mt-1.5 mb-0 text-xs leading-6 text-white/70">
+                  Saat menemukan barang, tulis lokasi dan ciri khusus yang jelas. Hindari membagikan nomor identitas atau data pribadi sensitif di deskripsi publik.
+                </p>
+                <Link
+                  to="/reports"
+                  className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold text-[#D8FF69] no-underline hover:underline"
+                >
+                  Telusuri semua laporan <ArrowUpRight size={14} />
+                </Link>
               </div>
-            </section>
-          </div>
+            </div>
+          </section>
         </div>
       </div>
     </div>

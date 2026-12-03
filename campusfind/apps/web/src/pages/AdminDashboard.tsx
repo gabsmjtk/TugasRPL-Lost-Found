@@ -2,12 +2,12 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import api from '../services/api';
+import { getImageUrl } from '../utils/imageUrl';
 import StatusBadge from '../components/StatusBadge';
 import {
   LayoutDashboard, FileText, Send, Users, Tag, Loader2,
-  AlertCircle, CheckCircle2, XCircle, Eye, ChevronRight,
-  Shield, AlertTriangle, Package, RefreshCw, HandshakeIcon,
-  ArrowRight, ChevronDown
+  AlertCircle, CheckCircle2, XCircle, ChevronRight,
+  Shield, AlertTriangle, Package, RefreshCw, Plus, X, Pencil, Handshake
 } from 'lucide-react';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -15,7 +15,7 @@ interface Report {
   Id: string; Type: string; Status: string; Title: string;
   CategoryName: string; Location: string; CreatedAt: string;
   ReporterName: string; ReporterEmail: string; ModeratorNote?: string;
-  Description: string; Brand?: string; Color?: string;
+  Description: string; Brand?: string; Color?: string; ImageUrl?: string;
 }
 interface Claim {
   Id: string; ReportTitle: string; ReportId: string; ClaimantName: string;
@@ -114,6 +114,14 @@ const AdminDashboard: React.FC = () => {
     else if (tab === 'users') fetchUsers();
   }, [tab, fetchDashboard, fetchReports, fetchClaims, fetchCategories, fetchUsers]);
 
+  const refreshCurrentTab = () => {
+    if (tab === 'dashboard') void fetchDashboard();
+    else if (tab === 'reports') void fetchReports();
+    else if (tab === 'claims') void fetchClaims();
+    else if (tab === 'categories') void fetchCategories();
+    else if (tab === 'users') void fetchUsers();
+  };
+
   // ─── Verify report ─────────────────────────────────────────────────────────
   const [verifyForm, setVerifyForm] = useState({ Status: 'OPEN', ModeratorNote: '' });
   const submitVerify = async () => {
@@ -188,189 +196,268 @@ const AdminDashboard: React.FC = () => {
     } catch { alert('Gagal mengubah status pengguna'); }
   };
 
-  const TABS: { key: Tab; label: string; icon: any }[] = [
-    { key: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-    { key: 'reports', label: 'Laporan', icon: FileText },
-    { key: 'claims', label: 'Klaim', icon: Send },
+  const TABS: { key: Tab; label: string; icon: any; badge?: number }[] = [
+    { key: 'dashboard', label: 'Ringkasan', icon: LayoutDashboard },
+    { key: 'reports', label: 'Laporan', icon: FileText, badge: dashData?.Summary.PendingReportsCount },
+    { key: 'claims', label: 'Klaim', icon: Send, badge: dashData?.Summary.PendingClaimsCount },
     { key: 'categories', label: 'Kategori', icon: Tag },
     { key: 'users', label: 'Pengguna', icon: Users },
   ];
 
   return (
-    <div className="cf-admin-page max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-      {/* Admin page heading */}
-      <section className="relative mb-6 overflow-hidden rounded-3xl bg-slate-950 px-5 py-6 text-white shadow-lg shadow-slate-900/10 sm:px-7">
-        <div className="pointer-events-none absolute -right-12 -top-20 h-56 w-56 rounded-full bg-lime-500/20 blur-3xl" />
-        <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/15 bg-white/10 text-lime-200">
-              <Shield size={22} />
-            </div>
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.18em] text-lime-200">CampusFind · Control Center</p>
-              <h1 className="mt-1 text-2xl font-extrabold tracking-tight">Panel Admin</h1>
-              <p className="mt-1 text-sm text-slate-300">Kelola laporan, klaim, kategori, dan akun pengguna.</p>
-            </div>
+    <div className="cf-workspace cf-section">
+      {/* ── CONTROL CENTER HEADER ─────────────────────────────────────────── */}
+      <section className="cf-catalog-hero mb-6">
+        <div className="cf-catalog-hero-copy">
+          <div className="cf-eyebrow">
+            <span className="cf-eyebrow-dot" />
+            CampusFind · Control Center
           </div>
-          <div className="inline-flex items-center gap-2 self-start rounded-full border border-emerald-300/20 bg-emerald-400/10 px-3 py-2 text-xs font-semibold text-emerald-200 sm:self-center">
-            <span className="h-2 w-2 rounded-full bg-emerald-400" />
-            Sesi administrator
+          <h1>
+            Panel <em>Administrator.</em>
+          </h1>
+          <p>
+            Kelola moderasi laporan masuk, keputusan klaim kepemilikan, pencatatan serah terima, kategori, dan akun pengguna dalam satu pusat kendali.
+          </p>
+        </div>
+
+        <div className="relative z-10 flex flex-wrap items-center gap-3">
+          <div className="inline-flex items-center gap-2 rounded-full border border-[#D8FF69]/25 bg-[#D8FF69]/10 px-4 py-2 text-xs font-bold text-[#D8FF69]">
+            <Shield size={14} /> Sesi Administrator
           </div>
+          <button
+            type="button"
+            onClick={refreshCurrentTab}
+            className="cf-button cf-button-glass !min-h-[40px] !px-4 text-xs"
+          >
+            <RefreshCw size={14} /> Segarkan
+          </button>
         </div>
       </section>
 
-      {/* Responsive admin navigation */}
-      <div role="tablist" aria-label="Menu administrasi" className="mb-6 flex gap-1.5 overflow-x-auto rounded-2xl border border-slate-200/80 bg-white p-1.5 shadow-sm">
-        {TABS.map(({ key, label, icon: Icon }) => (
+      {/* ── NAVIGATION TABS ───────────────────────────────────────────────── */}
+      <div role="tablist" aria-label="Menu administrasi" className="cf-tabs">
+        {TABS.map(({ key, label, icon: Icon, badge }) => (
           <button
             key={key}
             type="button"
             role="tab"
             aria-selected={tab === key}
             onClick={() => setTab(key)}
-            className={`inline-flex shrink-0 items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all ${
-              tab === key ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-500 hover:bg-slate-50 hover:text-slate-900'
-            }`}
+            className={`cf-tab ${tab === key ? 'active' : ''}`}
           >
-            <Icon size={15} /> {label}
+            <Icon size={16} />
+            <span>{label}</span>
+            {typeof badge === 'number' && badge > 0 && (
+              <span className="cf-tab-count">{badge}</span>
+            )}
           </button>
         ))}
       </div>
 
       {error && (
-        <div className="bg-red-50 border border-red-200 rounded-xl p-4 mb-4 flex gap-2">
-          <AlertCircle className="text-red-500 shrink-0" size={16} />
-          <p className="text-sm text-red-600">{error}</p>
+        <div className="cf-auth-error mb-5" role="alert">
+          <AlertCircle size={17} className="shrink-0 mt-0.5" />
+          <span>{error}</span>
         </div>
       )}
 
       {loading ? (
-        <div className="flex justify-center py-20"><Loader2 className="animate-spin text-[#52783b]" size={32} /></div>
+        <div className="space-y-6" aria-label="Memuat data admin">
+          <div className="cf-kpi-grid-4">
+            {[1, 2, 3, 4].map((i) => <div key={i} className="cf-skeleton-box h-28 rounded-2xl" />)}
+          </div>
+          <div className="cf-skeleton-box h-72 rounded-2xl" />
+        </div>
       ) : (
         <>
-          {/* ── DASHBOARD TAB ─────────────────────────────────────────────────── */}
+          {/* ── DASHBOARD OVERVIEW TAB ────────────────────────────────────── */}
           {tab === 'dashboard' && dashData && (
             <div className="space-y-6">
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="cf-kpi-grid-4">
                 {[
-                  { label: 'Laporan Pending', value: dashData.Summary.PendingReportsCount, color: 'text-yellow-600', bg: 'bg-yellow-50', icon: AlertTriangle },
-                  { label: 'Laporan Aktif', value: dashData.Summary.OpenReportsCount, color: 'text-blue-600', bg: 'bg-blue-50', icon: Package },
-                  { label: 'Klaim Pending', value: dashData.Summary.PendingClaimsCount, color: 'text-orange-600', bg: 'bg-orange-50', icon: Send },
-                  { label: 'Barang Dikembalikan', value: dashData.Summary.ReturnedItemsCount, color: 'text-green-600', bg: 'bg-green-50', icon: CheckCircle2 },
-                ].map(({ label, value, color, bg, icon: Icon }) => (
-                  <div key={label} className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-                    <div className="flex items-center gap-3">
-                      <div className={`w-10 h-10 ${bg} rounded-xl flex items-center justify-center`}>
-                        <Icon className={color} size={20} />
-                      </div>
-                      <div>
-                        <div className={`text-2xl font-extrabold ${color}`}>{value}</div>
-                        <div className="text-xs text-gray-500">{label}</div>
-                      </div>
+                  { label: 'Laporan Pending', value: dashData.Summary.PendingReportsCount, tone: 'amber', icon: AlertTriangle },
+                  { label: 'Laporan Aktif', value: dashData.Summary.OpenReportsCount, tone: 'forest', icon: Package },
+                  { label: 'Klaim Pending', value: dashData.Summary.PendingClaimsCount, tone: 'coral', icon: Send },
+                  { label: 'Barang Dikembalikan', value: dashData.Summary.ReturnedItemsCount, tone: 'lime', icon: CheckCircle2 },
+                ].map(({ label, value, tone, icon: Icon }) => (
+                  <div key={label} className="cf-kpi-card">
+                    <div className="cf-kpi-top">
+                      <span className={`cf-kpi-icon ${tone}`}>
+                        <Icon size={20} />
+                      </span>
+                      <span className="cf-kpi-value">{value}</span>
                     </div>
+                    <p className="cf-kpi-label">{label}</p>
                   </div>
                 ))}
               </div>
 
-              {/* Pending reports */}
-              <div className="bg-white rounded-2xl border border-gray-100 shadow-sm">
-                <div className="flex items-center justify-between p-5 border-b border-gray-100">
-                  <h2 className="font-semibold text-gray-900">Laporan Menunggu Verifikasi</h2>
-                  <button onClick={() => setTab('reports')} className="text-xs text-[#52783b] hover:underline flex items-center gap-0.5">
-                    Lihat semua <ChevronRight size={12} />
-                  </button>
-                </div>
-                {dashData.PendingReports.length === 0 ? (
-                  <div className="p-8 text-center text-gray-500 text-sm">Tidak ada laporan pending</div>
-                ) : (
-                  <div className="divide-y divide-gray-50">
-                    {dashData.PendingReports.map(r => (
-                      <div key={r.Id} className="flex items-start gap-3 p-4">
-                        <span className={`text-xs font-bold px-2 py-0.5 rounded-full shrink-0 ${r.Type === 'LOST' ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700'}`}>
-                          {r.Type === 'LOST' ? 'Hilang' : 'Temuan'}
-                        </span>
-                        <div className="flex-grow min-w-0">
-                          <p className="text-sm font-medium text-gray-900 line-clamp-1">{r.Title}</p>
-                          <p className="text-xs text-gray-500">{r.ReporterName} · {r.Location}</p>
-                        </div>
-                        <button
-                          onClick={() => { setVerifyModal({ report: r }); setVerifyForm({ Status: 'OPEN', ModeratorNote: '' }); setModalError(''); }}
-                          className="shrink-0 px-3 py-1.5 text-xs font-medium text-[#35552d] bg-[#eff7da] hover:bg-[#e5f0c8] rounded-lg transition-colors"
-                        >
-                          Verifikasi
-                        </button>
-                      </div>
-                    ))}
+              <div className="cf-admin-queues">
+                {/* Pending Reports Queue */}
+                <section className="cf-panel">
+                  <div className="cf-panel-head">
+                    <div>
+                      <span className="cf-kicker">Antrean Moderasi</span>
+                      <h2 className="cf-panel-title">Laporan Menunggu Verifikasi</h2>
+                    </div>
+                    <button type="button" onClick={() => setTab('reports')} className="cf-panel-link">
+                      Lihat semua <ChevronRight size={14} />
+                    </button>
                   </div>
-                )}
-              </div>
 
-              {/* Pending claims */}
-              <div className="bg-white rounded-2xl border border-gray-100 shadow-sm">
-                <div className="flex items-center justify-between p-5 border-b border-gray-100">
-                  <h2 className="font-semibold text-gray-900">Klaim Menunggu Keputusan</h2>
-                  <button onClick={() => setTab('claims')} className="text-xs text-[#52783b] hover:underline flex items-center gap-0.5">
-                    Lihat semua <ChevronRight size={12} />
-                  </button>
-                </div>
-                {dashData.PendingClaims.length === 0 ? (
-                  <div className="p-8 text-center text-gray-500 text-sm">Tidak ada klaim pending</div>
-                ) : (
-                  <div className="divide-y divide-gray-50">
-                    {dashData.PendingClaims.map(c => (
-                      <div key={c.Id} className="flex items-start gap-3 p-4">
-                        <div className="flex-grow min-w-0">
-                          <p className="text-sm font-medium text-gray-900 line-clamp-1">{c.ReportTitle}</p>
-                          <p className="text-xs text-gray-500">{c.ClaimantName} · {new Date(c.CreatedAt).toLocaleDateString('id-ID')}</p>
+                  {dashData.PendingReports.length === 0 ? (
+                    <div className="p-10 text-center text-sm text-[#7B8880]">
+                      Tidak ada laporan pending saat ini.
+                    </div>
+                  ) : (
+                    <div className="divide-y divide-[#152C27]/10">
+                      {dashData.PendingReports.map(r => (
+                        <div key={r.Id} className="flex items-center gap-3.5 px-5 py-4 hover:bg-[#FAFBF8] transition-colors">
+                          {r.ImageUrl ? (
+                            <img
+                              src={getImageUrl(r.ImageUrl)}
+                              alt={r.Title}
+                              className="w-11 h-11 rounded-xl object-cover bg-[#E6EAE0] shrink-0"
+                            />
+                          ) : (
+                            <span
+                              className={`text-[11px] font-extrabold uppercase px-2.5 py-1 rounded-full shrink-0 border ${
+                                r.Type === 'LOST'
+                                  ? 'bg-[#FFF0EC] text-[#B84330] border-[#F5C6BF]'
+                                  : 'bg-[#EEF6DC] text-[#2B501C] border-[#D5E6B1]'
+                              }`}
+                            >
+                              {r.Type === 'LOST' ? 'Hilang' : 'Temuan'}
+                            </span>
+                          )}
+                          <div className="min-w-0 flex-1">
+                            <p className="m-0 text-sm font-bold text-[#102820] line-clamp-1">{r.Title}</p>
+                            <p className="m-0 mt-0.5 text-xs text-[#5C6B63] truncate">
+                              {r.ReporterName} · {r.Location}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => { setVerifyModal({ report: r }); setVerifyForm({ Status: 'OPEN', ModeratorNote: '' }); setModalError(''); }}
+                            className="shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-[#102820] text-[#D8FF69] hover:bg-[#1C4236] border-0 cursor-pointer transition-colors"
+                          >
+                            Verifikasi
+                          </button>
                         </div>
-                        <button
-                          onClick={() => { setClaimModal({ claim: c }); setClaimForm({ Status: 'APPROVED', DecisionNote: '' }); setModalError(''); }}
-                          className="shrink-0 px-3 py-1.5 text-xs font-medium text-orange-700 bg-orange-50 hover:bg-orange-100 rounded-lg transition-colors"
-                        >
-                          Putuskan
-                        </button>
-                      </div>
-                    ))}
+                      ))}
+                    </div>
+                  )}
+                </section>
+
+                {/* Pending Claims Queue */}
+                <section className="cf-panel">
+                  <div className="cf-panel-head">
+                    <div>
+                      <span className="cf-kicker !text-[#B84330]">Verifikasi Kepemilikan</span>
+                      <h2 className="cf-panel-title">Klaim Menunggu Keputusan</h2>
+                    </div>
+                    <button type="button" onClick={() => setTab('claims')} className="cf-panel-link">
+                      Lihat semua <ChevronRight size={14} />
+                    </button>
                   </div>
-                )}
+
+                  {dashData.PendingClaims.length === 0 ? (
+                    <div className="p-10 text-center text-sm text-[#7B8880]">
+                      Tidak ada klaim pending saat ini.
+                    </div>
+                  ) : (
+                    <div className="divide-y divide-[#152C27]/10">
+                      {dashData.PendingClaims.map(c => (
+                        <div key={c.Id} className="flex items-center gap-3.5 px-5 py-4 hover:bg-[#FAFBF8] transition-colors">
+                          <div className="min-w-0 flex-1">
+                            <p className="m-0 text-sm font-bold text-[#102820] line-clamp-1">{c.ReportTitle}</p>
+                            <p className="m-0 mt-0.5 text-xs text-[#5C6B63]">
+                              {c.ClaimantName} · {new Date(c.CreatedAt).toLocaleDateString('id-ID')}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => { setClaimModal({ claim: c }); setClaimForm({ Status: 'APPROVED', DecisionNote: '' }); setModalError(''); }}
+                            className="shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-[#FF785F] text-white hover:bg-[#F0644A] border-0 cursor-pointer transition-colors"
+                          >
+                            Putuskan
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </section>
               </div>
             </div>
           )}
 
-          {/* ── REPORTS TAB ───────────────────────────────────────────────────── */}
+          {/* ── REPORTS TABLE TAB ─────────────────────────────────────────── */}
           {tab === 'reports' && reports && (
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm">
-              <div className="p-5 border-b border-gray-100">
-                <h2 className="font-semibold text-gray-900">Semua Laporan ({reports.Total})</h2>
+            <section className="cf-panel">
+              <div className="cf-panel-head">
+                <div>
+                  <span className="cf-kicker">Manajemen Data</span>
+                  <h2 className="cf-panel-title">Semua Laporan ({reports.Total})</h2>
+                </div>
               </div>
               <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead className="bg-gray-50 text-xs text-gray-500 uppercase tracking-wide">
+                <table className="cf-table">
+                  <thead>
                     <tr>
-                      <th className="px-4 py-3 text-left">Laporan</th>
-                      <th className="px-4 py-3 text-left">Tipe</th>
-                      <th className="px-4 py-3 text-left">Status</th>
-                      <th className="px-4 py-3 text-left">Pelapor</th>
-                      <th className="px-4 py-3 text-left">Tanggal</th>
-                      <th className="px-4 py-3 text-left">Aksi</th>
+                      <th>Laporan</th>
+                      <th>Tipe</th>
+                      <th>Status</th>
+                      <th>Pelapor</th>
+                      <th>Tanggal</th>
+                      <th>Aksi</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-gray-50">
+                  <tbody>
                     {reports.Data.map(r => (
-                      <tr key={r.Id} className="hover:bg-gray-50/50 transition-colors">
-                        <td className="px-4 py-3 font-medium text-gray-900 max-w-xs"><p className="line-clamp-1">{r.Title}</p><p className="text-xs text-gray-400">{r.Location}</p></td>
-                        <td className="px-4 py-3"><span className={`text-xs font-bold px-2 py-0.5 rounded-full ${r.Type === 'LOST' ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700'}`}>{r.Type === 'LOST' ? 'Hilang' : 'Temuan'}</span></td>
-                        <td className="px-4 py-3"><StatusBadge status={r.Status} size="sm" /></td>
-                        <td className="px-4 py-3 text-gray-500 text-xs">{r.ReporterName}</td>
-                        <td className="px-4 py-3 text-gray-500 text-xs">{new Date(r.CreatedAt).toLocaleDateString('id-ID')}</td>
-                        <td className="px-4 py-3">
-                          {r.Status === 'PENDING' && (
+                      <tr key={r.Id}>
+                        <td className="max-w-xs">
+                          <div className="flex items-center gap-3">
+                            {r.ImageUrl && (
+                              <img
+                                src={getImageUrl(r.ImageUrl)}
+                                alt={r.Title}
+                                className="w-10 h-10 rounded-lg object-cover bg-[#E6EAE0] shrink-0"
+                              />
+                            )}
+                            <div className="min-w-0">
+                              <p className="m-0 font-bold text-[#102820] line-clamp-1">{r.Title}</p>
+                              <p className="m-0 text-xs text-[#7B8880] truncate">{r.Location}</p>
+                            </div>
+                          </div>
+                        </td>
+                        <td>
+                          <span
+                            className={`text-[11px] font-extrabold uppercase px-2.5 py-1 rounded-full border ${
+                              r.Type === 'LOST'
+                                ? 'bg-[#FFF0EC] text-[#B84330] border-[#F5C6BF]'
+                                : 'bg-[#EEF6DC] text-[#2B501C] border-[#D5E6B1]'
+                            }`}
+                          >
+                            {r.Type === 'LOST' ? 'Hilang' : 'Temuan'}
+                          </span>
+                        </td>
+                        <td><StatusBadge status={r.Status} size="sm" /></td>
+                        <td className="text-xs font-medium text-[#5C6B63]">{r.ReporterName}</td>
+                        <td className="text-xs font-medium text-[#7B8880] whitespace-nowrap">
+                          {new Date(r.CreatedAt).toLocaleDateString('id-ID')}
+                        </td>
+                        <td>
+                          {r.Status === 'PENDING' ? (
                             <button
+                              type="button"
                               onClick={() => { setVerifyModal({ report: r }); setVerifyForm({ Status: 'OPEN', ModeratorNote: '' }); setModalError(''); }}
-                              className="px-3 py-1.5 text-xs font-medium text-[#35552d] bg-[#eff7da] hover:bg-[#e5f0c8] rounded-lg transition-colors"
+                              className="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-[#102820] text-[#D8FF69] hover:bg-[#1C4236] border-0 cursor-pointer transition-colors"
                             >
                               Verifikasi
                             </button>
+                          ) : (
+                            <span className="text-xs text-[#7B8880]">—</span>
                           )}
                         </td>
                       </tr>
@@ -378,91 +465,125 @@ const AdminDashboard: React.FC = () => {
                   </tbody>
                 </table>
               </div>
-            </div>
+            </section>
           )}
 
-          {/* ── CLAIMS TAB ────────────────────────────────────────────────────── */}
+          {/* ── CLAIMS TABLE TAB ──────────────────────────────────────────── */}
           {tab === 'claims' && claims && (
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm">
-              <div className="p-5 border-b border-gray-100">
-                <h2 className="font-semibold text-gray-900">Semua Klaim ({claims.Total})</h2>
+            <section className="cf-panel">
+              <div className="cf-panel-head">
+                <div>
+                  <span className="cf-kicker">Verifikasi &amp; Serah Terima</span>
+                  <h2 className="cf-panel-title">Semua Klaim ({claims.Total})</h2>
+                </div>
               </div>
               <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead className="bg-gray-50 text-xs text-gray-500 uppercase tracking-wide">
+                <table className="cf-table">
+                  <thead>
                     <tr>
-                      <th className="px-4 py-3 text-left">Laporan</th>
-                      <th className="px-4 py-3 text-left">Pemohon</th>
-                      <th className="px-4 py-3 text-left">Status</th>
-                      <th className="px-4 py-3 text-left">Tanggal</th>
-                      <th className="px-4 py-3 text-left">Aksi</th>
+                      <th>Laporan</th>
+                      <th>Pemohon</th>
+                      <th>Status</th>
+                      <th>Tanggal</th>
+                      <th>Aksi</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-gray-50">
+                  <tbody>
                     {claims.Data.map(c => (
-                      <tr key={c.Id} className="hover:bg-gray-50/50">
-                        <td className="px-4 py-3 font-medium text-gray-900 max-w-xs"><p className="line-clamp-1">{c.ReportTitle}</p></td>
-                        <td className="px-4 py-3 text-gray-500 text-xs">{c.ClaimantName}<br />{c.ContactPhone}</td>
-                        <td className="px-4 py-3"><StatusBadge status={c.Status} size="sm" /></td>
-                        <td className="px-4 py-3 text-gray-500 text-xs">{new Date(c.CreatedAt).toLocaleDateString('id-ID')}</td>
-                        <td className="px-4 py-3 flex gap-1">
-                          {c.Status === 'PENDING' && (
-                            <button
-                              onClick={() => { setClaimModal({ claim: c }); setClaimForm({ Status: 'APPROVED', DecisionNote: '' }); setModalError(''); }}
-                              className="px-3 py-1.5 text-xs font-medium text-orange-700 bg-orange-50 hover:bg-orange-100 rounded-lg transition-colors"
-                            >
-                              Putuskan
-                            </button>
-                          )}
-                          {c.Status === 'APPROVED' && (
-                            <button
-                              onClick={() => { setHandoverModal({ claim: c }); setHandoverForm({ RecipientName: '', HandoverLocation: '', Note: '' }); setModalError(''); }}
-                              className="px-3 py-1.5 text-xs font-medium text-teal-700 bg-teal-50 hover:bg-teal-100 rounded-lg transition-colors"
-                            >
-                              Handover
-                            </button>
-                          )}
+                      <tr key={c.Id}>
+                        <td className="max-w-xs">
+                          <p className="m-0 font-bold text-[#102820] line-clamp-1">{c.ReportTitle}</p>
+                        </td>
+                        <td className="text-xs text-[#5C6B63]">
+                          <div className="font-bold text-[#102820]">{c.ClaimantName}</div>
+                          <div className="text-[#7B8880]">{c.ContactPhone}</div>
+                        </td>
+                        <td><StatusBadge status={c.Status} size="sm" /></td>
+                        <td className="text-xs text-[#7B8880] whitespace-nowrap">
+                          {new Date(c.CreatedAt).toLocaleDateString('id-ID')}
+                        </td>
+                        <td>
+                          <div className="flex items-center gap-2">
+                            {c.Status === 'PENDING' && (
+                              <button
+                                type="button"
+                                onClick={() => { setClaimModal({ claim: c }); setClaimForm({ Status: 'APPROVED', DecisionNote: '' }); setModalError(''); }}
+                                className="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-[#FF785F] text-white hover:bg-[#F0644A] border-0 cursor-pointer transition-colors"
+                              >
+                                Putuskan
+                              </button>
+                            )}
+                            {c.Status === 'APPROVED' && (
+                              <button
+                                type="button"
+                                onClick={() => { setHandoverModal({ claim: c }); setHandoverForm({ RecipientName: '', HandoverLocation: '', Note: '' }); setModalError(''); }}
+                                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold bg-[#102820] text-[#D8FF69] hover:bg-[#1C4236] border-0 cursor-pointer transition-colors"
+                              >
+                                <Handshake size={13} /> Handover
+                              </button>
+                            )}
+                            {c.Status !== 'PENDING' && c.Status !== 'APPROVED' && (
+                              <span className="text-xs text-[#7B8880]">—</span>
+                            )}
+                          </div>
                         </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
-            </div>
+            </section>
           )}
 
-          {/* ── CATEGORIES TAB ───────────────────────────────────────────────── */}
+          {/* ── CATEGORIES TAB ────────────────────────────────────────────── */}
           {tab === 'categories' && (
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm">
-              <div className="flex items-center justify-between p-5 border-b border-gray-100">
-                <h2 className="font-semibold text-gray-900">Kategori ({categories.length})</h2>
+            <section className="cf-panel">
+              <div className="cf-panel-head">
+                <div>
+                  <span className="cf-kicker">Master Data</span>
+                  <h2 className="cf-panel-title">Kategori Barang ({categories.length})</h2>
+                </div>
                 <button
+                  type="button"
                   onClick={() => { setCatModal({}); setCatForm({ Name: '', Description: '' }); setModalError(''); }}
-                  className="px-4 py-2 text-sm font-medium text-white bg-[#152c27] hover:bg-[#1d493b] rounded-lg transition-colors"
+                  className="cf-button cf-button-dark !min-h-[40px] !px-4 text-xs"
                 >
-                  + Tambah
+                  <Plus size={15} /> Tambah Kategori
                 </button>
               </div>
-              <div className="divide-y divide-gray-50">
+              <div className="divide-y divide-[#152C27]/10">
                 {categories.map(c => (
-                  <div key={c.Id} className="flex items-center justify-between px-5 py-3">
-                    <div>
-                      <span className="font-medium text-sm text-gray-900">{c.Name}</span>
-                      {c.Description && <span className="text-xs text-gray-400 ml-2">{c.Description}</span>}
+                  <div key={c.Id} className="flex flex-wrap items-center justify-between gap-4 px-6 py-4 hover:bg-[#FAFBF8] transition-colors">
+                    <div className="min-w-0">
+                      <div className="font-bold text-sm text-[#102820]">{c.Name}</div>
+                      {c.Description && <div className="text-xs text-[#7B8880] mt-0.5">{c.Description}</div>}
                     </div>
-                    <div className="flex gap-2">
-                      <span className={`text-xs px-2 py-0.5 rounded-full ${c.IsActive ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'}`}>
+                    <div className="flex items-center gap-2.5">
+                      <span
+                        className={`inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full border ${
+                          c.IsActive
+                            ? 'bg-[#EEF6DC] text-[#2B501C] border-[#D5E6B1]'
+                            : 'bg-[#EFF1EC] text-[#5C6B63] border-[#DCE1D7]'
+                        }`}
+                      >
+                        <span className={`w-1.5 h-1.5 rounded-full ${c.IsActive ? 'bg-[#3D6E29]' : 'bg-[#7B8880]'}`} />
                         {c.IsActive ? 'Aktif' : 'Nonaktif'}
                       </span>
                       <button
+                        type="button"
                         onClick={() => { setCatModal({ cat: c }); setCatForm({ Name: c.Name, Description: c.Description || '' }); setModalError(''); }}
-                        className="text-xs text-gray-500 hover:text-[#52783b] px-2 py-0.5 hover:bg-[#eff7da] rounded-lg transition-colors"
+                        className="inline-flex items-center gap-1 text-xs font-bold text-[#102820] bg-[#F6F5EF] hover:bg-[#ECEFE5] border border-[#152C27]/10 px-3 py-1.5 rounded-lg cursor-pointer transition-colors"
                       >
-                        Edit
+                        <Pencil size={12} /> Edit
                       </button>
                       <button
+                        type="button"
                         onClick={() => toggleCat(c)}
-                        className={`text-xs px-2 py-0.5 rounded-lg transition-colors ${c.IsActive ? 'text-red-500 hover:bg-red-50' : 'text-green-600 hover:bg-green-50'}`}
+                        className={`text-xs font-bold px-3 py-1.5 rounded-lg border-0 cursor-pointer transition-colors ${
+                          c.IsActive
+                            ? 'text-[#B84330] bg-[#FFF0EC] hover:bg-[#FCE2DC]'
+                            : 'text-[#2B501C] bg-[#EEF6DC] hover:bg-[#E1F0C0]'
+                        }`}
                       >
                         {c.IsActive ? 'Nonaktifkan' : 'Aktifkan'}
                       </button>
@@ -470,48 +591,69 @@ const AdminDashboard: React.FC = () => {
                   </div>
                 ))}
               </div>
-            </div>
+            </section>
           )}
 
-          {/* ── USERS TAB ─────────────────────────────────────────────────────── */}
+          {/* ── USERS TABLE TAB ───────────────────────────────────────────── */}
           {tab === 'users' && users && (
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm">
-              <div className="p-5 border-b border-gray-100">
-                <h2 className="font-semibold text-gray-900">Pengguna ({users.Total})</h2>
+            <section className="cf-panel">
+              <div className="cf-panel-head">
+                <div>
+                  <span className="cf-kicker">Direktori Akun</span>
+                  <h2 className="cf-panel-title">Pengguna Terdaftar ({users.Total})</h2>
+                </div>
               </div>
               <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead className="bg-gray-50 text-xs text-gray-500 uppercase tracking-wide">
+                <table className="cf-table">
+                  <thead>
                     <tr>
-                      <th className="px-4 py-3 text-left">Nama</th>
-                      <th className="px-4 py-3 text-left">Email</th>
-                      <th className="px-4 py-3 text-left">NIM</th>
-                      <th className="px-4 py-3 text-left">Peran</th>
-                      <th className="px-4 py-3 text-left">Status</th>
-                      <th className="px-4 py-3 text-left">Aksi</th>
+                      <th>Nama</th>
+                      <th>Email</th>
+                      <th>NIM / NPK</th>
+                      <th>Peran</th>
+                      <th>Status</th>
+                      <th>Aksi</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-gray-50">
+                  <tbody>
                     {users.Data.map(u => (
-                      <tr key={u.Id} className="hover:bg-gray-50/50">
-                        <td className="px-4 py-3 font-medium text-gray-900">{u.Name}</td>
-                        <td className="px-4 py-3 text-gray-500 text-xs">{u.Email}</td>
-                        <td className="px-4 py-3 text-gray-500 text-xs">{u.StudentNumber || '-'}</td>
-                        <td className="px-4 py-3">
-                          <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${u.Role === 'ADMIN' ? 'bg-purple-100 text-[#35552d]' : 'bg-blue-100 text-blue-700'}`}>
+                      <tr key={u.Id}>
+                        <td className="font-bold text-[#102820]">{u.Name}</td>
+                        <td className="text-xs text-[#5C6B63]">{u.Email}</td>
+                        <td className="text-xs font-mono text-[#5C6B63]">{u.StudentNumber || '—'}</td>
+                        <td>
+                          <span
+                            className={`text-[11px] font-extrabold uppercase tracking-wide px-2.5 py-1 rounded-full ${
+                              u.Role === 'ADMIN'
+                                ? 'bg-[#102820] text-[#D8FF69]'
+                                : 'bg-[#ECEFE5] text-[#102820]'
+                            }`}
+                          >
                             {u.Role}
                           </span>
                         </td>
-                        <td className="px-4 py-3">
-                          <span className={`text-xs px-2 py-0.5 rounded-full ${u.IsActive ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
+                        <td>
+                          <span
+                            className={`inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full border ${
+                              u.IsActive
+                                ? 'bg-[#EEF6DC] text-[#2B501C] border-[#D5E6B1]'
+                                : 'bg-[#FFF0EC] text-[#B84330] border-[#F5C6BF]'
+                            }`}
+                          >
+                            <span className={`w-1.5 h-1.5 rounded-full ${u.IsActive ? 'bg-[#3D6E29]' : 'bg-[#C84332]'}`} />
                             {u.IsActive ? 'Aktif' : 'Nonaktif'}
                           </span>
                         </td>
-                        <td className="px-4 py-3">
+                        <td>
                           <button
+                            type="button"
                             onClick={() => toggleUser(u)}
                             disabled={u.Id === user?.Id}
-                            className={`text-xs px-3 py-1.5 rounded-lg transition-colors disabled:opacity-30 ${u.IsActive ? 'text-red-600 bg-red-50 hover:bg-red-100' : 'text-green-600 bg-green-50 hover:bg-green-100'}`}
+                            className={`text-xs font-bold px-3.5 py-1.5 rounded-lg border-0 cursor-pointer transition-colors disabled:opacity-35 disabled:cursor-not-allowed ${
+                              u.IsActive
+                                ? 'text-[#B84330] bg-[#FFF0EC] hover:bg-[#FCE2DC]'
+                                : 'text-[#2B501C] bg-[#EEF6DC] hover:bg-[#E1F0C0]'
+                            }`}
                           >
                             {u.IsActive ? 'Nonaktifkan' : 'Aktifkan'}
                           </button>
@@ -521,164 +663,302 @@ const AdminDashboard: React.FC = () => {
                   </tbody>
                 </table>
               </div>
-            </div>
+            </section>
           )}
         </>
       )}
 
-      {/* ── Modals ────────────────────────────────────────────────────────────── */}
-      {/* Verify modal */}
+      {/* ── UNIFIED MODALS ────────────────────────────────────────────────── */}
+
+      {/* Verify Report Modal */}
       {verifyModal && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-xl max-w-md w-full p-6">
-            <h3 className="font-bold text-lg text-gray-900 mb-1">Verifikasi Laporan</h3>
-            <p className="text-sm text-gray-500 mb-3 line-clamp-1">{verifyModal.report.Title}</p>
-            <div className="mb-4 grid grid-cols-2 gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
+        <div className="cf-modal-backdrop" role="dialog" aria-modal="true" aria-label="Verifikasi Laporan">
+          <div className="cf-modal">
+            <div className="cf-modal-head">
+              <div className="min-w-0">
+                <span className="cf-kicker">Moderasi Laporan</span>
+                <h3>Verifikasi Laporan</h3>
+                <p className="text-sm text-[#5C6B63] m-0 mt-1 line-clamp-1">{verifyModal.report.Title}</p>
+              </div>
+              <button type="button" onClick={() => setVerifyModal(null)} className="cf-modal-close" aria-label="Tutup modal">
+                <X size={17} />
+              </button>
+            </div>
+
+            <div className="cf-modal-summary grid grid-cols-2 gap-3">
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400">Jenis laporan</p>
-                <span className={`mt-1 inline-flex rounded-full px-2.5 py-1 text-xs font-bold ${verifyModal.report.Type === 'LOST' ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}`}>
+                <p className="m-0 text-[10px] font-extrabold uppercase tracking-wider text-[#7B8880]">Jenis laporan</p>
+                <span
+                  className={`mt-1.5 inline-flex rounded-full px-2.5 py-0.5 text-xs font-bold border ${
+                    verifyModal.report.Type === 'LOST'
+                      ? 'bg-[#FFF0EC] text-[#B84330] border-[#F5C6BF]'
+                      : 'bg-[#EEF6DC] text-[#2B501C] border-[#D5E6B1]'
+                  }`}
+                >
                   {verifyModal.report.Type === 'LOST' ? 'Barang Hilang' : 'Barang Ditemukan'}
                 </span>
               </div>
               <div className="min-w-0">
-                <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400">Pelapor</p>
-                <p className="mt-1 truncate text-xs font-semibold text-slate-700">{verifyModal.report.ReporterName}</p>
+                <p className="m-0 text-[10px] font-extrabold uppercase tracking-wider text-[#7B8880]">Pelapor</p>
+                <p className="m-0 mt-1.5 truncate text-xs font-bold text-[#102820]">{verifyModal.report.ReporterName}</p>
               </div>
               <div className="col-span-2">
-                <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400">Lokasi</p>
-                <p className="mt-1 text-xs text-slate-700">{verifyModal.report.Location}</p>
+                <p className="m-0 text-[10px] font-extrabold uppercase tracking-wider text-[#7B8880]">Lokasi Kejadian</p>
+                <p className="m-0 mt-1 text-xs font-medium text-[#35463E]">{verifyModal.report.Location}</p>
               </div>
             </div>
-            <p className="mb-3 text-xs leading-5 text-slate-500">Pastikan jenis dan informasi laporan sudah sesuai sebelum menyimpan keputusan verifikasi.</p>
-            {modalError && <div className="bg-red-50 border border-red-200 rounded-lg p-3 mb-3 text-sm text-red-600">{modalError}</div>}
-            <div className="space-y-3">
+
+            {modalError && (
+              <div className="cf-auth-error mb-4">
+                <AlertCircle size={16} className="shrink-0 mt-0.5" />
+                <span>{modalError}</span>
+              </div>
+            )}
+
+            <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Keputusan</label>
-                <select value={verifyForm.Status} onChange={e => setVerifyForm(p => ({ ...p, Status: e.target.value }))}
-                  className="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-lime-300 bg-white">
-                  <option value="OPEN">Setujui (OPEN)</option>
-                  <option value="REJECTED">Tolak (REJECTED)</option>
+                <label className="cf-field-label">Keputusan Verifikasi</label>
+                <select
+                  value={verifyForm.Status}
+                  onChange={e => setVerifyForm(p => ({ ...p, Status: e.target.value }))}
+                  className="cf-select"
+                >
+                  <option value="OPEN">Setujui &amp; Publikasikan (OPEN)</option>
+                  <option value="REJECTED">Tolak Laporan (REJECTED)</option>
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Catatan Admin (opsional)</label>
-                <textarea value={verifyForm.ModeratorNote} onChange={e => setVerifyForm(p => ({ ...p, ModeratorNote: e.target.value }))}
+                <label className="cf-field-label">Catatan Moderator (opsional)</label>
+                <textarea
+                  value={verifyForm.ModeratorNote}
+                  onChange={e => setVerifyForm(p => ({ ...p, ModeratorNote: e.target.value }))}
                   placeholder="Catatan untuk pelapor..."
-                  className="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm h-20 resize-none focus:outline-none focus:ring-2 focus:ring-lime-300" />
+                  className="cf-textarea h-24 !resize-none"
+                />
               </div>
             </div>
-            <div className="flex gap-2 mt-4">
-              <button onClick={() => setVerifyModal(null)} className="flex-1 py-2.5 border border-gray-200 rounded-xl text-sm text-gray-600 hover:bg-gray-50">Batal</button>
-              <button onClick={submitVerify} disabled={modalLoading} className="flex-1 py-2.5 bg-[#152c27] hover:bg-[#1d493b] text-white rounded-xl text-sm font-semibold disabled:opacity-50">
-                {modalLoading ? 'Memproses...' : 'Simpan'}
+
+            <div className="flex gap-3 mt-6">
+              <button type="button" onClick={() => setVerifyModal(null)} className="cf-button cf-button-light flex-1">
+                Batal
+              </button>
+              <button type="button" onClick={submitVerify} disabled={modalLoading} className="cf-button cf-button-dark flex-1 disabled:opacity-50">
+                {modalLoading ? <Loader2 size={16} className="animate-spin" /> : 'Simpan Keputusan'}
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* Decide claim modal */}
+      {/* Decide Claim Modal */}
       {claimModal && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-xl max-w-md w-full p-6">
-            <h3 className="font-bold text-lg text-gray-900 mb-1">Putuskan Klaim</h3>
-            <p className="text-sm text-gray-500 mb-1">{claimModal.claim.ClaimantName}</p>
-            <p className="text-xs text-gray-400 mb-4 line-clamp-1">Laporan: {claimModal.claim.ReportTitle}</p>
-            <div className="bg-gray-50 rounded-xl p-3 mb-4">
-              <div className="text-xs font-medium text-gray-600 mb-1">Bukti Kepemilikan:</div>
-              <p className="text-xs text-gray-700">{claimModal.claim.ProofAnswer}</p>
-              <div className="text-xs font-medium text-gray-600 mt-2 mb-1">Deskripsi:</div>
-              <p className="text-xs text-gray-700">{claimModal.claim.OwnershipDescription}</p>
-              <div className="text-xs font-medium text-gray-600 mt-2 mb-1">Telepon:</div>
-              <p className="text-xs text-gray-700">{claimModal.claim.ContactPhone}</p>
+        <div className="cf-modal-backdrop" role="dialog" aria-modal="true" aria-label="Putuskan Klaim">
+          <div className="cf-modal">
+            <div className="cf-modal-head">
+              <div className="min-w-0">
+                <span className="cf-kicker !text-[#B84330]">Verifikasi Klaim</span>
+                <h3>Putuskan Klaim</h3>
+                <p className="text-sm text-[#5C6B63] m-0 mt-1 line-clamp-1">
+                  {claimModal.claim.ClaimantName} · {claimModal.claim.ReportTitle}
+                </p>
+              </div>
+              <button type="button" onClick={() => setClaimModal(null)} className="cf-modal-close" aria-label="Tutup modal">
+                <X size={17} />
+              </button>
             </div>
-            {modalError && <div className="bg-red-50 border border-red-200 rounded-lg p-3 mb-3 text-sm text-red-600">{modalError}</div>}
-            <div className="space-y-3">
+
+            <div className="cf-modal-summary space-y-2.5">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Keputusan</label>
-                <div className="grid grid-cols-2 gap-2">
-                  {[{ value: 'APPROVED', label: '✅ Setujui' }, { value: 'REJECTED', label: '❌ Tolak' }].map(opt => (
-                    <label key={opt.value} className={`flex items-center justify-center gap-2 p-3 rounded-xl border-2 cursor-pointer transition-all text-sm font-medium ${claimForm.Status === opt.value ? 'border-orange-400 bg-orange-50 text-orange-700' : 'border-gray-200 hover:border-gray-300'}`}>
-                      <input type="radio" name="claimStatus" value={opt.value} checked={claimForm.Status === opt.value} onChange={e => setClaimForm(p => ({ ...p, Status: e.target.value }))} className="sr-only" />
-                      {opt.label}
+                <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#7B8880]">Bukti Kepemilikan</div>
+                <p className="m-0 mt-1 text-xs text-[#102820] leading-relaxed">{claimModal.claim.ProofAnswer}</p>
+              </div>
+              <div>
+                <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#7B8880]">Deskripsi Ciri</div>
+                <p className="m-0 mt-1 text-xs text-[#102820] leading-relaxed">{claimModal.claim.OwnershipDescription}</p>
+              </div>
+              <div>
+                <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#7B8880]">Kontak Pemohon</div>
+                <p className="m-0 mt-1 text-xs font-bold text-[#102820]">{claimModal.claim.ContactPhone}</p>
+              </div>
+            </div>
+
+            {modalError && (
+              <div className="cf-auth-error mb-4">
+                <AlertCircle size={16} className="shrink-0 mt-0.5" />
+                <span>{modalError}</span>
+              </div>
+            )}
+
+            <div className="space-y-4">
+              <div>
+                <label className="cf-field-label">Keputusan</label>
+                <div className="grid grid-cols-2 gap-3">
+                  {[
+                    { value: 'APPROVED', label: 'Setujui', icon: CheckCircle2, activeClass: 'active-found' },
+                    { value: 'REJECTED', label: 'Tolak', icon: XCircle, activeClass: 'active-lost' },
+                  ].map(({ value, label, icon: Icon, activeClass }) => (
+                    <label
+                      key={value}
+                      className={`cf-type-choice !p-3.5 !items-center justify-center ${
+                        claimForm.Status === value ? activeClass : ''
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="claimStatus"
+                        value={value}
+                        checked={claimForm.Status === value}
+                        onChange={e => setClaimForm(p => ({ ...p, Status: e.target.value }))}
+                        className="sr-only"
+                      />
+                      <Icon size={17} />
+                      <span className="text-sm font-bold text-[#102820]">{label}</span>
                     </label>
                   ))}
                 </div>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Catatan Keputusan *</label>
-                <textarea required value={claimForm.DecisionNote} onChange={e => setClaimForm(p => ({ ...p, DecisionNote: e.target.value }))}
-                  placeholder="Alasan keputusan Anda..."
-                  className="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm h-20 resize-none focus:outline-none focus:ring-2 focus:ring-orange-300" />
+                <label className="cf-field-label">Catatan Keputusan *</label>
+                <textarea
+                  required
+                  value={claimForm.DecisionNote}
+                  onChange={e => setClaimForm(p => ({ ...p, DecisionNote: e.target.value }))}
+                  placeholder="Tuliskan alasan persetujuan atau penolakan..."
+                  className="cf-textarea h-24 !resize-none"
+                />
               </div>
             </div>
-            <div className="flex gap-2 mt-4">
-              <button onClick={() => setClaimModal(null)} className="flex-1 py-2.5 border border-gray-200 rounded-xl text-sm text-gray-600 hover:bg-gray-50">Batal</button>
-              <button onClick={submitClaim} disabled={modalLoading || !claimForm.DecisionNote} className="flex-1 py-2.5 bg-orange-500 hover:bg-orange-600 text-white rounded-xl text-sm font-semibold disabled:opacity-50">
-                {modalLoading ? 'Memproses...' : 'Simpan'}
+
+            <div className="flex gap-3 mt-6">
+              <button type="button" onClick={() => setClaimModal(null)} className="cf-button cf-button-light flex-1">
+                Batal
+              </button>
+              <button
+                type="button"
+                onClick={submitClaim}
+                disabled={modalLoading || !claimForm.DecisionNote}
+                className="cf-button cf-button-dark flex-1 disabled:opacity-50"
+              >
+                {modalLoading ? <Loader2 size={16} className="animate-spin" /> : 'Simpan Keputusan'}
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* Handover modal */}
+      {/* Handover Modal */}
       {handoverModal && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-xl max-w-md w-full p-6">
-            <h3 className="font-bold text-lg text-gray-900 mb-1">Catat Serah Terima</h3>
-            <p className="text-sm text-gray-500 mb-4">{handoverModal.claim.ReportTitle}</p>
-            {modalError && <div className="bg-red-50 border border-red-200 rounded-lg p-3 mb-3 text-sm text-red-600">{modalError}</div>}
-            <div className="space-y-3">
+        <div className="cf-modal-backdrop" role="dialog" aria-modal="true" aria-label="Catat Serah Terima">
+          <div className="cf-modal">
+            <div className="cf-modal-head">
+              <div className="min-w-0">
+                <span className="cf-kicker">Penyelesaian Barang</span>
+                <h3>Catat Serah Terima</h3>
+                <p className="text-sm text-[#5C6B63] m-0 mt-1 line-clamp-1">{handoverModal.claim.ReportTitle}</p>
+              </div>
+              <button type="button" onClick={() => setHandoverModal(null)} className="cf-modal-close" aria-label="Tutup modal">
+                <X size={17} />
+              </button>
+            </div>
+
+            {modalError && (
+              <div className="cf-auth-error mb-4">
+                <AlertCircle size={16} className="shrink-0 mt-0.5" />
+                <span>{modalError}</span>
+              </div>
+            )}
+
+            <div className="space-y-4">
               {[
-                { label: 'Nama Penerima *', key: 'RecipientName', placeholder: 'Nama lengkap penerima' },
+                { label: 'Nama Penerima *', key: 'RecipientName', placeholder: 'Nama lengkap penerima barang' },
                 { label: 'Lokasi Serah Terima *', key: 'HandoverLocation', placeholder: 'cth. Ruang Satpam Gedung Utama' },
-                { label: 'Catatan (opsional)', key: 'Note', placeholder: 'Catatan tambahan...' },
+                { label: 'Catatan (opsional)', key: 'Note', placeholder: 'Catatan tambahan berita acara...' },
               ].map(({ label, key, placeholder }) => (
                 <div key={key}>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">{label}</label>
+                  <label className="cf-field-label">{label}</label>
                   <input
                     type="text"
                     value={(handoverForm as any)[key]}
                     onChange={e => setHandoverForm(p => ({ ...p, [key]: e.target.value }))}
                     placeholder={placeholder}
-                    className="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-300"
+                    className="cf-input"
                   />
                 </div>
               ))}
             </div>
-            <div className="flex gap-2 mt-4">
-              <button onClick={() => setHandoverModal(null)} className="flex-1 py-2.5 border border-gray-200 rounded-xl text-sm text-gray-600 hover:bg-gray-50">Batal</button>
-              <button onClick={submitHandover} disabled={modalLoading || !handoverForm.RecipientName || !handoverForm.HandoverLocation} className="flex-1 py-2.5 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-sm font-semibold disabled:opacity-50">
-                {modalLoading ? 'Memproses...' : 'Catat Serah Terima'}
+
+            <div className="flex gap-3 mt-6">
+              <button type="button" onClick={() => setHandoverModal(null)} className="cf-button cf-button-light flex-1">
+                Batal
+              </button>
+              <button
+                type="button"
+                onClick={submitHandover}
+                disabled={modalLoading || !handoverForm.RecipientName || !handoverForm.HandoverLocation}
+                className="cf-button cf-button-dark flex-1 disabled:opacity-50"
+              >
+                {modalLoading ? <Loader2 size={16} className="animate-spin" /> : 'Catat Serah Terima'}
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* Category modal */}
+      {/* Category Modal */}
       {catModal !== null && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-xl max-w-md w-full p-6">
-            <h3 className="font-bold text-lg text-gray-900 mb-4">{catModal.cat ? 'Edit Kategori' : 'Tambah Kategori'}</h3>
-            {modalError && <div className="bg-red-50 border border-red-200 rounded-lg p-3 mb-3 text-sm text-red-600">{modalError}</div>}
-            <div className="space-y-3">
+        <div className="cf-modal-backdrop" role="dialog" aria-modal="true" aria-label="Kelola Kategori">
+          <div className="cf-modal">
+            <div className="cf-modal-head">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Nama *</label>
-                <input type="text" value={catForm.Name} onChange={e => setCatForm(p => ({ ...p, Name: e.target.value }))}
-                  className="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-lime-300" />
+                <span className="cf-kicker">Master Data</span>
+                <h3>{catModal.cat ? 'Edit Kategori' : 'Tambah Kategori'}</h3>
+              </div>
+              <button type="button" onClick={() => setCatModal(null)} className="cf-modal-close" aria-label="Tutup modal">
+                <X size={17} />
+              </button>
+            </div>
+
+            {modalError && (
+              <div className="cf-auth-error mb-4">
+                <AlertCircle size={16} className="shrink-0 mt-0.5" />
+                <span>{modalError}</span>
+              </div>
+            )}
+
+            <div className="space-y-4">
+              <div>
+                <label className="cf-field-label">Nama Kategori *</label>
+                <input
+                  type="text"
+                  value={catForm.Name}
+                  onChange={e => setCatForm(p => ({ ...p, Name: e.target.value }))}
+                  placeholder="cth. Elektronik, Dokumen, Kunci"
+                  className="cf-input"
+                />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Deskripsi (opsional)</label>
-                <input type="text" value={catForm.Description} onChange={e => setCatForm(p => ({ ...p, Description: e.target.value }))}
-                  className="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-lime-300" />
+                <label className="cf-field-label">Deskripsi (opsional)</label>
+                <input
+                  type="text"
+                  value={catForm.Description}
+                  onChange={e => setCatForm(p => ({ ...p, Description: e.target.value }))}
+                  placeholder="Deskripsi singkat kategori..."
+                  className="cf-input"
+                />
               </div>
             </div>
-            <div className="flex gap-2 mt-4">
-              <button onClick={() => setCatModal(null)} className="flex-1 py-2.5 border border-gray-200 rounded-xl text-sm text-gray-600 hover:bg-gray-50">Batal</button>
-              <button onClick={submitCat} disabled={modalLoading || !catForm.Name} className="flex-1 py-2.5 bg-[#152c27] hover:bg-[#1d493b] text-white rounded-xl text-sm font-semibold disabled:opacity-50">
-                {modalLoading ? 'Memproses...' : 'Simpan'}
+
+            <div className="flex gap-3 mt-6">
+              <button type="button" onClick={() => setCatModal(null)} className="cf-button cf-button-light flex-1">
+                Batal
+              </button>
+              <button
+                type="button"
+                onClick={submitCat}
+                disabled={modalLoading || !catForm.Name}
+                className="cf-button cf-button-dark flex-1 disabled:opacity-50"
+              >
+                {modalLoading ? <Loader2 size={16} className="animate-spin" /> : 'Simpan Kategori'}
               </button>
             </div>
           </div>
