@@ -2117,6 +2117,11 @@ body {
   .cf-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .cf-footer-grid { grid-template-columns: 1fr 1fr; gap: 32px; }
   .cf-footer-brand-col { grid-column: 1 / -1; }
+  .cf-auth-grid-2 { grid-template-columns: 1fr; gap: 0; }
+  .cf-auth-form { padding: 36px 32px; }
+  .cf-auth-aside { padding: 36px 30px; }
+  .cf-detail-grid { grid-template-columns: 1fr; }
+  .cf-detail-sidebar { position: static; }
 }
 
 @media (max-width: 768px) {
