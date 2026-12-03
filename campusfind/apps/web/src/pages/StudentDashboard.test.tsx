@@ -106,4 +106,44 @@ describe('StudentDashboard', () => {
     expect(await screen.findByText('Laptop ASUS Zenbook')).toBeTruthy();
     expect(api.get).toHaveBeenCalledTimes(2);
   });
+
+  it('shows the Student onboarding guide button, opens only on click, shows all 5 steps, and closes via X, Tutup, Escape, and backdrop', async () => {
+    vi.mocked(api.get).mockResolvedValueOnce({ data: dashboardData });
+
+    renderDashboard();
+
+    const guideBtn = await screen.findByRole('button', { name: /Cara Penggunaan CampusFind/i });
+    // Must not auto-open
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    // Open popup
+    fireEvent.click(guideBtn);
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: /Cara Menggunakan CampusFind/i })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Buat Laporan' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Tunggu Verifikasi Admin' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Cari Barang' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Ajukan Klaim' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Pantau Status dan Pengembalian' })).toBeTruthy();
+
+    // Close via X
+    fireEvent.click(screen.getByRole('button', { name: 'Tutup panduan' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    // Reopen and close via Tutup button
+    fireEvent.click(guideBtn);
+    fireEvent.click(screen.getByRole('button', { name: /Mengerti, Tutup/i }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    // Reopen and close via Escape
+    fireEvent.click(guideBtn);
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    // Reopen and close via backdrop click
+    fireEvent.click(guideBtn);
+    const backdrop = screen.getByRole('dialog').parentElement as HTMLElement;
+    fireEvent.click(backdrop);
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
 });

@@ -1,14 +1,15 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import api from '../services/api';
 import { getImageUrl } from '../utils/imageUrl';
 import StatusBadge from '../components/StatusBadge';
+import HowToUseModal from '../components/HowToUseModal';
 import {
   LayoutDashboard, FileText, Send, Users, Tag, Loader2,
   AlertCircle, CheckCircle2, XCircle, ChevronRight,
   Shield, AlertTriangle, Package, RefreshCw, Plus, X, Pencil,
-  Handshake, ArrowUpRight, Filter
+  Handshake, ArrowUpRight, Filter, BookOpen, Info
 } from 'lucide-react';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -83,6 +84,8 @@ const AdminDashboard: React.FC = () => {
   const [error, setError] = useState('');
 
   // Modals state
+  const [guideOpen, setGuideOpen] = useState(false);
+  const guideTriggerRef = useRef<HTMLButtonElement>(null);
   const [verifyModal, setVerifyModal] = useState<{ report: Report; } | null>(null);
   const [claimModal, setClaimModal] = useState<{ claim: Claim; } | null>(null);
   const [handoverModal, setHandoverModal] = useState<{ claim: Claim; } | null>(null);
@@ -313,6 +316,15 @@ const AdminDashboard: React.FC = () => {
           <div className="inline-flex items-center gap-2 rounded-full border border-[#D8FF69]/25 bg-[#D8FF69]/10 px-4 py-2 text-xs font-bold text-[#D8FF69]">
             <Shield size={14} /> Sesi Administrator
           </div>
+          <button
+            ref={guideTriggerRef}
+            type="button"
+            onClick={() => setGuideOpen(true)}
+            className="cf-guide-trigger"
+          >
+            <BookOpen size={15} aria-hidden="true" />
+            <span>Cara Penggunaan CampusFind</span>
+          </button>
           <button
             type="button"
             onClick={refreshCurrentTab}
@@ -903,7 +915,15 @@ const AdminDashboard: React.FC = () => {
               </div>
             </div>
 
-            <div className="flex gap-3 mt-6">
+            <div className="cf-modal-helper">
+              <Info size={16} aria-hidden="true" />
+              <p className="m-0">
+                Periksa kejelasan informasi dan kesesuaian bukti laporan. Jika disetujui, laporan
+                akan muncul di katalog publik. Jika ditolak, laporan tidak akan dipublikasikan.
+              </p>
+            </div>
+
+            <div className="flex gap-3 mt-5">
               <button type="button" onClick={() => setVerifyModal(null)} className="cf-button cf-button-light flex-1">
                 Batal
               </button>
@@ -994,7 +1014,16 @@ const AdminDashboard: React.FC = () => {
               </div>
             </div>
 
-            <div className="flex gap-3 mt-6">
+            <div className="cf-modal-helper">
+              <Info size={16} aria-hidden="true" />
+              <p className="m-0">
+                Bandingkan bukti kepemilikan dan ciri barang dengan informasi laporan. Klaim yang
+                disetujui akan mengubah status barang menjadi CLAIMED. Berikan catatan keputusan
+                yang jelas.
+              </p>
+            </div>
+
+            <div className="flex gap-3 mt-5">
               <button type="button" onClick={() => setClaimModal(null)} className="cf-button cf-button-light flex-1">
                 Batal
               </button>
@@ -1052,7 +1081,15 @@ const AdminDashboard: React.FC = () => {
               ))}
             </div>
 
-            <div className="flex gap-3 mt-6">
+            <div className="cf-modal-helper tone-warning">
+              <AlertTriangle size={16} aria-hidden="true" />
+              <p className="m-0">
+                Gunakan fitur ini hanya setelah barang benar-benar diserahkan kepada penerima.
+                Setelah dicatat, status laporan menjadi RETURNED dan status klaim menjadi COMPLETED.
+              </p>
+            </div>
+
+            <div className="flex gap-3 mt-5">
               <button type="button" onClick={() => setHandoverModal(null)} className="cf-button cf-button-light flex-1">
                 Batal
               </button>
@@ -1129,6 +1166,13 @@ const AdminDashboard: React.FC = () => {
           </div>
         </div>
       )}
+
+      <HowToUseModal
+        isOpen={guideOpen}
+        onClose={() => setGuideOpen(false)}
+        role="admin"
+        triggerRef={guideTriggerRef}
+      />
     </div>
   );
 };

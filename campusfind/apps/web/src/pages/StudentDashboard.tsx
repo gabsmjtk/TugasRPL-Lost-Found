@@ -1,13 +1,14 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import api from '../services/api';
 import { getImageUrl } from '../utils/imageUrl';
 import StatusBadge from '../components/StatusBadge';
+import HowToUseModal from '../components/HowToUseModal';
 import {
   FileText, Send, RotateCcw, Plus, AlertCircle, ChevronRight,
   MapPin, Calendar, AlertTriangle, PackageCheck, RefreshCw, Search,
-  ArrowUpRight, ClipboardList, ShieldCheck
+  ArrowUpRight, ClipboardList, ShieldCheck, BookOpen
 } from 'lucide-react';
 
 interface Report {
@@ -31,6 +32,8 @@ const StudentDashboard: React.FC = () => {
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [guideOpen, setGuideOpen] = useState(false);
+  const guideTriggerRef = useRef<HTMLButtonElement>(null);
 
   const fetchDashboard = useCallback(async () => {
     setLoading(true);
@@ -116,6 +119,17 @@ const StudentDashboard: React.FC = () => {
             Pantau laporan barang hilang dan temuan Anda, ikuti perkembangan klaim kepemilikan,
             dan bantu barang penting kembali ke pemiliknya.
           </p>
+          <div className="mt-5">
+            <button
+              ref={guideTriggerRef}
+              type="button"
+              onClick={() => setGuideOpen(true)}
+              className="cf-guide-trigger"
+            >
+              <BookOpen size={15} aria-hidden="true" />
+              <span>Cara Penggunaan CampusFind</span>
+            </button>
+          </div>
         </div>
 
         <div className="relative z-10 flex flex-col sm:flex-row gap-3">
@@ -307,6 +321,13 @@ const StudentDashboard: React.FC = () => {
           </section>
         </div>
       </div>
+
+      <HowToUseModal
+        isOpen={guideOpen}
+        onClose={() => setGuideOpen(false)}
+        role="student"
+        triggerRef={guideTriggerRef}
+      />
     </div>
   );
 };

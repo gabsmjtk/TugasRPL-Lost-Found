@@ -162,4 +162,81 @@ describe('AdminDashboard KPI Interactive Navigation', () => {
     expect(screen.getByText('Earphone Putih')).toBeTruthy();
     expect(screen.getByText(/Filter aktif: Status Menunggu \(PENDING\)/i)).toBeTruthy();
   });
+
+  it('opens the Admin onboarding guide popup only on click and displays all 3 admin responsibilities', async () => {
+    renderAdmin();
+
+    const guideBtn = await screen.findByRole('button', { name: /Cara Penggunaan CampusFind/i });
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    fireEvent.click(guideBtn);
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: /Panduan Administrator/i })).toBeTruthy();
+    expect(screen.getByText('Moderasi Laporan')).toBeTruthy();
+    expect(screen.getByText('Verifikasi Klaim')).toBeTruthy();
+    expect(screen.getByText('Catat Serah Terima')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: /Mengerti, Tutup/i }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('displays clear helper texts inside Verify Report, Decide Claim, and Record Handover modals', async () => {
+    const approvedClaim = {
+      ...sampleClaim,
+      Id: 'clm-approved',
+      ReportTitle: 'Kunci Motor Disetujui',
+      Status: 'APPROVED',
+    };
+
+    vi.mocked(api.get).mockImplementation((url: string) => {
+      if (url === '/admin/dashboard') {
+        return Promise.resolve({
+          data: {
+            ...mockDashboard,
+            PendingReports: [sampleReport],
+            PendingClaims: [sampleClaim],
+          },
+        });
+      }
+      if (url.startsWith('/admin/reports')) {
+        return Promise.resolve({ data: { Data: [sampleReport] } });
+      }
+      if (url.startsWith('/admin/claims')) {
+        return Promise.resolve({ data: { Data: [sampleClaim, approvedClaim] } });
+      }
+      return Promise.reject(new Error(`Unexpected URL: ${url}`));
+    });
+
+    renderAdmin();
+
+    // 1. Modal Verifikasi Laporan
+    const verifyBtn = await screen.findByRole('button', { name: /^Verifikasi$/i });
+    fireEvent.click(verifyBtn);
+    expect(
+      screen.getByText(
+        /Periksa kejelasan informasi dan kesesuaian bukti laporan\. Jika disetujui, laporan akan muncul di katalog publik\. Jika ditolak, laporan tidak akan dipublikasikan\./i
+      )
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Tutup modal' }));
+
+    // 2. Modal Putuskan Klaim
+    const decideBtn = screen.getByRole('button', { name: /^Putuskan$/i });
+    fireEvent.click(decideBtn);
+    expect(
+      screen.getByText(
+        /Bandingkan bukti kepemilikan dan ciri barang dengan informasi laporan\. Klaim yang disetujui akan mengubah status barang menjadi CLAIMED\. Berikan catatan keputusan yang jelas\./i
+      )
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Tutup modal' }));
+
+    // 3. Modal Catat Serah Terima (from Klaim tab with APPROVED claim)
+    fireEvent.click(screen.getByRole('tab', { name: /Klaim/i }));
+    const handoverBtn = await screen.findByRole('button', { name: /Handover/i });
+    fireEvent.click(handoverBtn);
+    expect(
+      screen.getByText(
+        /Gunakan fitur ini hanya setelah barang benar-benar diserahkan kepada penerima\. Setelah dicatat, status laporan menjadi RETURNED dan status klaim menjadi COMPLETED\./i
+      )
+    ).toBeTruthy();
+  });
 });
