@@ -115,7 +115,8 @@ const EditReport: React.FC = () => {
       </Link>
 
       <div className="cf-form-card">
-        <div className="cf-kicker mb-2">PERBARUI INFORMASI</div>\n        <h1 className="text-xl font-bold text-gray-900 mb-1">Edit Laporan</h1>
+        <div className="cf-kicker mb-2">PERBARUI INFORMASI</div>
+        <h1 className="text-xl font-bold text-gray-900 mb-1">Edit Laporan</h1>
         <p className="text-sm text-gray-500 mb-6">Perbarui informasi laporan barang Anda.</p>
 
         {error && (
