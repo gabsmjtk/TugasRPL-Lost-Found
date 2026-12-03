@@ -214,4 +214,92 @@ describe('ReportDetail Image Rendering', () => {
       expect(screen.getByText('Informasi penemuan berhasil dikirim!')).toBeTruthy();
     });
   });
+
+  it('shows matching illustration with clear "Ilustrasi" label when report has no photos, and real photo when present', async () => {
+    vi.mocked(useAuth).mockReturnValue({
+      user: null,
+      token: null,
+      isLoading: false,
+      login: vi.fn(),
+      logout: vi.fn(),
+    });
+
+    // 1. Report without photo -> shows flashdrive illustration + Ilustrasi badge
+    vi.mocked(api.get).mockResolvedValueOnce({
+      data: {
+        Id: 'rep-usb-1',
+        Type: 'FOUND',
+        Status: 'RETURNED',
+        Title: 'Flasdisk SanDisk 32GB',
+        CategoryName: 'Elektronik',
+        Location: 'Lab Komputer A',
+        EventAt: '2026-12-01T08:00:00.000Z',
+        CreatedAt: '2026-12-01T09:00:00.000Z',
+        UpdatedAt: '2026-12-01T09:00:00.000Z',
+        Description: 'Ditemukan di lab komputer',
+        ReporterName: 'Siti A.',
+        ReporterId: 'user-2',
+        Images: [],
+        SimilarReports: [],
+      },
+    });
+
+    const { unmount } = render(
+      <MemoryRouter initialEntries={['/reports/rep-usb-1']}>
+        <Routes>
+          <Route path="/reports/:id" element={<ReportDetail />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    const illustration = await screen.findByRole('img', {
+      name: /Ilustrasi Flashdisk — Flasdisk SanDisk 32GB/i,
+    });
+    expect(illustration.getAttribute('data-illustration-key')).toBe('flashdrive');
+    expect(screen.getByText('Ilustrasi · Bukan foto asli')).toBeTruthy();
+    unmount();
+
+    // 2. Report with real photo -> shows real photo and NO Ilustrasi badge
+    vi.mocked(api.get).mockResolvedValueOnce({
+      data: {
+        Id: 'rep-phone-1',
+        Type: 'LOST',
+        Status: 'OPEN',
+        Title: 'Iphone 18 Pro Max Burgundy',
+        CategoryName: 'Elektronik',
+        Location: 'Gedung Kuliah',
+        EventAt: '2026-12-02T08:00:00.000Z',
+        CreatedAt: '2026-12-02T09:00:00.000Z',
+        UpdatedAt: '2026-12-02T09:00:00.000Z',
+        Description: 'Warna burgundy',
+        ReporterName: 'Budi S.',
+        ReporterId: 'user-1',
+        Images: [
+          {
+            Id: 'img-1',
+            FileName: 'iphone.jpg',
+            ImageUrl: 'https://cdn.example.com/iphone.jpg',
+            MimeType: 'image/jpeg',
+            SortOrder: 0,
+          },
+        ],
+        SimilarReports: [],
+      },
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/reports/rep-phone-1']}>
+        <Routes>
+          <Route path="/reports/:id" element={<ReportDetail />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    const realPhoto = await screen.findByRole('img', {
+      name: 'Iphone 18 Pro Max Burgundy',
+    });
+    expect(realPhoto.getAttribute('src')).toBe('https://cdn.example.com/iphone.jpg');
+    expect(realPhoto.getAttribute('data-media-kind')).toBe('photo');
+    expect(screen.queryByText(/Ilustrasi/i)).toBeNull();
+  });
 });

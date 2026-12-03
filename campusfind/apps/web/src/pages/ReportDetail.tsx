@@ -5,9 +5,10 @@ import { getImageUrl } from '../utils/imageUrl';
 import { validateImageFile } from '../utils/fileValidation';
 import { useAuth } from '../contexts/AuthContext';
 import StatusBadge from '../components/StatusBadge';
+import ReportMedia from '../components/ReportMedia';
 import {
   MapPin, Calendar, Tag, User, ArrowLeft, CheckCircle2,
-  Loader2, AlertCircle, FileText, X, Phone, Send,
+  Loader2, AlertCircle, X, Phone, Send,
   ShieldCheck, Sparkles, ArrowUpRight, Pencil, Palette, Award,
   PackageCheck, Upload
 } from 'lucide-react';
@@ -274,6 +275,7 @@ const ReportDetail: React.FC = () => {
                 <img
                   src={getImageUrl(report.Images[selectedImg]?.ImageUrl || report.Images[selectedImg]?.FileName)}
                   alt={report.Title}
+                  data-media-kind="photo"
                 />
                 <span className={`cf-report-type ${report.Type === 'LOST' ? 'lost' : 'found'}`}>
                   {report.Type === 'LOST' ? 'Barang Hilang' : 'Barang Ditemukan'}
@@ -302,14 +304,21 @@ const ReportDetail: React.FC = () => {
             </div>
           ) : (
             <div className="cf-detail-card">
-              <div className="cf-detail-gallery-stage !aspect-[16/7] text-[#8D9B90]">
-                <div className="text-center">
-                  <FileText className="mx-auto mb-2" size={42} strokeWidth={1.3} />
-                  <span className="text-xs font-semibold uppercase tracking-wider">Tidak ada foto terlampir</span>
-                </div>
+              <div className="cf-detail-gallery-stage">
+                <ReportMedia
+                  imageUrl={null}
+                  title={report.Title}
+                  categoryName={report.CategoryName}
+                  description={report.Description}
+                  brand={report.Brand}
+                  variant="detail"
+                />
                 <span className={`cf-report-type ${report.Type === 'LOST' ? 'lost' : 'found'}`}>
                   {report.Type === 'LOST' ? 'Barang Hilang' : 'Barang Ditemukan'}
                 </span>
+              </div>
+              <div className="px-5 py-3 bg-[#FAFBF8] border-t border-[#152C27]/10 text-xs font-medium text-[#5C6B63]">
+                Laporan ini belum melampirkan foto asli. Gambar di atas merupakan ilustrasi berdasarkan jenis barang, bukan foto bukti.
               </div>
             </div>
           )}

@@ -1,5 +1,6 @@
 import React from 'react';
 import StatusBadge from './StatusBadge';
+import ReportMedia from './ReportMedia';
 import { getImageUrl } from '../utils/imageUrl';
 import {
   X,
@@ -243,8 +244,21 @@ export const AdminReportDetailModal: React.FC<AdminReportDetailModalProps> = ({
                 ))}
               </div>
             ) : (
-              <div className="rounded-xl border border-dashed border-[#152C27]/20 bg-[#FAFBF8] px-4 py-3 text-xs font-medium text-[#7B8880]">
-                Tidak ada foto terlampir pada laporan ini.
+              <div className="flex flex-col sm:flex-row items-center gap-4 rounded-xl border border-dashed border-[#152C27]/20 bg-[#FAFBF8] p-3.5">
+                <div className="w-full sm:w-44 aspect-[4/3] rounded-lg overflow-hidden border border-[#152C27]/10 shrink-0">
+                  <ReportMedia
+                    imageUrl={null}
+                    title={report.Title}
+                    categoryName={report.CategoryName}
+                    description={report.Description}
+                    brand={report.Brand}
+                    variant="card"
+                  />
+                </div>
+                <div className="text-xs leading-relaxed text-[#5C6B63]">
+                  <strong className="block text-[#102820] mb-1">Belum ada foto asli terlampir</strong>
+                  Gambar di samping adalah ilustrasi visual berdasarkan jenis/kategori barang dan bukan foto bukti dari pelapor.
+                </div>
               </div>
             )}
 
@@ -572,7 +586,7 @@ export const AdminClaimDetailModal: React.FC<AdminClaimDetailModalProps> = ({
                     {claim.OwnershipDescription}
                   </p>
                 </div>
-                {claim.ReportImages && claim.ReportImages.length > 0 && (
+                {claim.ReportImages && claim.ReportImages.length > 0 ? (
                   <div>
                     <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#7B8880] block mb-2">
                       Foto Laporan Terkait
@@ -590,6 +604,20 @@ export const AdminClaimDetailModal: React.FC<AdminClaimDetailModalProps> = ({
                           />
                         </div>
                       ))}
+                    </div>
+                  </div>
+                ) : (
+                  <div>
+                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#7B8880] block mb-2">
+                      Visual Laporan Terkait (Ilustrasi)
+                    </span>
+                    <div className="w-40 aspect-[4/3] rounded-xl overflow-hidden border border-[#152C27]/12 bg-[#E6EAE0]">
+                      <ReportMedia
+                        imageUrl={null}
+                        title={claim.ReportTitle}
+                        categoryName={claim.ReportCategoryName}
+                        variant="card"
+                      />
                     </div>
                   </div>
                 )}

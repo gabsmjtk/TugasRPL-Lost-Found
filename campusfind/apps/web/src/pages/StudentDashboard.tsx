@@ -2,9 +2,9 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import api from '../services/api';
-import { getImageUrl } from '../utils/imageUrl';
 import StatusBadge from '../components/StatusBadge';
 import HowToUseModal from '../components/HowToUseModal';
+import ReportMedia from '../components/ReportMedia';
 import {
   FileText, Send, RotateCcw, Plus, AlertCircle, ChevronRight,
   MapPin, Calendar, AlertTriangle, PackageCheck, RefreshCw, Search,
@@ -224,25 +224,14 @@ const StudentDashboard: React.FC = () => {
                   to={`/reports/${report.Id}`}
                   className="group flex items-center gap-4 px-5 py-4 sm:px-6 transition hover:bg-[#FAFBF8] no-underline"
                 >
-                  {report.ImageUrl ? (
-                    <div className="w-12 h-12 rounded-xl overflow-hidden bg-[#E6EAE0] shrink-0">
-                      <img
-                        src={getImageUrl(report.ImageUrl)}
-                        alt={report.Title}
-                        className="w-full h-full object-cover"
-                      />
-                    </div>
-                  ) : (
-                    <span
-                      className={`w-10 h-10 rounded-xl grid place-items-center shrink-0 ${
-                        report.Type === 'LOST'
-                          ? 'bg-[#FFF0EC] text-[#B84330]'
-                          : 'bg-[#EEF6DC] text-[#2B501C]'
-                      }`}
-                    >
-                      {report.Type === 'LOST' ? <AlertTriangle size={17} /> : <PackageCheck size={17} />}
-                    </span>
-                  )}
+                  <div className="w-12 h-12 rounded-xl overflow-hidden bg-[#E6EAE0] shrink-0">
+                    <ReportMedia
+                      imageUrl={report.ImageUrl}
+                      title={report.Title}
+                      categoryName={report.CategoryName}
+                      variant="mini"
+                    />
+                  </div>
 
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
