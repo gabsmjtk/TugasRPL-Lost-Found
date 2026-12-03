@@ -31,7 +31,7 @@ const ProtectedRoute = ({ children, requireAdmin }: { children: React.ReactNode;
 function App() {
   return (
     <AuthProvider>
-      <div className="min-h-screen flex flex-col bg-slate-50 text-gray-900">
+      <div className="cf-app-shell min-h-screen flex flex-col">
         <Navbar />
         
         <main className="flex-grow">
@@ -93,18 +93,18 @@ function App() {
           </Routes>
         </main>
 
-        <footer className="bg-white border-t border-gray-100 py-10 mt-auto">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row justify-between items-center gap-4">
+        <footer className="cf-footer">
+          <div className="cf-footer-inner">
             <div className="flex items-center gap-2.5">
-              <div className="w-7 h-7 bg-emerald-600 rounded-lg flex items-center justify-center text-white font-extrabold text-sm shadow-sm">
+              <div className="cf-footer-mark">
                 C
               </div>
-              <span className="font-extrabold text-gray-900 tracking-tight">CampusFind</span>
-              <span className="text-gray-400 text-xs pl-2 border-l border-gray-200">
+              <span className="font-extrabold tracking-tight text-white">CampusFind</span>
+              <span className="text-xs pl-2 border-l border-white/20 text-white/50">
                 Sistem Informasi Kehilangan & Temuan Kampus
               </span>
             </div>
-            <p className="text-gray-400 text-xs text-center md:text-right">
+            <p className="cf-footer-copy text-center md:text-right">
               &copy; {new Date().getFullYear()} CampusFind. Seluruh hak cipta dilindungi undang-undang.
             </p>
           </div>
