@@ -1,14 +1,15 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import api from '../services/api';
 import { validateImageFile } from '../utils/fileValidation';
-import { useAuth } from '../contexts/AuthContext';
-import { Upload, AlertTriangle, PackageCheck, Loader2, X, CheckCircle2 } from 'lucide-react';
+import {
+  Upload, AlertTriangle, PackageCheck, Loader2, X,
+  CheckCircle2, ArrowLeft, ShieldCheck, Send
+} from 'lucide-react';
 
 interface Category { Id: string; Name: string; }
 
 const CreateReport: React.FC = () => {
-  const { user } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const defaultType = searchParams.get('type') === 'found' ? 'FOUND' : 'LOST';
@@ -94,165 +95,265 @@ const CreateReport: React.FC = () => {
 
   if (success) {
     return (
-      <div className="max-w-lg mx-auto py-24 text-center px-4">
-        <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
-          <CheckCircle2 className="text-green-600" size={32} />
+      <div className="cf-form-page">
+        <div className="cf-catalog-empty max-w-xl mx-auto my-8">
+          <div className="cf-catalog-empty-icon !bg-[#EEF6DC] !text-[#2B501C]">
+            <CheckCircle2 size={32} />
+          </div>
+          <h3>Laporan Berhasil Terkirim!</h3>
+          <p>
+            Laporan Anda sedang menunggu verifikasi moderator kampus. Anda akan segera diarahkan ke halaman detail laporan...
+          </p>
         </div>
-        <h2 className="text-2xl font-bold text-gray-900 mb-2">Laporan Terkirim!</h2>
-        <p className="text-gray-500">Laporan Anda sedang menunggu verifikasi admin. Anda akan diarahkan ke halaman laporan...</p>
       </div>
     );
   }
 
   return (
-    <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-900">Buat Laporan Baru</h1>
-        <p className="text-gray-500 text-sm mt-1">Isi form di bawah ini untuk melaporkan barang hilang atau ditemukan</p>
-      </div>
+    <div className="cf-form-page">
+      <Link to="/reports" className="cf-back-link">
+        <ArrowLeft size={15} /> Kembali ke Katalog
+      </Link>
 
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+      <header className="cf-form-banner">
+        <div className="cf-eyebrow">
+          <span className="cf-eyebrow-dot" />
+          Bagikan Informasi
+        </div>
+        <h1>
+          Buat laporan <em>baru.</em>
+        </h1>
+        <p>
+          Lengkapi detail barang yang hilang atau ditemukan agar komunitas kampus dan moderator dapat memprosesnya dengan cepat.
+        </p>
+      </header>
+
+      <div className="cf-form-card">
         {error && (
-          <div className="bg-red-50 border border-red-200 rounded-xl p-4 mb-5 flex gap-2">
-            <AlertTriangle className="text-red-500 shrink-0 mt-0.5" size={16} />
-            <p className="text-sm text-red-600">{error}</p>
+          <div className="cf-auth-error mb-6" role="alert">
+            <AlertTriangle size={17} className="shrink-0 mt-0.5" />
+            <span>{error}</span>
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-5">
-          {/* Type */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Tipe Laporan *</label>
-            <div className="grid grid-cols-2 gap-3">
+        <form onSubmit={handleSubmit}>
+          {/* Section 1: Report Type */}
+          <div className="cf-form-section">
+            <h2 className="cf-form-section-title">01 · Jenis Laporan</h2>
+            <div className="cf-type-card-grid">
               {[
-                { value: 'LOST', label: 'Barang Hilang', icon: AlertTriangle, color: 'border-red-300 bg-red-50 text-red-700' },
-                { value: 'FOUND', label: 'Barang Ditemukan', icon: PackageCheck, color: 'border-emerald-300 bg-emerald-50 text-emerald-700' },
-              ].map(({ value, label, icon: Icon, color }) => (
+                {
+                  value: 'LOST',
+                  label: 'Barang Hilang',
+                  desc: 'Saya kehilangan barang di lingkungan kampus',
+                  icon: AlertTriangle,
+                  activeClass: 'active-lost',
+                },
+                {
+                  value: 'FOUND',
+                  label: 'Barang Ditemukan',
+                  desc: 'Saya menemukan barang milik orang lain',
+                  icon: PackageCheck,
+                  activeClass: 'active-found',
+                },
+              ].map(({ value, label, desc, icon: Icon, activeClass }) => (
                 <label
                   key={value}
-                  className={`flex items-center gap-3 p-4 rounded-xl border-2 cursor-pointer transition-all ${form.Type === value ? color : 'border-gray-200 hover:border-gray-300'}`}
+                  className={`cf-type-choice ${form.Type === value ? activeClass : ''}`}
                 >
-                  <input type="radio" name="Type" value={value} checked={form.Type === value} onChange={handleChange} className="sr-only" />
-                  <Icon size={18} />
-                  <span className="font-medium text-sm">{label}</span>
+                  <input
+                    type="radio"
+                    name="Type"
+                    value={value}
+                    checked={form.Type === value}
+                    onChange={handleChange}
+                    className="sr-only"
+                  />
+                  <span className="cf-type-choice-icon">
+                    <Icon size={20} />
+                  </span>
+                  <div className="min-w-0">
+                    <div className="text-[15px] font-extrabold text-[#102820]">{label}</div>
+                    <div className="text-xs text-[#5C6B63] mt-0.5 leading-snug">{desc}</div>
+                  </div>
                 </label>
               ))}
             </div>
           </div>
 
-          {/* Title */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Judul / Nama Barang *</label>
-            <input
-              type="text" name="Title" required value={form.Title} onChange={handleChange}
-              placeholder="cth. Dompet kulit coklat"
-              className="w-full px-3 py-2.5 rounded-lg border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-300"
-            />
-          </div>
+          {/* Section 2: Item Details */}
+          <div className="cf-form-section space-y-5">
+            <h2 className="cf-form-section-title">02 · Detail Barang</h2>
 
-          {/* Category */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Kategori *</label>
-            <select
-              name="CategoryId" required value={form.CategoryId} onChange={handleChange}
-              className="w-full px-3 py-2.5 rounded-lg border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-300 bg-white"
-            >
-              <option value="">Pilih kategori...</option>
-              {categories.map(c => <option key={c.Id} value={c.Id}>{c.Name}</option>)}
-            </select>
-          </div>
-
-          {/* Brand & Color */}
-          <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Merek (opsional)</label>
+              <label htmlFor="create-title" className="cf-field-label">Judul / Nama Barang *</label>
               <input
-                type="text" name="Brand" value={form.Brand} onChange={handleChange}
-                placeholder="cth. Samsung"
-                className="w-full px-3 py-2.5 rounded-lg border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-300"
+                id="create-title"
+                type="text"
+                name="Title"
+                required
+                value={form.Title}
+                onChange={handleChange}
+                placeholder="cth. Dompet kulit coklat atau Laptop ASUS"
+                className="cf-input"
               />
             </div>
+
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Warna (opsional)</label>
-              <input
-                type="text" name="Color" value={form.Color} onChange={handleChange}
-                placeholder="cth. Hitam"
-                className="w-full px-3 py-2.5 rounded-lg border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-300"
+              <label htmlFor="create-category" className="cf-field-label">Kategori *</label>
+              <select
+                id="create-category"
+                name="CategoryId"
+                required
+                value={form.CategoryId}
+                onChange={handleChange}
+                className="cf-select"
+              >
+                <option value="">Pilih kategori...</option>
+                {categories.map(c => <option key={c.Id} value={c.Id}>{c.Name}</option>)}
+              </select>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label htmlFor="create-brand" className="cf-field-label">Merek (opsional)</label>
+                <input
+                  id="create-brand"
+                  type="text"
+                  name="Brand"
+                  value={form.Brand}
+                  onChange={handleChange}
+                  placeholder="cth. Apple, Samsung, Eiger"
+                  className="cf-input"
+                />
+              </div>
+              <div>
+                <label htmlFor="create-color" className="cf-field-label">Warna (opsional)</label>
+                <input
+                  id="create-color"
+                  type="text"
+                  name="Color"
+                  value={form.Color}
+                  onChange={handleChange}
+                  placeholder="cth. Hitam, Burgundy, Perak"
+                  className="cf-input"
+                />
+              </div>
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between mb-1.5">
+                <label htmlFor="create-desc" className="cf-field-label !mb-0">
+                  Deskripsi * (20–1000 karakter)
+                </label>
+                <span className="text-xs font-semibold text-[#7B8880]">
+                  {form.Description.length}/1000
+                </span>
+              </div>
+              <textarea
+                id="create-desc"
+                name="Description"
+                required
+                value={form.Description}
+                onChange={handleChange}
+                placeholder="Deskripsikan ciri khusus barang secara detail. Jangan cantumkan data pribadi sensitif."
+                rows={4}
+                className="cf-textarea"
+                minLength={20}
+                maxLength={1000}
               />
             </div>
           </div>
 
-          {/* Description */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Deskripsi * (20–1000 karakter)</label>
-            <textarea
-              name="Description" required value={form.Description} onChange={handleChange}
-              placeholder="Deskripsikan barang secara detail. JANGAN cantumkan informasi pribadi sensitif."
-              rows={4}
-              className="w-full px-3 py-2.5 rounded-lg border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-300 resize-none"
-              minLength={20} maxLength={1000}
-            />
-            <div className="text-xs text-gray-400 mt-1 text-right">{form.Description.length}/1000</div>
+          {/* Section 3: Time & Location */}
+          <div className="cf-form-section">
+            <h2 className="cf-form-section-title">03 · Lokasi &amp; Waktu Kejadian</h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label htmlFor="create-location" className="cf-field-label">Lokasi *</label>
+                <input
+                  id="create-location"
+                  type="text"
+                  name="Location"
+                  required
+                  value={form.Location}
+                  onChange={handleChange}
+                  placeholder="cth. Gedung A Lt. 2, Perpustakaan"
+                  className="cf-input"
+                />
+              </div>
+              <div>
+                <label htmlFor="create-eventat" className="cf-field-label">Tanggal &amp; Waktu Kejadian *</label>
+                <input
+                  id="create-eventat"
+                  type="datetime-local"
+                  name="EventAt"
+                  required
+                  value={form.EventAt}
+                  onChange={handleChange}
+                  className="cf-input"
+                />
+              </div>
+            </div>
           </div>
 
-          {/* Location */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Lokasi *</label>
-            <input
-              type="text" name="Location" required value={form.Location} onChange={handleChange}
-              placeholder="cth. Gedung A Lantai 2, Perpustakaan"
-              className="w-full px-3 py-2.5 rounded-lg border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-300"
-            />
-          </div>
-
-          {/* Event date */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Tanggal & Waktu Kejadian *</label>
-            <input
-              type="datetime-local" name="EventAt" required value={form.EventAt} onChange={handleChange}
-              className="w-full px-3 py-2.5 rounded-lg border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-300"
-            />
-          </div>
-
-          {/* Images */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Foto Barang (maks. 3)</label>
-            <div className="flex flex-wrap gap-3">
+          {/* Section 4: Photo Upload */}
+          <div className="cf-form-section">
+            <h2 className="cf-form-section-title">04 · Dokumentasi Foto (Maks. 3)</h2>
+            <div className="flex flex-wrap gap-3.5">
               {imagePreviews.map((src, i) => (
-                <div key={i} className="relative w-24 h-24 rounded-xl overflow-hidden border border-gray-200">
-                  <img src={src} alt="" className="w-full h-full object-cover" />
+                <div key={i} className="cf-upload-preview">
+                  <img src={src} alt={`Preview foto ${i + 1}`} />
                   <button
                     type="button"
                     onClick={() => removeImage(i)}
-                    className="absolute top-1 right-1 w-5 h-5 bg-red-500 rounded-full flex items-center justify-center text-white hover:bg-red-600"
+                    aria-label={`Hapus foto ${i + 1}`}
+                    className="cf-upload-remove"
                   >
-                    <X size={10} />
+                    <X size={13} />
                   </button>
                 </div>
               ))}
               {images.length < 3 && (
-                <label className="w-24 h-24 rounded-xl border-2 border-dashed border-gray-300 flex flex-col items-center justify-center cursor-pointer hover:border-emerald-400 hover:bg-emerald-50 transition-colors">
-                  <Upload size={18} className="text-gray-400" />
-                  <span className="text-xs text-gray-400 mt-1">Tambah</span>
-                  <input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={handleImageChange} className="sr-only" />
+                <label className="cf-upload-slot">
+                  <Upload size={20} />
+                  <span className="text-xs font-bold">Tambah Foto</span>
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    multiple
+                    onChange={handleImageChange}
+                    className="sr-only"
+                  />
                 </label>
               )}
             </div>
-            <p className="text-xs text-gray-400 mt-1">Format: JPEG, PNG, WebP · Maks. 5 MB per foto</p>
+            <p className="text-xs font-medium text-[#7B8880] mt-3 mb-0">
+              Format yang didukung: JPEG, PNG, atau WebP · Ukuran maksimal 5 MB per foto.
+            </p>
           </div>
 
-          {/* Privacy warning */}
-          <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 flex gap-2">
-            <AlertTriangle size={15} className="text-amber-500 shrink-0 mt-0.5" />
-            <p className="text-xs text-amber-700">Jangan cantumkan nomor KTP, PIN, kata sandi, atau informasi sensitif lainnya dalam deskripsi.</p>
+          {/* Privacy Callout */}
+          <div className="cf-privacy !mt-0 mb-6">
+            <ShieldCheck size={19} />
+            <p>
+              <strong>Lindungi privasi Anda.</strong> Jangan cantumkan nomor KTP, PIN, kata sandi,
+              atau informasi sensitif lainnya dalam deskripsi maupun foto laporan.
+            </p>
           </div>
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl transition-colors flex items-center justify-center gap-2 disabled:opacity-50 text-sm"
-          >
-            {loading ? <><Loader2 size={16} className="animate-spin" /> Mengirim...</> : 'Kirim Laporan'}
+          <button type="submit" disabled={loading} className="cf-auth-submit">
+            {loading ? (
+              <>
+                <Loader2 size={17} className="animate-spin" />
+                Mengirim Laporan...
+              </>
+            ) : (
+              <>
+                <Send size={16} />
+                Kirim Laporan
+              </>
+            )}
           </button>
         </form>
       </div>

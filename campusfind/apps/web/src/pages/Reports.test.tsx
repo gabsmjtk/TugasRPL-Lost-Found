@@ -119,3 +119,59 @@ describe('Reports Page Pagination', () => {
     });
   });
 });
+
+describe('Reports Page Status Filter Chip & AnimatedSelect', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(api.get).mockImplementation((url: string) => {
+      if (url === '/categories') {
+        return Promise.resolve({
+          data: [
+            { Id: 'cat-1', Name: 'Elektronik' },
+            { Id: 'cat-2', Name: 'Dokumen' },
+          ],
+        });
+      }
+      if (url.startsWith('/reports?')) {
+        return Promise.resolve({
+          data: { Data: [iphoneReport], Total: 1, Page: 1, PageSize: 9, TotalPages: 1 },
+        });
+      }
+      return Promise.reject(new Error(`Unexpected url: ${url}`));
+    });
+  });
+
+  afterEach(() => cleanup());
+
+  it('reads Status=RETURNED from URL, displays active status chip, and clears Status on click', async () => {
+    renderReports('/reports?Status=RETURNED');
+
+    await waitFor(() => {
+      expect(api.get).toHaveBeenCalledWith('/reports?Status=RETURNED&Sort=newest&Page=1&PageSize=9');
+    });
+
+    expect(screen.getByText(/Status: Dikembalikan/i)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: /Hapus filter status/i }));
+
+    await waitFor(() => {
+      expect(api.get).toHaveBeenCalledWith('/reports?Sort=newest&Page=1&PageSize=9');
+    });
+  });
+
+  it('updates sort query via custom AnimatedSelect dropdown', async () => {
+    renderReports('/reports');
+
+    await waitFor(() => {
+      expect(screen.getByText('Iphone 18 Pro Max Burgundy')).toBeTruthy();
+    });
+
+    const sortTrigger = screen.getByRole('button', { name: /Urutkan laporan/i });
+    fireEvent.click(sortTrigger);
+    fireEvent.click(screen.getByRole('option', { name: 'Paling lama' }));
+
+    await waitFor(() => {
+      expect(api.get).toHaveBeenCalledWith('/reports?Sort=oldest&Page=1&PageSize=9');
+    });
+  });
+});

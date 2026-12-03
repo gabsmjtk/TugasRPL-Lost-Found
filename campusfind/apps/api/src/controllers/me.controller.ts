@@ -7,8 +7,21 @@ import { storageService } from '../services/storage.service';
 // ── helpers ──────────────────────────────────────────────────────────────────
 
 async function toReportSummary(r: any) {
-  const imageUrl = r.Images?.[0]
-    ? await storageService.getImageUrl(r.Images[0])
+  const resolvedImages = r.Images
+    ? await Promise.all(
+        r.Images.map(async (img: any) => ({
+          Id: img.Id,
+          FileName: img.FileName,
+          FilePath: img.FilePath,
+          MimeType: img.MimeType,
+          SortOrder: img.SortOrder,
+          CreatedAt:
+            img.CreatedAt instanceof Date
+              ? img.CreatedAt.toISOString()
+              : img.CreatedAt,
+          ImageUrl: await storageService.getImageUrl(img),
+        }))
+      )
     : undefined;
 
   return {
@@ -26,7 +39,8 @@ async function toReportSummary(r: any) {
     ReporterName: r.Reporter
       ? r.Reporter.Name.split(' ')[0] + ' ' + (r.Reporter.Name.split(' ')[1]?.[0] ?? '') + '.'
       : '',
-    ImageUrl: imageUrl,
+    ImageUrl: resolvedImages?.[0]?.ImageUrl,
+    Images: resolvedImages,
   };
 }
 
@@ -70,6 +84,43 @@ const updateReportSchema = z.object({
   Location: z.string().optional(),
   EventAt: z.string().optional(),
 });
+
+function parseRemoveImageIds(
+  raw: unknown
+): { ok: true; ids: string[] } | { ok: false; message: string } {
+  if (raw === undefined || raw === null || raw === '') {
+    return { ok: true, ids: [] };
+  }
+
+  let parsed: unknown = raw;
+  if (typeof raw === 'string') {
+    try {
+      parsed = JSON.parse(raw);
+    } catch {
+      return { ok: false, message: 'Format RemoveImageIds tidak valid.' };
+    }
+  }
+
+  if (!Array.isArray(parsed)) {
+    return { ok: false, message: 'Format RemoveImageIds harus berupa daftar ID foto.' };
+  }
+
+  const ids: string[] = [];
+  const seen = new Set<string>();
+  for (const item of parsed) {
+    if (typeof item !== 'string' || item.trim() === '') {
+      return { ok: false, message: 'ID foto yang akan dihapus tidak valid.' };
+    }
+    const normalized = item.trim();
+    if (seen.has(normalized)) {
+      return { ok: false, message: 'Daftar ID foto yang akan dihapus mengandung duplikat.' };
+    }
+    seen.add(normalized);
+    ids.push(normalized);
+  }
+
+  return { ok: true, ids };
+}
 
 const claimSchema = z.object({
   ProofAnswer: z.string().min(1, 'Jawaban bukti diperlukan'),
@@ -127,22 +178,128 @@ export const updateReport = async (req: Request, res: Response, next: NextFuncti
     const user = req.user!;
     const { id } = req.params;
     const data = updateReportSchema.parse(req.body);
+    const removeIdsResult = parseRemoveImageIds(req.body?.RemoveImageIds);
+    if (!removeIdsResult.ok) {
+      return res.status(400).json({ Message: removeIdsResult.message });
+    }
+    const removeImageIds = removeIdsResult.ids;
+    const files = (req.files as Express.Multer.File[]) ?? [];
 
-    const report = await prisma.report.findUnique({ where: { Id: id } });
+    const report = await prisma.report.findUnique({
+      where: { Id: id },
+      include: { Images: { orderBy: { SortOrder: 'asc' } } },
+    });
     if (!report) return res.status(404).json({ Message: 'Laporan tidak ditemukan' });
     if (report.ReporterId !== user.Id)
       return res.status(403).json({ Message: 'Tidak diizinkan' });
     if (![ReportStatus.PENDING, ReportStatus.OPEN].includes(report.Status as ReportStatus))
       return res.status(400).json({ Message: 'Laporan tidak dapat diedit pada status ini' });
 
-    const updated = await prisma.report.update({
-      where: { Id: id },
-      data: {
-        ...data,
-        EventAt: data.EventAt ? new Date(data.EventAt) : undefined,
-      },
-      include: { Category: true, Images: true, Reporter: true },
-    });
+    const existingImages = report.Images ?? [];
+    const existingById = new Map(existingImages.map((img) => [img.Id, img]));
+    const imagesToRemove: typeof existingImages = [];
+
+    for (const imgId of removeImageIds) {
+      const target = existingById.get(imgId);
+      if (!target) {
+        return res.status(400).json({
+          Message: 'ID foto tidak ditemukan pada laporan ini.',
+        });
+      }
+      imagesToRemove.push(target);
+    }
+
+    const removeIdSet = new Set(removeImageIds);
+    const keptImages = existingImages.filter((img) => !removeIdSet.has(img.Id));
+
+    if (keptImages.length + files.length > 3) {
+      return res.status(400).json({ Message: 'Maksimal 3 foto per laporan.' });
+    }
+
+    const uploadedImages =
+      files.length > 0
+        ? await storageService.uploadReportImages(
+            files.map((f) => ({
+              originalname: f.originalname,
+              mimetype: f.mimetype,
+              buffer: f.buffer,
+            }))
+          )
+        : [];
+
+    let updated;
+    try {
+      updated = await prisma.$transaction(async (tx) => {
+        if (removeImageIds.length > 0) {
+          await tx.reportImage.deleteMany({
+            where: { Id: { in: removeImageIds }, ReportId: id },
+          });
+        }
+
+        for (let i = 0; i < keptImages.length; i++) {
+          if (keptImages[i].SortOrder !== i) {
+            await tx.reportImage.update({
+              where: { Id: keptImages[i].Id },
+              data: { SortOrder: i },
+            });
+          }
+        }
+
+        return tx.report.update({
+          where: { Id: id },
+          data: {
+            ...data,
+            EventAt: data.EventAt ? new Date(data.EventAt) : undefined,
+            ...(uploadedImages.length > 0
+              ? {
+                  Images: {
+                    create: uploadedImages.map((img, i) => ({
+                      FileName: img.FileName,
+                      FilePath: img.FilePath,
+                      MimeType: img.MimeType,
+                      SortOrder: keptImages.length + i,
+                    })),
+                  },
+                }
+              : {}),
+          },
+          include: {
+            Category: true,
+            Images: { orderBy: { SortOrder: 'asc' } },
+            Reporter: true,
+          },
+        });
+      });
+    } catch (updateErr) {
+      if (uploadedImages.length > 0) {
+        try {
+          await storageService.deleteReportImages(uploadedImages);
+        } catch (cleanupErr) {
+          console.error('[updateReport] Failed to clean up newly uploaded orphan images:', {
+            reportId: id,
+            filePaths: uploadedImages.map((img) => img.FilePath),
+            error: cleanupErr,
+          });
+        }
+      }
+      throw updateErr;
+    }
+
+    if (imagesToRemove.length > 0) {
+      try {
+        await storageService.deleteReportImages(imagesToRemove);
+      } catch (storageErr) {
+        console.error(
+          '[updateReport] Failed to delete removed report images from storage after DB commit:',
+          {
+            reportId: id,
+            imageIds: removeImageIds,
+            filePaths: imagesToRemove.map((img) => img.FilePath),
+            error: storageErr,
+          }
+        );
+      }
+    }
 
     res.json(await toReportSummary(updated));
   } catch (err) {

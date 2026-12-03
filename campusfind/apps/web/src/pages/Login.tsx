@@ -1,8 +1,11 @@
 import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import api from '../services/api';
-import { Mail, Lock, AlertCircle, ArrowRight } from 'lucide-react';
+import {
+  Mail, Lock, AlertCircle, ArrowRight, ShieldCheck,
+  HeartHandshake, CheckCircle2, Loader2
+} from 'lucide-react';
 
 const Login: React.FC = () => {
   const [email, setEmail] = useState('');
@@ -11,6 +14,8 @@ const Login: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const { login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const stateMessage = (location.state as { message?: string } | null)?.message;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -29,75 +34,107 @@ const Login: React.FC = () => {
   };
 
   return (
-    <div className="min-h-[calc(100vh-16rem)] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 relative">
-      <div className="absolute inset-0 bg-gradient-to-br from-primary-50 to-white -z-10"></div>
-      <div className="max-w-md w-full bg-white rounded-2xl shadow-xl overflow-hidden">
-        <div className="p-8">
-          <div className="text-center mb-8">
-            <h2 className="text-3xl font-extrabold text-gray-900 tracking-tight">Selamat Datang</h2>
-            <p className="mt-2 text-sm text-gray-500">Masuk ke akun CampusFind Anda</p>
+    <div className="cf-auth">
+      <div className="cf-auth-layout">
+        <aside className="cf-auth-aside">
+          <div className="cf-auth-aside-top">
+            <div className="cf-eyebrow">
+              <span className="cf-eyebrow-dot" />
+              CampusFind Community
+            </div>
+            <h1>
+              Barang kembali ke <em>tempat yang tepat.</em>
+            </h1>
+            <p>
+              Masuk untuk membuat laporan baru, memantau klaim kepemilikan, dan membantu komunitas kampus saling menemukan.
+            </p>
+            <ul className="cf-auth-points">
+              <li><CheckCircle2 size={16} /> Laporan diverifikasi moderator kampus</li>
+              <li><CheckCircle2 size={16} /> Proses klaim &amp; serah terima tercatat rapi</li>
+              <li><CheckCircle2 size={16} /> Pencarian cepat lintas kategori &amp; lokasi</li>
+            </ul>
           </div>
+          <div className="cf-auth-aside-quote">
+            <HeartHandshake size={18} />
+            Satu komunitas kampus, saling menjaga.
+          </div>
+        </aside>
 
-          {error && (
-            <div className="mb-6 bg-red-50 border-l-4 border-red-500 p-4 rounded-r-md flex gap-3">
-              <AlertCircle className="text-red-500 shrink-0" size={20} />
-              <p className="text-sm text-red-700">{error}</p>
+        <section className="cf-auth-form">
+          <span className="cf-kicker">Ruang Anggota</span>
+          <h2>Selamat datang kembali.</h2>
+          <p>Masuk menggunakan email kampus yang sudah terdaftar di CampusFind.</p>
+
+          {stateMessage && !error && (
+            <div className="cf-auth-success" role="status">
+              <CheckCircle2 size={17} className="shrink-0 mt-0.5" />
+              <span>{stateMessage}</span>
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-6">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Email Kampus</label>
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <Mail className="h-5 w-5 text-gray-400" />
-                </div>
+          {error && (
+            <div className="cf-auth-error" role="alert">
+              <AlertCircle size={17} className="shrink-0 mt-0.5" />
+              <span>{error}</span>
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit}>
+            <div className="cf-auth-field">
+              <label htmlFor="login-email">Email Kampus</label>
+              <div className="cf-auth-input-wrap">
+                <Mail size={17} aria-hidden="true" />
                 <input
+                  id="login-email"
                   type="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="pl-10 block w-full rounded-lg border-gray-300 shadow-sm focus:ring-primary-500 focus:border-primary-500 sm:text-sm py-3 border"
                   placeholder="anda@student.kampus.ac.id"
+                  autoComplete="email"
                 />
               </div>
             </div>
 
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Kata Sandi</label>
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <Lock className="h-5 w-5 text-gray-400" />
-                </div>
+            <div className="cf-auth-field">
+              <label htmlFor="login-password">Kata Sandi</label>
+              <div className="cf-auth-input-wrap">
+                <Lock size={17} aria-hidden="true" />
                 <input
+                  id="login-password"
                   type="password"
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="pl-10 block w-full rounded-lg border-gray-300 shadow-sm focus:ring-primary-500 focus:border-primary-500 sm:text-sm py-3 border"
-                  placeholder="••••••••"
+                  placeholder="Masukkan kata sandi"
+                  autoComplete="current-password"
                 />
               </div>
             </div>
 
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full flex justify-center items-center gap-2 py-3 px-4 border border-transparent rounded-lg shadow-md text-sm font-medium text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 disabled:opacity-50 transition-colors"
-            >
-              {loading ? 'Memproses...' : 'Masuk'}
-              {!loading && <ArrowRight size={18} />}
+            <button type="submit" disabled={loading} className="cf-auth-submit">
+              {loading ? (
+                <>
+                  <Loader2 size={17} className="animate-spin" />
+                  Memproses...
+                </>
+              ) : (
+                <>
+                  Masuk ke CampusFind
+                  <ArrowRight size={16} />
+                </>
+              )}
             </button>
           </form>
-        </div>
-        <div className="bg-gray-50 px-8 py-4 border-t border-gray-100 text-center">
-          <p className="text-sm text-gray-600">
-            Belum punya akun?{' '}
-            <Link to="/register" className="font-semibold text-primary-600 hover:text-primary-500 transition-colors">
-              Daftar sekarang
-            </Link>
-          </p>
-        </div>
+
+          <div className="cf-auth-bottom">
+            Belum punya akun? <Link to="/register">Daftar sekarang</Link>
+          </div>
+          <div className="mt-5 flex items-center justify-center gap-2 text-xs font-medium text-[#7B8880]">
+            <ShieldCheck size={14} className="text-[#3D6E29]" />
+            Akun dan data laporan dikelola dengan aman
+          </div>
+        </section>
       </div>
     </div>
   );

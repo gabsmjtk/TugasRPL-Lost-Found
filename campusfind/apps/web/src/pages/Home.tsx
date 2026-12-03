@@ -6,7 +6,8 @@ import { getImageUrl } from '../utils/imageUrl';
 import StatusBadge from '../components/StatusBadge';
 import {
   Search, MapPin, AlertTriangle, CheckCircle2, PackageCheck,
-  Plus, ArrowRight, ChevronRight, Loader2, FileText
+  ArrowRight, FileText, ShieldCheck, ArrowUpRight, Calendar,
+  FilePlus2, Compass, Handshake
 } from 'lucide-react';
 
 interface Stats {
@@ -37,18 +38,23 @@ const Home: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
 
   useEffect(() => {
+    let active = true;
     Promise.all([
       api.get('/reports/stats'),
       api.get('/reports?PageSize=6'),
     ]).then(([statsRes, reportsRes]) => {
+      if (!active) return;
       setStats(statsRes.data);
-      setRecentReports(reportsRes.data.Data);
-    }).catch(console.error).finally(() => setLoading(false));
+      setRecentReports(reportsRes.data.Data || []);
+    }).catch(console.error).finally(() => {
+      if (active) setLoading(false);
+    });
+    return () => { active = false; };
   }, []);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    navigate(`/reports?Search=${encodeURIComponent(searchQuery)}`);
+    navigate(`/reports?Search=${encodeURIComponent(searchQuery.trim())}`);
   };
 
   const handleCTA = (type: 'lost' | 'found') => {
@@ -59,175 +65,313 @@ const Home: React.FC = () => {
     navigate(`/reports/create?type=${type}`);
   };
 
+  const featuredReport = recentReports.find((r) => Boolean(r.ImageUrl)) || recentReports[0];
+  const secondaryReport = recentReports.find((r) => r.Id !== featuredReport?.Id);
+
   return (
-    <div className="min-h-screen">
-      {/* Hero */}
-      <section className="relative bg-gradient-to-br from-emerald-600 via-teal-600 to-cyan-700 text-white overflow-hidden">
-        <div className="absolute inset-0 opacity-10">
-          <div className="absolute top-10 left-10 w-72 h-72 bg-white rounded-full blur-3xl"></div>
-          <div className="absolute bottom-10 right-10 w-96 h-96 bg-emerald-300 rounded-full blur-3xl"></div>
-        </div>
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 lg:py-28">
-          <div className="text-center max-w-3xl mx-auto">
-            <div className="inline-flex items-center gap-2 bg-white/20 backdrop-blur rounded-full px-4 py-1.5 text-sm font-medium mb-6">
-              <CheckCircle2 size={14} /> Sistem Informasi Barang Hilang &amp; Temuan Kampus
+    <div className="cf-home">
+      {/* ── EDITORIAL HERO ────────────────────────────────────────────────── */}
+      <section className="cf-hero">
+        <div className="cf-hero-inner">
+          <div>
+            <div className="cf-eyebrow">
+              <span className="cf-eyebrow-dot" />
+              Platform Kehilangan &amp; Temuan Kampus
             </div>
-            <h1 className="text-4xl md:text-6xl font-extrabold tracking-tight mb-6 leading-tight">
-              Temukan Barang<br />
-              <span className="text-emerald-200">Hilang Anda</span>
+            <h1>
+              Barang hilang di kampus?<br />
+              Bantu temukan <em>pulangnya.</em>
             </h1>
-            <p className="text-lg md:text-xl text-emerald-100 mb-10 max-w-2xl mx-auto">
-              CampusFind menghubungkan pelapor barang hilang dengan penemu barang di kampus secara terstruktur, cepat, dan terpercaya.
+            <p className="cf-hero-copy">
+              Satu ruang terverifikasi bagi sivitas akademika untuk melaporkan, mencari,
+              dan mengembalikan barang hilang dengan proses klaim yang jelas dan aman.
             </p>
 
-            {/* Search */}
-            <form onSubmit={handleSearch} className="flex gap-2 max-w-xl mx-auto mb-10">
-              <div className="relative flex-grow">
-                <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
+            <form onSubmit={handleSearch} className="cf-search" role="search" aria-label="Cari laporan barang">
+              <div className="cf-search-field">
+                <Search size={18} aria-hidden="true" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Cari barang (contoh: dompet, kunci, laptop)..."
-                  className="w-full pl-11 pr-4 py-3.5 rounded-xl text-gray-900 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-300 shadow-lg"
+                  placeholder="Cari laptop, KTM, kunci, atau gedung kampus..."
+                  aria-label="Kata kunci pencarian"
                 />
               </div>
-              <button type="submit" className="px-6 py-3.5 bg-white text-emerald-700 font-semibold rounded-xl hover:bg-emerald-50 transition-colors shadow-lg text-sm whitespace-nowrap">
-                Cari
+              <button type="submit">
+                Cari barang <ArrowUpRight size={16} />
               </button>
             </form>
 
-            {/* CTA Buttons */}
-            <div className="flex flex-col sm:flex-row gap-3 justify-center">
-              <button
-                onClick={() => handleCTA('lost')}
-                className="flex items-center justify-center gap-2 px-7 py-3.5 bg-red-500 hover:bg-red-400 text-white font-semibold rounded-xl transition-all shadow-lg hover:shadow-red-500/30 hover:-translate-y-0.5"
-              >
-                <AlertTriangle size={18} /> Laporkan Barang Hilang
+            <div className="cf-hero-actions">
+              <button type="button" onClick={() => handleCTA('lost')} className="cf-button cf-button-coral">
+                <AlertTriangle size={16} /> Laporkan barang hilang
               </button>
-              <button
-                onClick={() => handleCTA('found')}
-                className="flex items-center justify-center gap-2 px-7 py-3.5 bg-white/20 hover:bg-white/30 text-white font-semibold rounded-xl backdrop-blur border border-white/30 transition-all hover:-translate-y-0.5"
-              >
-                <PackageCheck size={18} /> Laporkan Barang Ditemukan
+              <button type="button" onClick={() => handleCTA('found')} className="cf-button cf-button-glass">
+                <PackageCheck size={16} /> Saya menemukan barang
               </button>
-              <Link
-                to="/reports"
-                className="flex items-center justify-center gap-2 px-7 py-3.5 bg-transparent hover:bg-white/10 text-white/80 hover:text-white font-semibold rounded-xl border border-white/20 transition-all"
-              >
-                <Search size={18} /> Cari Barang
-              </Link>
+            </div>
+
+            <div className="cf-hero-note">
+              <ShieldCheck size={15} />
+              Setiap laporan ditinjau moderator kampus sebelum tampil di katalog publik
             </div>
           </div>
-        </div>
 
-        {/* Wave */}
-        <div className="absolute bottom-0 left-0 right-0">
-          <svg viewBox="0 0 1440 60" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M0 60L60 50C120 40 240 20 360 16.7C480 13.3 600 26.7 720 30C840 33.3 960 26.7 1080 23.3C1200 20 1320 20 1380 20L1440 20V60H0Z" fill="#f9fafb"/>
-          </svg>
-        </div>
-      </section>
-
-      {/* Stats */}
-      <section className="bg-gray-50 py-10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-3 gap-4 md:gap-6">
-            {[
-              { label: 'Laporan Hilang Aktif', value: stats?.OpenLostReports, color: 'text-red-600', bg: 'bg-red-50', icon: AlertTriangle },
-              { label: 'Laporan Temuan Aktif', value: stats?.OpenFoundReports, color: 'text-emerald-600', bg: 'bg-emerald-50', icon: PackageCheck },
-              { label: 'Barang Dikembalikan', value: stats?.CompletedHandovers, color: 'text-blue-600', bg: 'bg-blue-50', icon: CheckCircle2 },
-            ].map(({ label, value, color, bg, icon: Icon }) => (
-              <div key={label} className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 flex flex-col items-center text-center">
-                <div className={`w-10 h-10 ${bg} rounded-xl flex items-center justify-center mb-3`}>
-                  <Icon className={color} size={20} />
-                </div>
-                <div className={`text-2xl md:text-3xl font-extrabold ${color}`}>
-                  {loading ? <Loader2 className="animate-spin mx-auto" size={22} /> : value ?? 0}
-                </div>
-                <div className="text-xs text-gray-500 mt-1 font-medium">{label}</div>
+          {/* Right column: Real-data Editorial Showcase */}
+          <div className="cf-hero-showcase" aria-label="Sorotan laporan terbaru">
+            <Link
+              to={featuredReport ? `/reports/${featuredReport.Id}` : '/reports'}
+              className="cf-featured-card"
+            >
+              <div className="cf-featured-top">
+                <span className="cf-featured-kicker">Sorotan Komunitas</span>
+                <span className="cf-featured-pill">
+                  {featuredReport?.CategoryName || 'Katalog Aktif'}
+                </span>
               </div>
-            ))}
+              <div className="cf-featured-photo">
+                {featuredReport?.ImageUrl ? (
+                  <img src={getImageUrl(featuredReport.ImageUrl)} alt={featuredReport.Title} />
+                ) : (
+                  <div className="cf-featured-placeholder">
+                    <PackageCheck size={58} strokeWidth={1.3} />
+                  </div>
+                )}
+                <span className={`cf-featured-tag ${featuredReport?.Type === 'LOST' ? 'lost' : ''}`}>
+                  {featuredReport
+                    ? (featuredReport.Type === 'LOST' ? 'Barang Hilang' : 'Barang Ditemukan')
+                    : 'Saling Bantu di Kampus'}
+                </span>
+              </div>
+              <div className="cf-featured-body">
+                <div className="min-w-0">
+                  <h3 className="line-clamp-1">{featuredReport?.Title || 'Setiap barang punya cerita.'}</h3>
+                  <div className="cf-featured-meta">
+                    <MapPin size={14} className="shrink-0" />
+                    <span className="truncate">{featuredReport?.Location || 'Mulai dari satu laporan sederhana.'}</span>
+                  </div>
+                </div>
+                <span className="cf-featured-arrow" aria-hidden="true">
+                  <ArrowUpRight size={19} />
+                </span>
+              </div>
+            </Link>
+
+            {secondaryReport && (
+              <Link to={`/reports/${secondaryReport.Id}`} className="cf-mini-strip">
+                <div className="cf-mini-thumb">
+                  {secondaryReport.ImageUrl ? (
+                    <img src={getImageUrl(secondaryReport.ImageUrl)} alt={secondaryReport.Title} />
+                  ) : (
+                    <FileText size={20} />
+                  )}
+                </div>
+                <div className="cf-mini-info">
+                  <strong>{secondaryReport.Title}</strong>
+                  <span>
+                    {secondaryReport.Type === 'LOST' ? 'Hilang' : 'Ditemukan'} · {secondaryReport.Location}
+                  </span>
+                </div>
+                <ArrowUpRight size={16} className="shrink-0 text-[#D8FF69]" />
+              </Link>
+            )}
           </div>
         </div>
       </section>
 
-      {/* Info banner */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 flex gap-3">
-          <AlertTriangle className="text-amber-500 shrink-0 mt-0.5" size={18} />
-          <p className="text-sm text-amber-800">
-            <strong>Privasi Anda penting.</strong> Jangan cantumkan nomor KTP, PIN, kata sandi, atau informasi pribadi sensitif lainnya dalam deskripsi laporan publik.
-          </p>
-        </div>
+      {/* ── STATISTICS STRIP ──────────────────────────────────────────────── */}
+      <section className="cf-stat-strip" aria-label="Statistik laporan CampusFind">
+        <Link to="/reports?Type=LOST&Status=OPEN" className="cf-stat">
+          <span className="cf-stat-icon lost" aria-hidden="true">
+            <AlertTriangle size={22} />
+          </span>
+          <div className="cf-stat-content">
+            <strong>{loading ? '—' : (stats?.OpenLostReports ?? 0)}</strong>
+            <span className="cf-stat-label">Laporan hilang aktif</span>
+          </div>
+          <ArrowUpRight size={17} className="cf-stat-arrow" aria-hidden="true" />
+        </Link>
+
+        <Link to="/reports?Type=FOUND&Status=OPEN" className="cf-stat">
+          <span className="cf-stat-icon found" aria-hidden="true">
+            <PackageCheck size={22} />
+          </span>
+          <div className="cf-stat-content">
+            <strong>{loading ? '—' : (stats?.OpenFoundReports ?? 0)}</strong>
+            <span className="cf-stat-label">Barang ditemukan</span>
+          </div>
+          <ArrowUpRight size={17} className="cf-stat-arrow" aria-hidden="true" />
+        </Link>
+
+        <Link to="/reports?Status=RETURNED" className="cf-stat">
+          <span className="cf-stat-icon returned" aria-hidden="true">
+            <CheckCircle2 size={22} />
+          </span>
+          <div className="cf-stat-content">
+            <strong>{loading ? '—' : (stats?.CompletedHandovers ?? 0)}</strong>
+            <span className="cf-stat-label">Barang kembali ke pemilik</span>
+          </div>
+          <ArrowUpRight size={17} className="cf-stat-arrow" aria-hidden="true" />
+        </Link>
       </section>
 
-      {/* Recent reports */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
-        <div className="flex items-center justify-between mb-6">
+      {/* ── RECENT REPORTS GALLERY ────────────────────────────────────────── */}
+      <section className="cf-section cf-section-pad">
+        <div className="cf-section-head">
           <div>
-            <h2 className="text-2xl font-bold text-gray-900">Laporan Terbaru</h2>
-            <p className="text-sm text-gray-500 mt-1">Laporan yang telah diverifikasi petugas</p>
+            <span className="cf-kicker">Dari komunitas kampus</span>
+            <h2 className="cf-section-title">Laporan yang <em>baru masuk.</em></h2>
+            <p className="cf-section-subtitle">
+              Telusuri barang hilang dan temuan terbaru yang sudah diverifikasi di seluruh area kampus.
+            </p>
           </div>
-          <Link to="/reports" className="flex items-center gap-1 text-sm font-semibold text-emerald-600 hover:text-emerald-700 transition-colors">
-            Lihat Semua <ChevronRight size={16} />
+          <Link to="/reports" className="cf-text-link">
+            Jelajahi semua laporan <ArrowRight size={15} />
           </Link>
         </div>
 
         {loading ? (
-          <div className="flex justify-center py-16">
-            <Loader2 className="animate-spin text-emerald-500" size={36} />
+          <div className="cf-report-grid" aria-label="Memuat laporan terbaru">
+            {Array.from({ length: 6 }).map((_, idx) => (
+              <div key={idx} className="cf-skeleton-card">
+                <div className="cf-skeleton-box aspect-[4/3]" />
+                <div className="p-5 space-y-3">
+                  <div className="cf-skeleton-box h-3.5 w-1/3 rounded-full" />
+                  <div className="cf-skeleton-box h-5 w-4/5 rounded-md" />
+                  <div className="cf-skeleton-box h-3.5 w-2/3 rounded-full" />
+                </div>
+              </div>
+            ))}
           </div>
         ) : recentReports.length === 0 ? (
-          <div className="text-center py-16 text-gray-500">
-            <FileText size={40} className="mx-auto mb-3 text-gray-300" />
-            <p className="font-medium">Belum ada laporan</p>
+          <div className="cf-catalog-empty">
+            <div className="cf-catalog-empty-icon">
+              <FileText size={28} />
+            </div>
+            <h3>Belum ada laporan terbaru</h3>
+            <p>Laporan yang sudah diverifikasi moderator kampus akan tampil di sini.</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {recentReports.map((r) => (
-              <Link
-                key={r.Id}
-                to={`/reports/${r.Id}`}
-                className="group bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-md hover:border-emerald-200 transition-all overflow-hidden"
-              >
-                {r.ImageUrl ? (
-                  <div className="h-40 bg-gray-100 overflow-hidden">
-                    <img
-                      src={getImageUrl(r.ImageUrl)}
-                      alt={r.Title}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                    />
-                  </div>
-                ) : (
-                  <div className="h-40 bg-gradient-to-br from-gray-100 to-gray-200 flex items-center justify-center">
-                    <FileText className="text-gray-300" size={40} />
-                  </div>
-                )}
-                <div className="p-4">
-                  <div className="flex items-start justify-between gap-2 mb-2">
-                    <div className="flex gap-1.5">
-                      <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${r.Type === 'LOST' ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700'}`}>
-                        {r.Type === 'LOST' ? 'Hilang' : 'Ditemukan'}
-                      </span>
-                      <StatusBadge status={r.Status} size="sm" />
+          <div className="cf-report-grid">
+            {recentReports.map((report) => (
+              <Link key={report.Id} to={`/reports/${report.Id}`} className="cf-report-card">
+                <div className="cf-report-image">
+                  {report.ImageUrl ? (
+                    <img src={getImageUrl(report.ImageUrl)} alt={report.Title} />
+                  ) : (
+                    <div className="cf-report-image-placeholder">
+                      <FileText size={42} strokeWidth={1.25} />
                     </div>
+                  )}
+                  <span className={`cf-report-type ${report.Type === 'LOST' ? 'lost' : 'found'}`}>
+                    {report.Type === 'LOST' ? 'Barang hilang' : 'Barang ditemukan'}
+                  </span>
+                </div>
+                <div className="cf-report-body">
+                  <div className="cf-report-meta">
+                    <span className="cf-report-cat">{report.CategoryName}</span>
+                    <StatusBadge status={report.Status} size="sm" />
                   </div>
-                  <h3 className="font-semibold text-gray-900 group-hover:text-emerald-700 transition-colors line-clamp-1">{r.Title}</h3>
-                  <p className="text-xs text-gray-500 mt-1 flex items-center gap-1">
-                    <MapPin size={11} /> {r.Location}
-                  </p>
-                  <div className="flex items-center justify-between mt-3">
-                    <span className="text-xs text-gray-400">{new Date(r.CreatedAt).toLocaleDateString('id-ID')}</span>
-                    <span className="text-xs text-emerald-600 font-medium flex items-center gap-0.5">
-                      Lihat <ArrowRight size={12} />
+                  <h3 className="line-clamp-2">{report.Title}</h3>
+                  <div className="cf-report-location">
+                    <MapPin size={14} />
+                    <span className="truncate">{report.Location}</span>
+                  </div>
+                  <div className="cf-report-bottom">
+                    <span className="cf-report-date">
+                      <Calendar size={13} />
+                      {new Date(report.CreatedAt).toLocaleDateString('id-ID', {
+                        day: 'numeric',
+                        month: 'short',
+                        year: 'numeric',
+                      })}
                     </span>
+                    <strong>Lihat detail <ArrowUpRight size={14} /></strong>
                   </div>
                 </div>
               </Link>
             ))}
           </div>
         )}
+
+        <div className="cf-privacy">
+          <ShieldCheck size={20} />
+          <p>
+            <strong>Jaga informasi pribadimu.</strong> Jangan cantumkan nomor identitas, PIN,
+            kata sandi, atau informasi sensitif lainnya pada deskripsi laporan publik.
+          </p>
+        </div>
+      </section>
+
+      {/* ── HOW IT WORKS ──────────────────────────────────────────────────── */}
+      <section className="cf-how">
+        <div className="cf-section cf-section-pad">
+          <span className="cf-kicker">Alur yang terstruktur</span>
+          <h2 className="cf-section-title">Tiga langkah. <em>Satu tujuan.</em></h2>
+          <p className="cf-section-subtitle">
+            CampusFind dirancang agar proses pelaporan, pencarian, hingga serah terima barang berlangsung transparan.
+          </p>
+
+          <div className="cf-steps">
+            <article className="cf-step">
+              <div className="cf-step-top">
+                <span className="cf-step-number">01</span>
+                <span className="cf-step-icon"><FilePlus2 size={20} /></span>
+              </div>
+              <h3>Buat laporan lengkap</h3>
+              <p>
+                Unggah foto barang, pilih kategori, tulis ciri spesifik, dan catat lokasi kejadian agar mudah dikenali pemiliknya.
+              </p>
+            </article>
+
+            <article className="cf-step">
+              <div className="cf-step-top">
+                <span className="cf-step-number">02</span>
+                <span className="cf-step-icon"><Compass size={20} /></span>
+              </div>
+              <h3>Temukan kecocokan</h3>
+              <p>
+                Telusuri katalog menggunakan kata kunci, tipe laporan, kategori, dan lokasi untuk menemukan barang yang sesuai.
+              </p>
+            </article>
+
+            <article className="cf-step">
+              <div className="cf-step-top">
+                <span className="cf-step-number">03</span>
+                <span className="cf-step-icon"><Handshake size={20} /></span>
+              </div>
+              <h3>Verifikasi &amp; serah terima</h3>
+              <p>
+                Ajukan klaim kepemilikan dengan bukti yang jelas dan ikuti proses verifikasi hingga barang kembali dengan aman.
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      {/* ── BOTTOM CTA ────────────────────────────────────────────────────── */}
+      <section className="cf-section cf-section-pad">
+        <div className="cf-bottom-cta">
+          <div>
+            <h2>Ada barang yang perlu <em>segera dicari?</em></h2>
+            <p>
+              Mulai dari satu laporan sederhana atau telusuri katalog terbaru. Komunitas kampus siap membantu.
+            </p>
+          </div>
+          <div className="cf-bottom-cta-actions">
+            <Link to="/reports" className="cf-button cf-nav-cta-lime">
+              Jelajahi katalog <ArrowRight size={16} />
+            </Link>
+            <button
+              type="button"
+              onClick={() => handleCTA('lost')}
+              className="cf-button cf-button-glass"
+            >
+              Buat laporan
+            </button>
+          </div>
+        </div>
       </section>
     </div>
   );

@@ -18,7 +18,7 @@ const router = Router();
 router.use(authenticate);
 
 router.post('/reports', upload.array('images', 3), createReport);
-router.put('/reports/:id', updateReport);
+router.put('/reports/:id', upload.array('images', 3), updateReport);
 router.delete('/reports/:id', deleteReport);
 router.post('/reports/:id/mark-found', markFound);
 

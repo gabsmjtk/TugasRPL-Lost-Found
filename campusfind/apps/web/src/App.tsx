@@ -1,5 +1,5 @@
 import React from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, Link } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import Home from './pages/Home';
@@ -31,7 +31,7 @@ const ProtectedRoute = ({ children, requireAdmin }: { children: React.ReactNode;
 function App() {
   return (
     <AuthProvider>
-      <div className="min-h-screen flex flex-col bg-slate-50 text-gray-900">
+      <div className="cf-app-shell min-h-screen flex flex-col">
         <Navbar />
         
         <main className="flex-grow">
@@ -93,20 +93,47 @@ function App() {
           </Routes>
         </main>
 
-        <footer className="bg-white border-t border-gray-100 py-10 mt-auto">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row justify-between items-center gap-4">
-            <div className="flex items-center gap-2.5">
-              <div className="w-7 h-7 bg-emerald-600 rounded-lg flex items-center justify-center text-white font-extrabold text-sm shadow-sm">
-                C
+        <footer className="cf-footer">
+          <div className="cf-footer-inner">
+            <div className="cf-footer-grid">
+              <div className="cf-footer-brand-col">
+                <Link to="/" className="cf-footer-brand">
+                  <span className="cf-footer-mark">C.</span>
+                  <span className="cf-footer-wordmark">Campus<span>Find</span></span>
+                </Link>
+                <p className="cf-footer-tagline">
+                  Platform kehilangan &amp; penemuan barang resmi untuk komunitas kampus.
+                  Dirancang agar setiap barang penting bisa kembali ke pemiliknya dengan aman.
+                </p>
               </div>
-              <span className="font-extrabold text-gray-900 tracking-tight">CampusFind</span>
-              <span className="text-gray-400 text-xs pl-2 border-l border-gray-200">
-                Sistem Informasi Kehilangan & Temuan Kampus
-              </span>
+
+              <div className="cf-footer-col">
+                <h4>Eksplorasi</h4>
+                <ul>
+                  <li><Link to="/">Beranda</Link></li>
+                  <li><Link to="/reports">Katalog Laporan</Link></li>
+                  <li><Link to="/reports?Type=LOST">Barang Hilang</Link></li>
+                  <li><Link to="/reports?Type=FOUND">Barang Ditemukan</Link></li>
+                </ul>
+              </div>
+
+              <div className="cf-footer-col">
+                <h4>Akun &amp; Layanan</h4>
+                <ul>
+                  <li><Link to="/reports/create">Buat Laporan Baru</Link></li>
+                  <li><Link to="/dashboard">Dashboard Pengguna</Link></li>
+                  <li><Link to="/me/reports">Laporan Saya</Link></li>
+                  <li><Link to="/login">Masuk / Daftar</Link></li>
+                </ul>
+              </div>
             </div>
-            <p className="text-gray-400 text-xs text-center md:text-right">
-              &copy; {new Date().getFullYear()} CampusFind. Seluruh hak cipta dilindungi undang-undang.
-            </p>
+
+            <div className="cf-footer-bottom">
+              <p className="cf-footer-copy">
+                &copy; {new Date().getFullYear()} CampusFind. Sistem Informasi Kehilangan &amp; Temuan Kampus.
+              </p>
+              <span className="cf-footer-badge">Moderasi Terverifikasi · Privasi Terjaga</span>
+            </div>
           </div>
         </footer>
       </div>

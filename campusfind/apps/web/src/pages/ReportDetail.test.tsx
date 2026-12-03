@@ -79,4 +79,45 @@ describe('ReportDetail Image Rendering', () => {
     expect(imgs[1].getAttribute('src')).toBe(signedUrl1);
     expect(imgs[2].getAttribute('src')).toBe(signedUrl2);
   });
+
+  it('displays flash success message after saving EditReport changes and clears it from sessionStorage', async () => {
+    sessionStorage.setItem(
+      'campusfind_flash_success',
+      'Perubahan laporan dan dokumentasi foto berhasil disimpan.'
+    );
+
+    vi.mocked(api.get).mockResolvedValueOnce({
+      data: {
+        Id: 'rep-1',
+        Type: 'LOST',
+        Status: 'OPEN',
+        Title: 'Dompet Hitam',
+        CategoryName: 'Dokumen',
+        Location: 'Kantin',
+        EventAt: '2026-11-20T09:00:00.000Z',
+        CreatedAt: '2026-11-20T09:30:00.000Z',
+        UpdatedAt: '2026-11-20T09:30:00.000Z',
+        Description: 'Hilang di kantin.',
+        ReporterName: 'Budi S.',
+        ReporterId: 'usr-1',
+        Images: [],
+        SimilarReports: [],
+      },
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/reports/rep-1']}>
+        <Routes>
+          <Route path="/reports/:id" element={<ReportDetail />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByText('Perubahan laporan dan dokumentasi foto berhasil disimpan.')
+      ).toBeTruthy();
+    });
+    expect(sessionStorage.getItem('campusfind_flash_success')).toBeNull();
+  });
 });

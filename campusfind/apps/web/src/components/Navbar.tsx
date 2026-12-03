@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { Menu, X, Search, LogOut, Shield, LayoutDashboard, Plus } from 'lucide-react';
+import {
+  Menu, X, Search, LogOut, Shield, LayoutDashboard, Plus, ArrowUpRight, Home as HomeIcon
+} from 'lucide-react';
 
 const Navbar: React.FC = () => {
   const { user, logout } = useAuth();
@@ -19,140 +21,138 @@ const Navbar: React.FC = () => {
     navigate('/');
   };
 
-  const desktopLink = ({ isActive }: { isActive: boolean }) =>
-    `inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-semibold transition-colors ${
-      isActive ? 'bg-emerald-50 text-emerald-800' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-    }`;
-
-  const mobileLink = ({ isActive }: { isActive: boolean }) =>
-    `flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition-colors ${
-      isActive ? 'bg-emerald-50 text-emerald-800' : 'text-slate-600 hover:bg-slate-50'
-    }`;
+  const navLinkClass = ({ isActive }: { isActive: boolean }) =>
+    `cf-nav-link ${isActive ? 'active' : ''}`;
 
   const initials = user?.Name?.trim()?.charAt(0)?.toUpperCase() || 'U';
 
   return (
-    <nav aria-label="Navigasi utama" className="sticky top-0 z-50 border-b border-slate-200/80 bg-white/95 shadow-sm shadow-slate-900/[0.03] backdrop-blur-xl">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="flex h-[68px] items-center justify-between gap-4">
-          <Link to="/" onClick={() => setMobileOpen(false)} className="group inline-flex min-w-0 items-center gap-2.5">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-sm font-black text-white shadow-md shadow-emerald-700/15 transition group-hover:-rotate-3 group-hover:scale-105">
-              C
-            </span>
-            <span className="truncate text-lg font-extrabold tracking-tight text-slate-900">
-              Campus<span className="text-emerald-600">Find</span>
-            </span>
-          </Link>
+    <nav aria-label="Navigasi utama" className="cf-nav">
+      <div className="cf-nav-inner">
+        <Link to="/" onClick={() => setMobileOpen(false)} className="cf-brand">
+          <span className="cf-brand-mark">C.</span>
+          <span className="cf-brand-text">
+            <span className="cf-brand-name">Campus<span>Find</span></span>
+            <span className="cf-brand-sub">Lost &amp; Found</span>
+          </span>
+        </Link>
 
-          <div className="hidden items-center gap-1 md:flex">
-            <NavLink to="/reports" className={desktopLink}>
+        <div className="cf-nav-links">
+          <NavLink to="/" end className={navLinkClass}>
+            <HomeIcon size={15} /> Beranda
+          </NavLink>
+          <NavLink to="/reports" className={navLinkClass}>
+            <Search size={15} /> Cari barang
+          </NavLink>
+          {user && (user.Role === 'ADMIN' ? (
+            <NavLink to="/admin" className={navLinkClass}>
+              <Shield size={15} /> Panel admin
+            </NavLink>
+          ) : (
+            <NavLink to="/dashboard" className={navLinkClass}>
+              <LayoutDashboard size={15} /> Dashboard
+            </NavLink>
+          ))}
+        </div>
+
+        <div className="cf-nav-actions">
+          {user ? (
+            <>
+              {user.Role !== 'ADMIN' && (
+                <Link to="/reports/create" className="cf-nav-cta cf-nav-cta-lime">
+                  <Plus size={15} /> Buat laporan
+                </Link>
+              )}
+              <div className="cf-user-pill">
+                <span className="cf-user-avatar">{initials}</span>
+                <span>
+                  <span className="cf-user-name">{user.Name}</span>
+                  <span className="cf-user-role">{user.Role === 'ADMIN' ? 'Administrator' : 'Mahasiswa'}</span>
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={handleLogout}
+                aria-label="Keluar dari akun"
+                title="Keluar"
+                className="cf-icon-button"
+              >
+                <LogOut size={17} />
+              </button>
+            </>
+          ) : (
+            <>
+              <Link to="/login" className="cf-nav-quiet">Masuk</Link>
+              <Link to="/register" className="cf-nav-cta">
+                Daftar akun <ArrowUpRight size={15} />
+              </Link>
+            </>
+          )}
+        </div>
+
+        <button
+          type="button"
+          className="cf-icon-button cf-mobile-toggle"
+          onClick={() => setMobileOpen((open) => !open)}
+          aria-label={mobileOpen ? 'Tutup menu' : 'Buka menu'}
+          aria-expanded={mobileOpen}
+          aria-controls="campusfind-mobile-menu"
+        >
+          {mobileOpen ? <X size={20} /> : <Menu size={20} />}
+        </button>
+      </div>
+
+      {mobileOpen && (
+        <div id="campusfind-mobile-menu" className="cf-mobile-menu">
+          <div className="cf-mobile-menu-inner">
+            <NavLink to="/" end onClick={() => setMobileOpen(false)} className={navLinkClass}>
+              <HomeIcon size={16} /> Beranda
+            </NavLink>
+            <NavLink to="/reports" onClick={() => setMobileOpen(false)} className={navLinkClass}>
               <Search size={16} /> Cari barang
             </NavLink>
             {user && (user.Role === 'ADMIN' ? (
-              <NavLink to="/admin" className={desktopLink}>
+              <NavLink to="/admin" onClick={() => setMobileOpen(false)} className={navLinkClass}>
                 <Shield size={16} /> Panel admin
               </NavLink>
             ) : (
               <>
-                <NavLink to="/dashboard" className={desktopLink}>
-                  <LayoutDashboard size={16} /> Dashboard
+                <NavLink to="/dashboard" onClick={() => setMobileOpen(false)} className={navLinkClass}>
+                  <LayoutDashboard size={16} /> Dashboard saya
                 </NavLink>
-                <Link to="/reports/create" className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm shadow-emerald-700/15 transition hover:bg-emerald-700">
+                <Link to="/reports/create" onClick={() => setMobileOpen(false)} className="cf-mobile-primary">
                   <Plus size={16} /> Buat laporan
                 </Link>
               </>
             ))}
-          </div>
 
-          <div className="hidden items-center gap-3 md:flex">
             {user ? (
-              <>
-                <div className="flex max-w-[190px] items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50/80 px-3 py-2">
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-xs font-bold text-emerald-800">
-                    {initials}
-                  </span>
+              <div className="flex items-center justify-between gap-3 border-t border-[#152C27]/10 pt-3 mt-2">
+                <div className="flex min-w-0 items-center gap-3 px-1">
+                  <span className="cf-user-avatar">{initials}</span>
                   <span className="min-w-0">
-                    <span className="block truncate text-xs font-semibold text-slate-800">{user.Name}</span>
-                    <span className="block text-[10px] font-medium uppercase tracking-wide text-slate-400">
-                      {user.Role === 'ADMIN' ? 'Administrator' : 'Mahasiswa'}
-                    </span>
+                    <span className="cf-user-name">{user.Name}</span>
+                    <span className="cf-user-role">{user.Role === 'ADMIN' ? 'Administrator' : 'Mahasiswa'}</span>
                   </span>
                 </div>
                 <button
                   type="button"
                   onClick={handleLogout}
-                  aria-label="Keluar dari akun"
-                  title="Keluar"
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+                  className="!w-auto shrink-0 !px-3.5 text-[#B84330] hover:!bg-[#FFF0EC]"
                 >
-                  <LogOut size={18} />
-                </button>
-              </>
-            ) : (
-              <div className="flex items-center gap-2">
-                <Link to="/login" className="rounded-xl px-4 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 hover:text-emerald-700">
-                  Masuk
-                </Link>
-                <Link to="/register" className="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700">
-                  Daftar akun
-                </Link>
-              </div>
-            )}
-          </div>
-
-          <button
-            type="button"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-slate-600 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 md:hidden"
-            onClick={() => setMobileOpen((open) => !open)}
-            aria-label={mobileOpen ? 'Tutup menu' : 'Buka menu'}
-            aria-expanded={mobileOpen}
-            aria-controls="campusfind-mobile-menu"
-          >
-            {mobileOpen ? <X size={21} /> : <Menu size={21} />}
-          </button>
-        </div>
-      </div>
-
-      {mobileOpen && (
-        <div id="campusfind-mobile-menu" className="border-t border-slate-100 bg-white px-4 pb-4 pt-3 shadow-lg shadow-slate-900/5 md:hidden">
-          <div className="mx-auto max-w-7xl space-y-1">
-            <NavLink to="/reports" onClick={() => setMobileOpen(false)} className={mobileLink}>
-              <Search size={17} /> Cari barang
-            </NavLink>
-            {user && (user.Role === 'ADMIN' ? (
-              <NavLink to="/admin" onClick={() => setMobileOpen(false)} className={mobileLink}>
-                <Shield size={17} /> Panel admin
-              </NavLink>
-            ) : (
-              <>
-                <NavLink to="/dashboard" onClick={() => setMobileOpen(false)} className={mobileLink}>
-                  <LayoutDashboard size={17} /> Dashboard saya
-                </NavLink>
-                <Link to="/reports/create" onClick={() => setMobileOpen(false)} className="flex items-center gap-3 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700">
-                  <Plus size={17} /> Buat laporan
-                </Link>
-              </>
-            ))}
-
-            {user ? (
-              <div className="mt-3 flex items-center justify-between gap-3 border-t border-slate-100 pt-3">
-                <div className="flex min-w-0 items-center gap-3 px-2">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-xs font-bold text-emerald-800">{initials}</span>
-                  <span className="min-w-0">
-                    <span className="block truncate text-sm font-semibold text-slate-800">{user.Name}</span>
-                    <span className="block text-[10px] font-medium uppercase tracking-wide text-slate-400">{user.Role === 'ADMIN' ? 'Administrator' : 'Mahasiswa'}</span>
-                  </span>
-                </div>
-                <button type="button" onClick={handleLogout} className="inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-rose-600 transition hover:bg-rose-50">
                   <LogOut size={16} /> Keluar
                 </button>
               </div>
             ) : (
-              <div className="grid grid-cols-2 gap-2 border-t border-slate-100 pt-3">
-                <Link to="/login" onClick={() => setMobileOpen(false)} className="rounded-xl border border-slate-200 px-4 py-3 text-center text-sm font-semibold text-slate-700 transition hover:bg-slate-50">
+              <div className="grid grid-cols-2 gap-2.5 border-t border-[#152C27]/10 pt-3 mt-2">
+                <Link
+                  to="/login"
+                  onClick={() => setMobileOpen(false)}
+                  className="justify-center border border-[#152C27]/15 !bg-white"
+                >
                   Masuk
                 </Link>
-                <Link to="/register" onClick={() => setMobileOpen(false)} className="rounded-xl bg-emerald-600 px-4 py-3 text-center text-sm font-semibold text-white transition hover:bg-emerald-700">
+                <Link to="/register" onClick={() => setMobileOpen(false)} className="cf-mobile-primary">
                   Daftar akun
                 </Link>
               </div>

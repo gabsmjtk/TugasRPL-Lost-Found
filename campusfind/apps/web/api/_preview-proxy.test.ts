@@ -3,7 +3,9 @@ import { Readable } from 'stream';
 import type { ServerResponse } from 'http';
 import {
   handleProxyRequest,
+  PREVIEW_BACKEND_BY_BRANCH,
   PREVIEW_BACKEND_ORIGIN,
+  resolvePreviewBackendOrigin,
   resolveUpstreamPath,
   type ProxyRequest,
 } from './_preview-proxy';
@@ -334,5 +336,79 @@ describe('Preview Static Proxy Handler (/api/proxy-handler + _preview-proxy)', (
       'campusfind-api-one.vercel.app'
     );
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('16. Routes design/campusfind-visual-refresh Preview to its dedicated backend for /reports/stats and /reports?PageSize=6', async () => {
+    const redesignOrigin = PREVIEW_BACKEND_BY_BRANCH['design/campusfind-visual-refresh'];
+    const redesignEnv: NodeJS.ProcessEnv = {
+      VERCEL_ENV: 'preview',
+      VERCEL_GIT_COMMIT_REF: 'design/campusfind-visual-refresh',
+      CAMPUSFIND_BACKEND_PREVIEW_BYPASS_SECRET: TEST_SECRET,
+    };
+
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ OpenLostReports: 4, OpenFoundReports: 2, CompletedHandovers: 1 }),
+          { status: 200, headers: { 'content-type': 'application/json' } }
+        )
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ Data: [{ Id: 'r1', Title: 'Laptop' }], Total: 1 }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        })
+      );
+
+    const statsReq = createMockReq({
+      method: 'GET',
+      url: '/api/proxy-handler?proxyPath=reports/stats',
+      query: { proxyPath: 'reports/stats' },
+      headers: {
+        host: 'tugas-rpl-lost-found-git-design-campusfind-visual-refresh-ariel-f746.vercel.app',
+      },
+    });
+    const statsRes = createMockRes();
+    await handleProxyRequest(statsReq, statsRes.res, { fetchImpl: fetchMock, env: redesignEnv });
+
+    expect(fetchMock.mock.calls[0][0]).toBe(`${redesignOrigin}/api/reports/stats`);
+    expect(statsRes.res.statusCode).toBe(200);
+    expect(statsRes.getJson()).toEqual({
+      OpenLostReports: 4,
+      OpenFoundReports: 2,
+      CompletedHandovers: 1,
+    });
+
+    const listReq = createMockReq({
+      method: 'GET',
+      url: '/api/proxy-handler?proxyPath=reports&PageSize=6',
+      query: { proxyPath: 'reports', PageSize: '6' },
+      headers: {
+        host: 'tugas-rpl-lost-found-hnuoocqak-ariel-f746.vercel.app',
+        authorization: 'Bearer student-jwt',
+      },
+    });
+    const listRes = createMockRes();
+    await handleProxyRequest(listReq, listRes.res, { fetchImpl: fetchMock, env: redesignEnv });
+
+    expect(fetchMock.mock.calls[1][0]).toBe(`${redesignOrigin}/api/reports?PageSize=6`);
+    expect(fetchMock.mock.calls[1][1].headers['authorization']).toBe('Bearer student-jwt');
+    expect(listRes.res.statusCode).toBe(200);
+    expect(listRes.getJson().Total).toBe(1);
+
+    // Unknown branches & prototype keys must always be rejected
+    expect(
+      resolvePreviewBackendOrigin({
+        VERCEL_ENV: 'preview',
+        VERCEL_GIT_COMMIT_REF: 'feature/unknown-branch',
+      })
+    ).toBeNull();
+    expect(
+      resolvePreviewBackendOrigin({
+        VERCEL_ENV: 'preview',
+        VERCEL_GIT_COMMIT_REF: 'toString',
+      })
+    ).toBeNull();
   });
 });
