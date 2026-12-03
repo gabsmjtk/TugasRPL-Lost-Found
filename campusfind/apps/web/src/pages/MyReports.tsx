@@ -31,8 +31,8 @@ const MyReports: React.FC = () => {
   }, []);
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+    <div className="cf-my-reports cf-section">
+      <div className="cf-section-head cf-my-reports-head">
         <div>
           <Link
             to="/dashboard"
@@ -40,12 +40,12 @@ const MyReports: React.FC = () => {
           >
             <ArrowLeft size={16} /> Kembali ke Dashboard
           </Link>
-          <h1 className="text-2xl font-bold text-gray-900">Semua Laporan Saya</h1>
-          <p className="text-sm text-gray-500">Kelola seluruh barang hilang dan temuan yang Anda laporkan.</p>
+          <div><div className="cf-kicker">RUANG MAHASISWA</div><h1 className="cf-section-title">Semua laporan saya.</h1>
+          <p className="cf-section-subtitle">Kelola seluruh barang hilang dan temuan yang Anda laporkan.</p></div>
         </div>
         <Link
           to="/reports/create"
-          className="inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-xl shadow-sm transition-colors self-start sm:self-auto"
+          className="cf-button cf-button-dark self-start sm:self-auto"
         >
           <Plus size={16} /> Buat Laporan
         </Link>
@@ -72,15 +72,15 @@ const MyReports: React.FC = () => {
           </Link>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="cf-my-reports-grid">
           {reports.map((r) => (
             <div
               key={r.Id}
-              className="bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-md transition-shadow overflow-hidden flex flex-col"
+              className="cf-my-report-card"
             >
-              <div className="flex p-4 gap-4">
+              <div className="cf-my-report-main">
                 {r.ImageUrl ? (
-                  <div className="w-24 h-24 rounded-xl overflow-hidden bg-gray-100 shrink-0">
+                  <div className="cf-my-report-thumb">
                     <img
                       src={getImageUrl(r.ImageUrl)}
                       alt={r.Title}
@@ -88,7 +88,7 @@ const MyReports: React.FC = () => {
                     />
                   </div>
                 ) : (
-                  <div className="w-24 h-24 rounded-xl bg-gray-100 flex items-center justify-center shrink-0 text-gray-300">
+                  <div className="cf-my-report-thumb cf-my-report-empty">
                     <FileText size={28} />
                   </div>
                 )}
@@ -125,7 +125,7 @@ const MyReports: React.FC = () => {
                 </div>
               </div>
 
-              <div className="mt-auto px-4 py-3 bg-gray-50/70 border-t border-gray-100 flex items-center justify-end gap-2">
+              <div className="cf-my-report-actions">
                 {['PENDING', 'OPEN'].includes(r.Status) && (
                   <Link
                     to={`/reports/edit/${r.Id}`}
