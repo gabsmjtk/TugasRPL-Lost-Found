@@ -121,6 +121,16 @@ export class AdminService {
       throw new BadRequestError('Laporan tidak dapat dihapus karena memiliki riwayat serah terima');
     }
 
+    const findingModel = (prisma as any).findingReport;
+    if (findingModel && typeof findingModel.findFirst === 'function') {
+      const existingFinding = await findingModel.findFirst({ where: { ReportId: reportId } });
+      if (existingFinding) {
+        throw new BadRequestError(
+          'Laporan tidak dapat dihapus karena memiliki pengajuan temuan terkait'
+        );
+      }
+    }
+
     await prisma.$transaction([
       prisma.reportImage.deleteMany({
         where: { ReportId: reportId },

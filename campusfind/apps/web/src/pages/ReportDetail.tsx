@@ -2,12 +2,14 @@ import React, { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import { getImageUrl } from '../utils/imageUrl';
+import { validateImageFile } from '../utils/fileValidation';
 import { useAuth } from '../contexts/AuthContext';
 import StatusBadge from '../components/StatusBadge';
 import {
   MapPin, Calendar, Tag, User, ArrowLeft, CheckCircle2,
   Loader2, AlertCircle, FileText, X, Phone, Send,
-  ShieldCheck, Sparkles, ArrowUpRight, Pencil, Palette, Award
+  ShieldCheck, Sparkles, ArrowUpRight, Pencil, Palette, Award,
+  PackageCheck, Upload
 } from 'lucide-react';
 
 interface ReportDetailData {
@@ -33,6 +35,19 @@ const ReportDetail: React.FC = () => {
   const [claimLoading, setClaimLoading] = useState(false);
   const [claimError, setClaimError] = useState('');
   const [claimSuccess, setClaimSuccess] = useState(false);
+  const [showFindingForm, setShowFindingForm] = useState(false);
+  const [findingData, setFindingData] = useState({
+    FoundAt: '',
+    FoundLocation: '',
+    ItemCondition: '',
+    Description: '',
+    ContactPhone: '',
+  });
+  const [findingPhoto, setFindingPhoto] = useState<File | null>(null);
+  const [findingPhotoPreview, setFindingPhotoPreview] = useState('');
+  const [findingLoading, setFindingLoading] = useState(false);
+  const [findingError, setFindingError] = useState('');
+  const [findingSuccess, setFindingSuccess] = useState('');
   const [markingFound, setMarkingFound] = useState(false);
   const [flashSuccess, setFlashSuccess] = useState('');
 
@@ -54,6 +69,9 @@ const ReportDetail: React.FC = () => {
     setSelectedImg(0);
     setShowClaimForm(false);
     setClaimSuccess(false);
+    setShowFindingForm(false);
+    setFindingSuccess('');
+    setFindingError('');
     setLoading(true);
     api.get(`/reports/${id}`)
       .then(r => setReport(r.data))
@@ -74,6 +92,86 @@ const ReportDetail: React.FC = () => {
       setClaimError(err.response?.data?.Message || 'Gagal mengirim klaim');
     } finally {
       setClaimLoading(false);
+    }
+  };
+
+  const handleFindingPhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setFindingError('');
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const check = validateImageFile(file);
+    if (!check.valid) {
+      setFindingError(check.error || 'File foto tidak valid');
+      e.target.value = '';
+      return;
+    }
+    if (findingPhotoPreview && typeof URL.revokeObjectURL === 'function') {
+      URL.revokeObjectURL(findingPhotoPreview);
+    }
+    setFindingPhoto(file);
+    setFindingPhotoPreview(
+      typeof URL.createObjectURL === 'function' ? URL.createObjectURL(file) : ''
+    );
+  };
+
+  const clearFindingPhoto = () => {
+    if (findingPhotoPreview && typeof URL.revokeObjectURL === 'function') {
+      URL.revokeObjectURL(findingPhotoPreview);
+    }
+    setFindingPhoto(null);
+    setFindingPhotoPreview('');
+  };
+
+  const handleSubmitFinding = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user) { navigate('/login'); return; }
+    if (!id) return;
+
+    if (
+      !findingData.FoundAt ||
+      findingData.FoundLocation.trim().length < 2 ||
+      findingData.ItemCondition.trim().length < 2 ||
+      findingData.Description.trim().length < 5 ||
+      findingData.ContactPhone.trim().length < 6
+    ) {
+      setFindingError('Mohon lengkapi seluruh informasi penemuan barang dengan benar.');
+      return;
+    }
+
+    setFindingLoading(true);
+    setFindingError('');
+    try {
+      const formData = new FormData();
+      formData.append('FoundAt', new Date(findingData.FoundAt).toISOString());
+      formData.append('FoundLocation', findingData.FoundLocation.trim());
+      formData.append('ItemCondition', findingData.ItemCondition.trim());
+      formData.append('Description', findingData.Description.trim());
+      formData.append('ContactPhone', findingData.ContactPhone.trim());
+      if (findingPhoto) {
+        formData.append('image', findingPhoto);
+      }
+
+      const res = await api.post(`/reports/${id}/findings`, formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+
+      setFindingSuccess(
+        res.data?.Message ||
+          'Informasi penemuan berhasil dikirim! Moderator kampus akan meninjau bukti sebelum memproses pengembalian.'
+      );
+      setShowFindingForm(false);
+      setFindingData({
+        FoundAt: '',
+        FoundLocation: '',
+        ItemCondition: '',
+        Description: '',
+        ContactPhone: '',
+      });
+      clearFindingPhoto();
+    } catch (err: any) {
+      setFindingError(err.response?.data?.Message || 'Gagal mengirim informasi penemuan');
+    } finally {
+      setFindingLoading(false);
     }
   };
 
@@ -138,6 +236,9 @@ const ReportDetail: React.FC = () => {
 
   const isOwner = user?.Id === report.ReporterId;
   const canClaim = user && !isOwner && report.Type === 'FOUND' && report.Status === 'OPEN';
+  const canSubmitFinding = Boolean(
+    user && !isOwner && report.Type === 'LOST' && report.Status === 'OPEN'
+  );
   const canMarkFound = isOwner && report.Type === 'LOST' && report.Status === 'OPEN';
 
   return (
@@ -328,6 +429,13 @@ const ReportDetail: React.FC = () => {
               </div>
             )}
 
+            {findingSuccess && (
+              <div className="cf-auth-success mb-4" role="status">
+                <CheckCircle2 size={18} className="shrink-0 mt-0.5" />
+                <span>{findingSuccess}</span>
+              </div>
+            )}
+
             {canClaim && !claimSuccess && (
               <button
                 type="button"
@@ -335,6 +443,16 @@ const ReportDetail: React.FC = () => {
                 className="cf-button cf-button-dark w-full"
               >
                 <Send size={16} /> Ajukan Klaim Kepemilikan
+              </button>
+            )}
+
+            {canSubmitFinding && !findingSuccess && (
+              <button
+                type="button"
+                onClick={() => { setShowFindingForm(!showFindingForm); setFindingError(''); }}
+                className="cf-button cf-button-dark w-full"
+              >
+                <PackageCheck size={16} /> Saya Menemukan Barang Ini
               </button>
             )}
 
@@ -374,14 +492,165 @@ const ReportDetail: React.FC = () => {
               </div>
             )}
 
-            {user && !isOwner && !canClaim && !claimSuccess && (
+            {user && !isOwner && !canClaim && !canSubmitFinding && !claimSuccess && !findingSuccess && (
               <p className="text-xs text-[#7B8880] m-0 leading-relaxed">
                 {report.Type === 'LOST'
-                  ? 'Menemukan barang ini? Buat laporan barang ditemukan agar moderator dapat menghubungkan pemiliknya.'
+                  ? 'Pengajuan penemuan hanya tersedia untuk laporan barang hilang yang sudah disetujui dan masih aktif.'
                   : 'Klaim hanya tersedia untuk laporan barang ditemukan yang berstatus aktif.'}
               </p>
             )}
           </div>
+
+          {/* Finding Submission Drawer Card ("Saya Menemukan Barang Ini") */}
+          {showFindingForm && canSubmitFinding && (
+            <div className="cf-sidebar-card !border-[#102820]/25">
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="!m-0">Laporkan Penemuan Barang</h3>
+                <button
+                  type="button"
+                  onClick={() => setShowFindingForm(false)}
+                  aria-label="Tutup form penemuan"
+                  className="w-8 h-8 rounded-full grid place-items-center bg-[#F6F5EF] text-[#5C6B63] hover:text-[#102820] border-0 cursor-pointer"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+
+              <div className="rounded-xl bg-[#F6F5EF] border border-[#152C27]/10 px-3.5 py-2.5 text-[11.5px] leading-relaxed text-[#3D4E47] mb-4">
+                <strong className="text-[#102820]">Privasi Terjaga:</strong> Kontak penemu, lokasi
+                detail, dan foto bukti hanya dilihat oleh Administrator kampus untuk proses
+                verifikasi.
+              </div>
+
+              {findingError && (
+                <div className="cf-auth-error mb-4" role="alert">
+                  <AlertCircle size={16} className="shrink-0 mt-0.5" />
+                  <span>{findingError}</span>
+                </div>
+              )}
+
+              <form onSubmit={handleSubmitFinding} className="space-y-3.5">
+                <div>
+                  <label htmlFor="finding-foundat" className="cf-field-label">
+                    Tanggal &amp; Waktu Ditemukan *
+                  </label>
+                  <input
+                    id="finding-foundat"
+                    type="datetime-local"
+                    required
+                    value={findingData.FoundAt}
+                    onChange={(e) => setFindingData((p) => ({ ...p, FoundAt: e.target.value }))}
+                    className="cf-input"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="finding-location" className="cf-field-label">
+                    Lokasi Barang Ditemukan *
+                  </label>
+                  <input
+                    id="finding-location"
+                    type="text"
+                    required
+                    value={findingData.FoundLocation}
+                    onChange={(e) =>
+                      setFindingData((p) => ({ ...p, FoundLocation: e.target.value }))
+                    }
+                    placeholder="cth. Ruang Baca Lt. 2 meja sudut kanan"
+                    className="cf-input"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="finding-condition" className="cf-field-label">
+                    Kondisi Barang *
+                  </label>
+                  <input
+                    id="finding-condition"
+                    type="text"
+                    required
+                    value={findingData.ItemCondition}
+                    onChange={(e) =>
+                      setFindingData((p) => ({ ...p, ItemCondition: e.target.value }))
+                    }
+                    placeholder="cth. Baik, utuh tanpa kerusakan fisik"
+                    className="cf-input"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="finding-desc" className="cf-field-label">
+                    Deskripsi Tambahan / Ciri-ciri *
+                  </label>
+                  <textarea
+                    id="finding-desc"
+                    required
+                    value={findingData.Description}
+                    onChange={(e) =>
+                      setFindingData((p) => ({ ...p, Description: e.target.value }))
+                    }
+                    placeholder="Jelaskan detail atau ciri khusus barang yang Anda temukan..."
+                    className="cf-textarea h-20 !resize-none"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="finding-photo" className="cf-field-label">
+                    Foto Barang Ditemukan (opsional, maks. 5 MB)
+                  </label>
+                  <input
+                    id="finding-photo"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={handleFindingPhotoChange}
+                    className="block w-full text-xs text-[#5C6B63] file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-[#F6F5EF] file:text-[#102820] hover:file:bg-[#E9EDE3]"
+                  />
+                  {findingPhoto && (
+                    <div className="mt-2 flex items-center justify-between gap-2 rounded-xl bg-[#FAFBF8] border border-[#152C27]/12 px-3 py-2 text-xs">
+                      <span className="inline-flex items-center gap-1.5 truncate font-semibold text-[#102820]">
+                        <Upload size={13} className="shrink-0 text-[#486E34]" />
+                        {findingPhoto.name}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={clearFindingPhoto}
+                        aria-label="Hapus foto temuan"
+                        className="text-[#B84330] bg-transparent border-0 cursor-pointer p-0.5"
+                      >
+                        <X size={14} />
+                      </button>
+                    </div>
+                  )}
+                </div>
+                <div>
+                  <label htmlFor="finding-phone" className="cf-field-label">
+                    Nomor Kontak Penemu *
+                  </label>
+                  <div className="cf-auth-input-wrap">
+                    <Phone size={16} aria-hidden="true" />
+                    <input
+                      id="finding-phone"
+                      type="tel"
+                      required
+                      value={findingData.ContactPhone}
+                      onChange={(e) =>
+                        setFindingData((p) => ({ ...p, ContactPhone: e.target.value }))
+                      }
+                      placeholder="08xx-xxxx-xxxx"
+                    />
+                  </div>
+                </div>
+                <button
+                  type="submit"
+                  disabled={findingLoading}
+                  className="cf-auth-submit"
+                >
+                  {findingLoading ? (
+                    <Loader2 size={16} className="animate-spin" />
+                  ) : (
+                    <PackageCheck size={16} />
+                  )}
+                  Kirim Informasi Penemuan
+                </button>
+              </form>
+            </div>
+          )}
 
           {/* Claim Form Drawer Card */}
           {showClaimForm && (

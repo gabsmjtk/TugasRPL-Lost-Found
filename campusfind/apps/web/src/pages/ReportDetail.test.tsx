@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, waitFor, cleanup } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import ReportDetail from './ReportDetail';
 import api from '../services/api';
@@ -119,5 +119,99 @@ describe('ReportDetail Image Rendering', () => {
       ).toBeTruthy();
     });
     expect(sessionStorage.getItem('campusfind_flash_success')).toBeNull();
+  });
+
+  it('shows "Saya Menemukan Barang Ini" only for logged-in non-owner on OPEN LOST report and submits finding form', async () => {
+    const baseLostReport = {
+      Id: 'rep-lost-1',
+      Type: 'LOST',
+      Status: 'OPEN',
+      Title: 'Dompet Kulit Hitam',
+      CategoryName: 'Dokumen',
+      Location: 'Perpustakaan',
+      EventAt: '2026-11-20T09:00:00.000Z',
+      CreatedAt: '2026-11-20T09:30:00.000Z',
+      UpdatedAt: '2026-11-20T09:30:00.000Z',
+      Description: 'Hilang di ruang baca.',
+      ReporterName: 'Budi S.',
+      ReporterId: 'owner-1',
+      Images: [],
+      SimilarReports: [],
+    };
+
+    // 1. Owner does NOT see the button
+    vi.mocked(useAuth).mockReturnValue({
+      user: { Id: 'owner-1', Name: 'Budi', Role: 'STUDENT' } as any,
+      token: 'tok',
+      isLoading: false,
+      login: vi.fn(),
+      logout: vi.fn(),
+    });
+    vi.mocked(api.get).mockResolvedValueOnce({ data: baseLostReport });
+
+    const { unmount } = render(
+      <MemoryRouter initialEntries={['/reports/rep-lost-1']}>
+        <Routes>
+          <Route path="/reports/:id" element={<ReportDetail />} />
+        </Routes>
+      </MemoryRouter>
+    );
+    await waitFor(() => expect(screen.getByText('Dompet Kulit Hitam')).toBeTruthy());
+    expect(screen.queryByRole('button', { name: /Saya Menemukan Barang Ini/i })).toBeNull();
+    unmount();
+
+    // 2. Non-owner logged-in user sees the button and can submit the 6-field form
+    vi.mocked(useAuth).mockReturnValue({
+      user: { Id: 'finder-1', Name: 'Sinta', Role: 'STUDENT' } as any,
+      token: 'tok',
+      isLoading: false,
+      login: vi.fn(),
+      logout: vi.fn(),
+    });
+    vi.mocked(api.get).mockResolvedValueOnce({ data: baseLostReport });
+    vi.mocked(api.post).mockResolvedValueOnce({
+      data: {
+        Id: 'find-1',
+        Message: 'Informasi penemuan berhasil dikirim!',
+      },
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/reports/rep-lost-1']}>
+        <Routes>
+          <Route path="/reports/:id" element={<ReportDetail />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    const findBtn = await screen.findByRole('button', { name: /Saya Menemukan Barang Ini/i });
+    fireEvent.click(findBtn);
+
+    fireEvent.change(screen.getByLabelText(/Tanggal & Waktu Ditemukan/i), {
+      target: { value: '2026-12-03T10:00' },
+    });
+    fireEvent.change(screen.getByLabelText(/Lokasi Barang Ditemukan/i), {
+      target: { value: 'Ruang Baca Lt. 2' },
+    });
+    fireEvent.change(screen.getByLabelText(/Kondisi Barang/i), {
+      target: { value: 'Baik dan utuh' },
+    });
+    fireEvent.change(screen.getByLabelText(/Deskripsi Tambahan/i), {
+      target: { value: 'Ada gantungan kunci kecil berwarna merah' },
+    });
+    fireEvent.change(screen.getByLabelText(/Nomor Kontak Penemu/i), {
+      target: { value: '081234567890' },
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /Kirim Informasi Penemuan/i }));
+
+    await waitFor(() => {
+      expect(api.post).toHaveBeenCalledWith(
+        '/reports/rep-lost-1/findings',
+        expect.any(FormData),
+        { headers: { 'Content-Type': 'multipart/form-data' } }
+      );
+      expect(screen.getByText('Informasi penemuan berhasil dikirim!')).toBeTruthy();
+    });
   });
 });

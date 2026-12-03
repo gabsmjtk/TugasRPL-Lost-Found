@@ -433,4 +433,110 @@ describe('AdminDashboard KPI Interactive Navigation', () => {
       );
     });
   });
+
+  it('shows Pengajuan Temuan in Report Detail, processes finding decision, and displays Admin Audit Log tab', async () => {
+    const lostReport = {
+      ...sampleReport,
+      Id: 'rep-lost-9',
+      Type: 'LOST',
+      Status: 'OPEN',
+      Title: 'Dompet Kulit Coklat',
+    };
+
+    vi.mocked(api.get).mockImplementation((url: string) => {
+      if (url === '/admin/dashboard') return Promise.resolve({ data: mockDashboard });
+      if (url === '/admin/reports/rep-lost-9') {
+        return Promise.resolve({
+          data: {
+            ...lostReport,
+            CategoryName: 'Dokumen',
+            Description: 'Hilang di perpustakaan',
+            ReporterEmail: 'rani@campus.ac.id',
+            CreatedAt: '2026-12-01T10:00:00.000Z',
+            EventAt: '2026-12-01T09:00:00.000Z',
+            Images: [],
+            Findings: [
+              {
+                Id: 'find-9',
+                ReportId: 'rep-lost-9',
+                FinderId: 'usr-finder',
+                FinderName: 'Andi Penemu',
+                ContactPhone: '081255556666',
+                FoundAt: '2026-12-02T10:00:00.000Z',
+                FoundLocation: 'Lobi Gedung A',
+                ItemCondition: 'Baik',
+                Description: 'Ada kartu perpustakaan di dalam',
+                Status: 'PENDING',
+                CreatedAt: '2026-12-02T11:00:00.000Z',
+              },
+            ],
+          },
+        });
+      }
+      if (url.startsWith('/admin/reports')) {
+        return Promise.resolve({ data: { Data: [lostReport], Total: 1, Page: 1, TotalPages: 1 } });
+      }
+      if (url.startsWith('/admin/audit-logs')) {
+        return Promise.resolve({
+          data: {
+            Data: [
+              {
+                Id: 'log-1',
+                ActorId: 'admin-1',
+                ActorName: 'Admin Kampus',
+                ActorEmail: 'admin@campus.ac.id',
+                ActorRole: 'ADMIN',
+                EntityType: 'FindingReport',
+                EntityId: 'find-9',
+                Action: 'DECIDE_FINDING',
+                Details: { Status: 'APPROVED', ReportTitle: 'Dompet Kulit Coklat' },
+                CreatedAt: '2026-12-02T12:00:00.000Z',
+              },
+            ],
+            Total: 1,
+            Page: 1,
+            TotalPages: 1,
+          },
+        });
+      }
+      return Promise.reject(new Error(`Unexpected URL: ${url}`));
+    });
+    vi.mocked(api.patch).mockResolvedValueOnce({ data: { Id: 'find-9', Status: 'APPROVED' } });
+
+    renderAdmin('/admin?tab=reports');
+
+    await waitFor(() => expect(screen.getByText('Dompet Kulit Coklat')).toBeTruthy());
+
+    // Open Report Detail -> Pengajuan Temuan subsection appears
+    fireEvent.click(screen.getByRole('button', { name: /Detail/i }));
+    await waitFor(() => {
+      expect(screen.getByText('Andi Penemu')).toBeTruthy();
+      expect(screen.getByText('Lobi Gedung A')).toBeTruthy();
+      expect(screen.getByText(/081255556666/)).toBeTruthy();
+    });
+
+    // Process finding decision
+    fireEvent.click(screen.getByRole('button', { name: 'Proses Pengajuan' }));
+    fireEvent.change(screen.getByLabelText(/Catatan Keputusan/i), {
+      target: { value: 'Bukti temuan sesuai dengan ciri laporan' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Simpan Keputusan' }));
+
+    await waitFor(() => {
+      expect(api.patch).toHaveBeenCalledWith('/admin/findings/find-9/decision', {
+        Status: 'APPROVED',
+        DecisionNote: 'Bukti temuan sesuai dengan ciri laporan',
+      });
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Tutup detail laporan' }));
+
+    // Open Audit Log tab
+    fireEvent.click(screen.getByRole('tab', { name: /Audit Log/i }));
+    await waitFor(() => {
+      expect(api.get).toHaveBeenCalledWith('/admin/audit-logs?PageSize=20');
+      expect(screen.getByText('DECIDE_FINDING')).toBeTruthy();
+      expect(screen.getByText('Admin Kampus')).toBeTruthy();
+    });
+  });
 });

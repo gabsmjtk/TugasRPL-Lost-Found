@@ -19,6 +19,27 @@ import {
   Palette,
 } from 'lucide-react';
 
+export interface AdminFindingSubmission {
+  Id: string;
+  ReportId: string;
+  ReportTitle?: string;
+  FinderId: string;
+  FinderName: string;
+  FinderEmail?: string;
+  FoundAt: string;
+  FoundLocation: string;
+  ItemCondition: string;
+  Description: string;
+  ContactPhone: string;
+  ImageUrl?: string | null;
+  Status: string;
+  DeciderName?: string | null;
+  DecidedAt?: string | null;
+  DecisionNote?: string | null;
+  CreatedAt: string;
+  Handover?: AdminHandoverDetail | null;
+}
+
 export interface AdminReportDetailData {
   Id: string;
   Type: string;
@@ -47,6 +68,8 @@ export interface AdminReportDetailData {
   }>;
   ClaimsCount?: number;
   HandoversCount?: number;
+  FindingsCount?: number;
+  Findings?: AdminFindingSubmission[];
 }
 
 export interface AdminHandoverDetail {
@@ -128,6 +151,8 @@ interface AdminReportDetailModalProps {
   error: string;
   report: AdminReportDetailData | null;
   onClose: () => void;
+  onDecideFinding?: (finding: AdminFindingSubmission) => void;
+  onHandoverFinding?: (finding: AdminFindingSubmission) => void;
 }
 
 export const AdminReportDetailModal: React.FC<AdminReportDetailModalProps> = ({
@@ -136,6 +161,8 @@ export const AdminReportDetailModal: React.FC<AdminReportDetailModalProps> = ({
   error,
   report,
   onClose,
+  onDecideFinding,
+  onHandoverFinding,
 }) => {
   if (!open) return null;
 
@@ -296,6 +323,126 @@ export const AdminReportDetailModal: React.FC<AdminReportDetailModalProps> = ({
                   <p className="m-0 text-[#1E3B14] leading-relaxed">{report.ModeratorNote}</p>
                 )}
               </div>
+            )}
+
+            {/* Subbagian Pengajuan Temuan (untuk laporan LOST atau bila terdapat temuan) */}
+            {(report.Type === 'LOST' || (report.Findings && report.Findings.length > 0)) && (
+              <section
+                aria-label="Pengajuan Temuan"
+                className="rounded-2xl bg-[#F6F5EF] border border-[#152C27]/12 p-4 space-y-3"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <h4 className="m-0 text-xs font-extrabold uppercase tracking-wider text-[#102820] flex items-center gap-1.5">
+                    <ShieldCheck size={14} className="text-[#2B501C]" /> Pengajuan Temuan (
+                    {report.Findings?.length ?? 0})
+                  </h4>
+                </div>
+
+                {!report.Findings || report.Findings.length === 0 ? (
+                  <p className="m-0 text-xs text-[#7B8880]">
+                    Belum ada pengajuan informasi penemuan untuk laporan ini.
+                  </p>
+                ) : (
+                  <div className="space-y-3">
+                    {report.Findings.map((finding) => (
+                      <div
+                        key={finding.Id}
+                        className="rounded-xl bg-[#FFFFFF] border border-[#152C27]/12 p-3.5 text-xs space-y-2.5"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <strong className="text-[#102820]">{finding.FinderName}</strong>
+                            <span className="text-[#7B8880] ml-2">
+                              <Phone size={11} className="inline mr-0.5" />
+                              {finding.ContactPhone}
+                            </span>
+                          </div>
+                          <StatusBadge status={finding.Status} size="sm" />
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[#3D4E47]">
+                          <div>
+                            <span className="text-[#7B8880] block">Lokasi Ditemukan</span>
+                            <strong className="text-[#102820]">{finding.FoundLocation}</strong>
+                          </div>
+                          <div>
+                            <span className="text-[#7B8880] block">Waktu Ditemukan</span>
+                            <strong className="text-[#102820]">
+                              {formatDateTime(finding.FoundAt)}
+                            </strong>
+                          </div>
+                          <div>
+                            <span className="text-[#7B8880] block">Kondisi Barang</span>
+                            <strong className="text-[#102820]">{finding.ItemCondition}</strong>
+                          </div>
+                          <div>
+                            <span className="text-[#7B8880] block">Waktu Pengajuan</span>
+                            <strong className="text-[#102820]">
+                              {formatDateTime(finding.CreatedAt)}
+                            </strong>
+                          </div>
+                        </div>
+
+                        <p className="m-0 text-[#102820] leading-relaxed">
+                          <strong>Deskripsi:</strong> {finding.Description}
+                        </p>
+
+                        {finding.ImageUrl && (
+                          <div className="w-36 aspect-[4/3] rounded-lg overflow-hidden border border-[#152C27]/12 bg-[#E6EAE0]">
+                            <img
+                              src={getImageUrl(finding.ImageUrl)}
+                              alt={`Foto bukti temuan oleh ${finding.FinderName}`}
+                              className="w-full h-full object-cover"
+                            />
+                          </div>
+                        )}
+
+                        {finding.DecisionNote && (
+                          <div className="rounded-lg bg-[#FAFBF8] border border-[#152C27]/10 px-3 py-2 text-[#3D4E47]">
+                            <strong>
+                              Keputusan{finding.DeciderName ? ` (${finding.DeciderName})` : ''}:
+                            </strong>{' '}
+                            {finding.DecisionNote}
+                            {finding.DecidedAt ? ` · ${formatDateTime(finding.DecidedAt)}` : ''}
+                          </div>
+                        )}
+
+                        {finding.Handover && (
+                          <div className="rounded-lg bg-[#EEF6DC] border border-[#2B501C]/20 px-3 py-2 text-[#1E3B14]">
+                            <strong>Serah Terima:</strong> {finding.Handover.RecipientName} di{' '}
+                            {finding.Handover.HandoverLocation} (
+                            {formatDateTime(finding.Handover.HandedOverAt)})
+                            {finding.Handover.AdminName
+                              ? ` · Admin: ${finding.Handover.AdminName}`
+                              : ''}
+                          </div>
+                        )}
+
+                        <div className="flex flex-wrap gap-2 pt-1">
+                          {finding.Status === 'PENDING' && onDecideFinding && (
+                            <button
+                              type="button"
+                              onClick={() => onDecideFinding(finding)}
+                              className="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#FF785F] text-white hover:bg-[#F0644A] border-0 cursor-pointer"
+                            >
+                              Proses Pengajuan
+                            </button>
+                          )}
+                          {finding.Status === 'APPROVED' && onHandoverFinding && (
+                            <button
+                              type="button"
+                              onClick={() => onHandoverFinding(finding)}
+                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-[#102820] text-[#D8FF69] hover:bg-[#1C4236] border-0 cursor-pointer"
+                            >
+                              <Handshake size={13} /> Catat Serah Terima
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
             )}
 
             <div className="flex justify-end pt-2">

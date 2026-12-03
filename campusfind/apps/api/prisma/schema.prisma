@@ -36,6 +36,13 @@ enum ClaimStatus {
   CANCELLED
 }
 
+enum FindingStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  COMPLETED
+}
+
 model User {
   Id            String    @id @default(uuid())
   Name          String
@@ -47,12 +54,15 @@ model User {
   CreatedAt     DateTime  @default(now())
   UpdatedAt     DateTime  @updatedAt
 
-  Reports         Report[]  @relation("Reporter")
-  VerifiedReports Report[]  @relation("Verifier")
-  Claims          Claim[]   @relation("Claimant")
-  DecidedClaims   Claim[]   @relation("Decider")
+  Reports         Report[]        @relation("Reporter")
+  VerifiedReports Report[]        @relation("Verifier")
+  Claims          Claim[]         @relation("Claimant")
+  DecidedClaims   Claim[]         @relation("Decider")
+  Findings        FindingReport[] @relation("Finder")
+  DecidedFindings FindingReport[] @relation("FindingDecider")
   Handovers       Handover[]
   AuditLogs       AuditLog[]
+  Notifications   Notification[]
 }
 
 model Category {
@@ -84,11 +94,12 @@ model Report {
   CreatedAt     DateTime     @default(now())
   UpdatedAt     DateTime     @updatedAt
 
-  Reporter      User         @relation("Reporter", fields: [ReporterId], references: [Id])
-  Verifier      User?        @relation("Verifier", fields: [VerifiedById], references: [Id])
-  Category      Category     @relation(fields: [CategoryId], references: [Id])
+  Reporter      User            @relation("Reporter", fields: [ReporterId], references: [Id])
+  Verifier      User?           @relation("Verifier", fields: [VerifiedById], references: [Id])
+  Category      Category        @relation(fields: [CategoryId], references: [Id])
   Images        ReportImage[]
   Claims        Claim[]
+  Findings      FindingReport[]
   Handovers     Handover[]
 
   @@index([Type, Status])
@@ -130,21 +141,73 @@ model Claim {
   @@index([Status])
 }
 
+model FindingReport {
+  Id            String        @id @default(uuid())
+  ReportId      String
+  FinderId      String
+  FoundAt       DateTime
+  FoundLocation String
+  ItemCondition String
+  Description   String        @db.Text
+  ContactPhone  String
+  ImageFileName String?
+  ImageFilePath String?
+  ImageMimeType String?
+  Status        FindingStatus @default(PENDING)
+  DecidedById   String?
+  DecidedAt     DateTime?
+  DecisionNote  String?       @db.Text
+  CreatedAt     DateTime      @default(now())
+  UpdatedAt     DateTime      @updatedAt
+
+  Report        Report        @relation(fields: [ReportId], references: [Id])
+  Finder        User          @relation("Finder", fields: [FinderId], references: [Id])
+  Decider       User?         @relation("FindingDecider", fields: [DecidedById], references: [Id])
+  Handovers     Handover[]
+
+  @@index([ReportId])
+  @@index([FinderId])
+  @@index([Status])
+}
+
 model Handover {
-  Id               String   @id @default(uuid())
+  Id               String         @id @default(uuid())
   ReportId         String
-  ClaimId          String
+  ClaimId          String?
+  FindingId        String?
   AdminId          String
   RecipientName    String
   HandoverLocation String
   HandedOverAt     DateTime
-  Note             String?  @db.Text
-  CorrectionNote   String?  @db.Text
-  CreatedAt        DateTime @default(now())
+  Note             String?        @db.Text
+  CorrectionNote   String?        @db.Text
+  CreatedAt        DateTime       @default(now())
 
-  Report           Report   @relation(fields: [ReportId], references: [Id])
-  Claim            Claim    @relation(fields: [ClaimId], references: [Id])
-  Admin            User     @relation(fields: [AdminId], references: [Id])
+  Report           Report         @relation(fields: [ReportId], references: [Id])
+  Claim            Claim?         @relation(fields: [ClaimId], references: [Id])
+  Finding          FindingReport? @relation(fields: [FindingId], references: [Id])
+  Admin            User           @relation(fields: [AdminId], references: [Id])
+}
+
+model Notification {
+  Id         String    @id @default(uuid())
+  UserId     String
+  Type       String
+  Title      String
+  Message    String    @db.Text
+  Link       String?
+  EntityType String?
+  EntityId   String?
+  EventKey   String?
+  IsRead     Boolean   @default(false)
+  ReadAt     DateTime?
+  CreatedAt  DateTime  @default(now())
+
+  User       User      @relation(fields: [UserId], references: [Id], onDelete: Cascade)
+
+  @@unique([UserId, EventKey])
+  @@index([UserId, IsRead])
+  @@index([UserId, CreatedAt])
 }
 
 model AuditLog {
