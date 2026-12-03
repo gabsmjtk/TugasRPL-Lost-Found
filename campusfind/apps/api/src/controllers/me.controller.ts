@@ -7,8 +7,21 @@ import { storageService } from '../services/storage.service';
 // ── helpers ──────────────────────────────────────────────────────────────────
 
 async function toReportSummary(r: any) {
-  const imageUrl = r.Images?.[0]
-    ? await storageService.getImageUrl(r.Images[0])
+  const resolvedImages = r.Images
+    ? await Promise.all(
+        r.Images.map(async (img: any) => ({
+          Id: img.Id,
+          FileName: img.FileName,
+          FilePath: img.FilePath,
+          MimeType: img.MimeType,
+          SortOrder: img.SortOrder,
+          CreatedAt:
+            img.CreatedAt instanceof Date
+              ? img.CreatedAt.toISOString()
+              : img.CreatedAt,
+          ImageUrl: await storageService.getImageUrl(img),
+        }))
+      )
     : undefined;
 
   return {
@@ -26,7 +39,8 @@ async function toReportSummary(r: any) {
     ReporterName: r.Reporter
       ? r.Reporter.Name.split(' ')[0] + ' ' + (r.Reporter.Name.split(' ')[1]?.[0] ?? '') + '.'
       : '',
-    ImageUrl: imageUrl,
+    ImageUrl: resolvedImages?.[0]?.ImageUrl,
+    Images: resolvedImages,
   };
 }
 
@@ -127,22 +141,72 @@ export const updateReport = async (req: Request, res: Response, next: NextFuncti
     const user = req.user!;
     const { id } = req.params;
     const data = updateReportSchema.parse(req.body);
+    const files = (req.files as Express.Multer.File[]) ?? [];
 
-    const report = await prisma.report.findUnique({ where: { Id: id } });
+    const report = await prisma.report.findUnique({
+      where: { Id: id },
+      include: { Images: { orderBy: { SortOrder: 'asc' } } },
+    });
     if (!report) return res.status(404).json({ Message: 'Laporan tidak ditemukan' });
     if (report.ReporterId !== user.Id)
       return res.status(403).json({ Message: 'Tidak diizinkan' });
     if (![ReportStatus.PENDING, ReportStatus.OPEN].includes(report.Status as ReportStatus))
       return res.status(400).json({ Message: 'Laporan tidak dapat diedit pada status ini' });
 
-    const updated = await prisma.report.update({
-      where: { Id: id },
-      data: {
-        ...data,
-        EventAt: data.EventAt ? new Date(data.EventAt) : undefined,
-      },
-      include: { Category: true, Images: true, Reporter: true },
-    });
+    const existingImages = report.Images ?? [];
+    if (existingImages.length + files.length > 3) {
+      return res.status(400).json({ Message: 'Maksimal 3 foto per laporan.' });
+    }
+
+    const uploadedImages =
+      files.length > 0
+        ? await storageService.uploadReportImages(
+            files.map((f) => ({
+              originalname: f.originalname,
+              mimetype: f.mimetype,
+              buffer: f.buffer,
+            }))
+          )
+        : [];
+
+    const nextSortOrder =
+      existingImages.reduce(
+        (max, img) => Math.max(max, typeof img.SortOrder === 'number' ? img.SortOrder : 0),
+        -1
+      ) + 1;
+
+    let updated;
+    try {
+      updated = await prisma.report.update({
+        where: { Id: id },
+        data: {
+          ...data,
+          EventAt: data.EventAt ? new Date(data.EventAt) : undefined,
+          ...(uploadedImages.length > 0
+            ? {
+                Images: {
+                  create: uploadedImages.map((img, i) => ({
+                    FileName: img.FileName,
+                    FilePath: img.FilePath,
+                    MimeType: img.MimeType,
+                    SortOrder: nextSortOrder + i,
+                  })),
+                },
+              }
+            : {}),
+        },
+        include: {
+          Category: true,
+          Images: { orderBy: { SortOrder: 'asc' } },
+          Reporter: true,
+        },
+      });
+    } catch (updateErr) {
+      if (uploadedImages.length > 0) {
+        await storageService.deleteReportImages(uploadedImages);
+      }
+      throw updateErr;
+    }
 
     res.json(await toReportSummary(updated));
   } catch (err) {

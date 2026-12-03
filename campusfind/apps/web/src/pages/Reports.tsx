@@ -3,10 +3,20 @@ import { Link, useSearchParams } from 'react-router-dom';
 import api from '../services/api';
 import { getImageUrl } from '../utils/imageUrl';
 import StatusBadge from '../components/StatusBadge';
+import AnimatedSelect from '../components/AnimatedSelect';
 import {
   Search, MapPin, X, ChevronLeft, ChevronRight, Calendar,
   FileText, AlertCircle, SlidersHorizontal, ArrowUpRight, RotateCcw
 } from 'lucide-react';
+
+const STATUS_LABELS: Record<string, string> = {
+  OPEN: 'Aktif',
+  MATCHED: 'Cocok',
+  CLAIMED: 'Diklaim',
+  RETURNED: 'Dikembalikan',
+  PENDING: 'Menunggu',
+  REJECTED: 'Ditolak',
+};
 
 interface Category { Id: string; Name: string; }
 interface Report {
@@ -166,36 +176,34 @@ const Reports: React.FC = () => {
             </div>
 
             <div className="cf-filter-row">
-              <select
-                aria-label="Filter tipe laporan"
+              <AnimatedSelect
+                ariaLabel="Filter tipe laporan"
                 value={type}
-                onChange={(e) => setFilter('Type', e.target.value)}
-                className="cf-filter-select"
-              >
-                <option value="">Semua tipe</option>
-                <option value="LOST">Barang hilang</option>
-                <option value="FOUND">Barang ditemukan</option>
-              </select>
-              <select
-                aria-label="Filter kategori"
+                onChange={(val) => setFilter('Type', val)}
+                options={[
+                  { value: '', label: 'Semua tipe' },
+                  { value: 'LOST', label: 'Barang hilang' },
+                  { value: 'FOUND', label: 'Barang ditemukan' },
+                ]}
+              />
+              <AnimatedSelect
+                ariaLabel="Filter kategori"
                 value={categoryId}
-                onChange={(e) => setFilter('CategoryId', e.target.value)}
-                className="cf-filter-select"
-              >
-                <option value="">Semua kategori</option>
-                {categories.map((c) => (
-                  <option key={c.Id} value={c.Id}>{c.Name}</option>
-                ))}
-              </select>
-              <select
-                aria-label="Urutkan laporan"
+                onChange={(val) => setFilter('CategoryId', val)}
+                options={[
+                  { value: '', label: 'Semua kategori' },
+                  ...categories.map((c) => ({ value: c.Id, label: c.Name })),
+                ]}
+              />
+              <AnimatedSelect
+                ariaLabel="Urutkan laporan"
                 value={sort}
-                onChange={(e) => setFilter('Sort', e.target.value)}
-                className="cf-filter-select"
-              >
-                <option value="newest">Paling baru</option>
-                <option value="oldest">Paling lama</option>
-              </select>
+                onChange={(val) => setFilter('Sort', val)}
+                options={[
+                  { value: 'newest', label: 'Paling baru' },
+                  { value: 'oldest', label: 'Paling lama' },
+                ]}
+              />
             </div>
           </div>
 
@@ -217,6 +225,14 @@ const Reports: React.FC = () => {
                   </button>
                 </span>
               )}
+              {status && (
+                <span className="cf-chip">
+                  Status: {STATUS_LABELS[status] || status}
+                  <button type="button" onClick={() => setFilter('Status', '')} aria-label="Hapus filter status">
+                    <X size={13} />
+                  </button>
+                </span>
+              )}
               {categoryId && (
                 <span className="cf-chip">
                   Kategori: {activeCategoryName || categoryId}
@@ -225,6 +241,13 @@ const Reports: React.FC = () => {
                   </button>
                 </span>
               )}
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="text-xs font-bold text-[#B84330] hover:underline bg-transparent border-0 cursor-pointer px-1"
+              >
+                Reset semua
+              </button>
             </div>
           )}
         </section>
@@ -234,7 +257,11 @@ const Reports: React.FC = () => {
           <div>
             <strong>{search ? `Hasil untuk “${search}”` : 'Semua laporan'}</strong>
             <div className="cf-results-meta mt-0.5">
-              {reports ? `${reports.Total} laporan ditemukan` : 'Mengambil data laporan...'}
+              {error
+                ? 'Gagal memuat data laporan'
+                : reports
+                  ? `${reports.Total} laporan ditemukan`
+                  : 'Mengambil data laporan...'}
             </div>
           </div>
           <span className="cf-results-meta">

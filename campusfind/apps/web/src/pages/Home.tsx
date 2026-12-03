@@ -182,27 +182,38 @@ const Home: React.FC = () => {
 
       {/* ── STATISTICS STRIP ──────────────────────────────────────────────── */}
       <section className="cf-stat-strip" aria-label="Statistik laporan CampusFind">
-        <div className="cf-stat">
-          <span className="cf-stat-icon lost"><AlertTriangle size={22} /></span>
-          <div>
+        <Link to="/reports?Type=LOST&Status=OPEN" className="cf-stat">
+          <span className="cf-stat-icon lost" aria-hidden="true">
+            <AlertTriangle size={22} />
+          </span>
+          <div className="cf-stat-content">
             <strong>{loading ? '—' : (stats?.OpenLostReports ?? 0)}</strong>
-            <span>Laporan hilang aktif</span>
+            <span className="cf-stat-label">Laporan hilang aktif</span>
           </div>
-        </div>
-        <div className="cf-stat">
-          <span className="cf-stat-icon found"><PackageCheck size={22} /></span>
-          <div>
+          <ArrowUpRight size={17} className="cf-stat-arrow" aria-hidden="true" />
+        </Link>
+
+        <Link to="/reports?Type=FOUND&Status=OPEN" className="cf-stat">
+          <span className="cf-stat-icon found" aria-hidden="true">
+            <PackageCheck size={22} />
+          </span>
+          <div className="cf-stat-content">
             <strong>{loading ? '—' : (stats?.OpenFoundReports ?? 0)}</strong>
-            <span>Barang ditemukan</span>
+            <span className="cf-stat-label">Barang ditemukan</span>
           </div>
-        </div>
-        <div className="cf-stat">
-          <span className="cf-stat-icon returned"><CheckCircle2 size={22} /></span>
-          <div>
+          <ArrowUpRight size={17} className="cf-stat-arrow" aria-hidden="true" />
+        </Link>
+
+        <Link to="/reports?Status=RETURNED" className="cf-stat">
+          <span className="cf-stat-icon returned" aria-hidden="true">
+            <CheckCircle2 size={22} />
+          </span>
+          <div className="cf-stat-content">
             <strong>{loading ? '—' : (stats?.CompletedHandovers ?? 0)}</strong>
-            <span>Barang kembali ke pemilik</span>
+            <span className="cf-stat-label">Barang kembali ke pemilik</span>
           </div>
-        </div>
+          <ArrowUpRight size={17} className="cf-stat-arrow" aria-hidden="true" />
+        </Link>
       </section>
 
       {/* ── RECENT REPORTS GALLERY ────────────────────────────────────────── */}

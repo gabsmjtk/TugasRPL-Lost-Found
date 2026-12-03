@@ -11,7 +11,7 @@ router.get('/', getPublicReports);
 router.get('/:id', optionalAuthenticate, getReportById);
 
 router.post('/', authenticate, upload.array('images', 3), createReport);
-router.put('/:id', authenticate, updateReport);
+router.put('/:id', authenticate, upload.array('images', 3), updateReport);
 router.delete('/:id', authenticate, deleteReport);
 router.post('/:id/mark-found', authenticate, markFound);
 router.post('/:id/claims', authenticate, submitClaim);

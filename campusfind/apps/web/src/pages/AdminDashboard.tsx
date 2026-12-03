@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import api from '../services/api';
 import { getImageUrl } from '../utils/imageUrl';
@@ -7,7 +7,8 @@ import StatusBadge from '../components/StatusBadge';
 import {
   LayoutDashboard, FileText, Send, Users, Tag, Loader2,
   AlertCircle, CheckCircle2, XCircle, ChevronRight,
-  Shield, AlertTriangle, Package, RefreshCw, Plus, X, Pencil, Handshake
+  Shield, AlertTriangle, Package, RefreshCw, Plus, X, Pencil,
+  Handshake, ArrowUpRight, Filter
 } from 'lucide-react';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -34,13 +35,45 @@ interface DashboardData {
 interface Category { Id: string; Name: string; Description?: string; IsActive: boolean; }
 interface User { Id: string; Name: string; Email: string; StudentNumber?: string; Role: string; IsActive: boolean; }
 
-type Tab = 'dashboard' | 'reports' | 'claims' | 'handovers' | 'categories' | 'users';
+type Tab = 'dashboard' | 'reports' | 'claims' | 'categories' | 'users';
+
+const VALID_TABS: Tab[] = ['dashboard', 'reports', 'claims', 'categories', 'users'];
+
+const REPORT_STATUS_OPTIONS = [
+  { value: '', label: 'Semua' },
+  { value: 'PENDING', label: 'Menunggu' },
+  { value: 'OPEN', label: 'Aktif' },
+  { value: 'RETURNED', label: 'Dikembalikan' },
+  { value: 'REJECTED', label: 'Ditolak' },
+];
+
+const CLAIM_STATUS_OPTIONS = [
+  { value: '', label: 'Semua' },
+  { value: 'PENDING', label: 'Menunggu' },
+  { value: 'APPROVED', label: 'Disetujui' },
+  { value: 'COMPLETED', label: 'Selesai' },
+  { value: 'REJECTED', label: 'Ditolak' },
+];
+
+const STATUS_LABEL_MAP: Record<string, string> = {
+  PENDING: 'Menunggu (PENDING)',
+  OPEN: 'Aktif (OPEN)',
+  RETURNED: 'Dikembalikan (RETURNED)',
+  REJECTED: 'Ditolak (REJECTED)',
+  APPROVED: 'Disetujui (APPROVED)',
+  COMPLETED: 'Selesai (COMPLETED)',
+};
 
 // ─── Admin Dashboard ──────────────────────────────────────────────────────────
 const AdminDashboard: React.FC = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const [tab, setTab] = useState<Tab>('dashboard');
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const rawTab = searchParams.get('tab') as Tab | null;
+  const tab: Tab = rawTab && VALID_TABS.includes(rawTab) ? rawTab : 'dashboard';
+  const statusFilter = searchParams.get('status') || '';
+
   const [dashData, setDashData] = useState<DashboardData | null>(null);
   const [reports, setReports] = useState<{ Data: Report[]; Total: number; TotalPages: number; } | null>(null);
   const [claims, setClaims] = useState<{ Data: Claim[]; Total: number; TotalPages: number; } | null>(null);
@@ -57,6 +90,20 @@ const AdminDashboard: React.FC = () => {
   const [modalLoading, setModalLoading] = useState(false);
   const [modalError, setModalError] = useState('');
 
+  const navigateAdmin = useCallback(
+    (nextTab: Tab, nextStatus = '') => {
+      const next = new URLSearchParams();
+      if (nextTab !== 'dashboard') {
+        next.set('tab', nextTab);
+      }
+      if (nextStatus && (nextTab === 'reports' || nextTab === 'claims')) {
+        next.set('status', nextStatus);
+      }
+      setSearchParams(next);
+    },
+    [setSearchParams]
+  );
+
   useEffect(() => {
     if (!user || user.Role !== 'ADMIN') { navigate('/'); return; }
   }, [user, navigate]);
@@ -70,19 +117,23 @@ const AdminDashboard: React.FC = () => {
     finally { setLoading(false); }
   }, []);
 
-  const fetchReports = useCallback(async () => {
+  const fetchReports = useCallback(async (status = '') => {
     setLoading(true); setError('');
     try {
-      const res = await api.get('/admin/reports?PageSize=20');
+      const params = new URLSearchParams({ PageSize: '20' });
+      if (status) params.set('Status', status);
+      const res = await api.get(`/admin/reports?${params.toString()}`);
       setReports(res.data);
     } catch { setError('Gagal memuat laporan'); }
     finally { setLoading(false); }
   }, []);
 
-  const fetchClaims = useCallback(async () => {
+  const fetchClaims = useCallback(async (status = '') => {
     setLoading(true); setError('');
     try {
-      const res = await api.get('/admin/claims?PageSize=20');
+      const params = new URLSearchParams({ PageSize: '20' });
+      if (status) params.set('Status', status);
+      const res = await api.get(`/admin/claims?${params.toString()}`);
       setClaims(res.data);
     } catch { setError('Gagal memuat klaim'); }
     finally { setLoading(false); }
@@ -107,17 +158,18 @@ const AdminDashboard: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    if (tab === 'dashboard') fetchDashboard();
-    else if (tab === 'reports') fetchReports();
-    else if (tab === 'claims') fetchClaims();
-    else if (tab === 'categories') fetchCategories();
-    else if (tab === 'users') fetchUsers();
-  }, [tab, fetchDashboard, fetchReports, fetchClaims, fetchCategories, fetchUsers]);
+    if (!user || user.Role !== 'ADMIN') return;
+    if (tab === 'dashboard') void fetchDashboard();
+    else if (tab === 'reports') void fetchReports(statusFilter);
+    else if (tab === 'claims') void fetchClaims(statusFilter);
+    else if (tab === 'categories') void fetchCategories();
+    else if (tab === 'users') void fetchUsers();
+  }, [tab, statusFilter, user, fetchDashboard, fetchReports, fetchClaims, fetchCategories, fetchUsers]);
 
   const refreshCurrentTab = () => {
     if (tab === 'dashboard') void fetchDashboard();
-    else if (tab === 'reports') void fetchReports();
-    else if (tab === 'claims') void fetchClaims();
+    else if (tab === 'reports') void fetchReports(statusFilter);
+    else if (tab === 'claims') void fetchClaims(statusFilter);
     else if (tab === 'categories') void fetchCategories();
     else if (tab === 'users') void fetchUsers();
   };
@@ -130,7 +182,8 @@ const AdminDashboard: React.FC = () => {
     try {
       await api.patch(`/admin/reports/${verifyModal.report.Id}/verify`, verifyForm);
       setVerifyModal(null);
-      fetchDashboard(); if (tab === 'reports') fetchReports();
+      if (tab === 'reports') void fetchReports(statusFilter);
+      else void fetchDashboard();
     } catch (e: any) { setModalError(e.response?.data?.Message || 'Gagal'); }
     finally { setModalLoading(false); }
   };
@@ -143,7 +196,8 @@ const AdminDashboard: React.FC = () => {
     try {
       await api.patch(`/admin/claims/${claimModal.claim.Id}/decision`, claimForm);
       setClaimModal(null);
-      fetchDashboard(); if (tab === 'claims') fetchClaims();
+      if (tab === 'claims') void fetchClaims(statusFilter);
+      else void fetchDashboard();
     } catch (e: any) { setModalError(e.response?.data?.Message || 'Gagal'); }
     finally { setModalLoading(false); }
   };
@@ -160,7 +214,8 @@ const AdminDashboard: React.FC = () => {
         ...handoverForm,
       });
       setHandoverModal(null);
-      fetchDashboard(); if (tab === 'claims') fetchClaims();
+      if (tab === 'claims') void fetchClaims(statusFilter);
+      else void fetchDashboard();
     } catch (e: any) { setModalError(e.response?.data?.Message || 'Gagal'); }
     finally { setModalLoading(false); }
   };
@@ -175,7 +230,7 @@ const AdminDashboard: React.FC = () => {
       } else {
         await api.post('/admin/categories', catForm);
       }
-      setCatModal(null); fetchCategories();
+      setCatModal(null); void fetchCategories();
     } catch (e: any) { setModalError(e.response?.data?.Message || 'Gagal'); }
     finally { setModalLoading(false); }
   };
@@ -183,7 +238,7 @@ const AdminDashboard: React.FC = () => {
   const toggleCat = async (cat: Category) => {
     try {
       await api.patch(`/admin/categories/${cat.Id}/active`, { IsActive: !cat.IsActive });
-      fetchCategories();
+      void fetchCategories();
     } catch { alert('Gagal mengubah status kategori'); }
   };
 
@@ -192,7 +247,7 @@ const AdminDashboard: React.FC = () => {
     if (!window.confirm(`${u.IsActive ? 'Nonaktifkan' : 'Aktifkan'} akun ${u.Name}?`)) return;
     try {
       await api.patch(`/admin/users/${u.Id}/active`, { IsActive: !u.IsActive });
-      fetchUsers();
+      void fetchUsers();
     } catch { alert('Gagal mengubah status pengguna'); }
   };
 
@@ -203,6 +258,39 @@ const AdminDashboard: React.FC = () => {
     { key: 'categories', label: 'Kategori', icon: Tag },
     { key: 'users', label: 'Pengguna', icon: Users },
   ];
+
+  const kpiCards = dashData
+    ? [
+        {
+          label: 'Laporan Pending',
+          value: dashData.Summary.PendingReportsCount,
+          tone: 'amber',
+          icon: AlertTriangle,
+          onClick: () => navigateAdmin('reports', 'PENDING'),
+        },
+        {
+          label: 'Laporan Aktif',
+          value: dashData.Summary.OpenReportsCount,
+          tone: 'forest',
+          icon: Package,
+          onClick: () => navigateAdmin('reports', 'OPEN'),
+        },
+        {
+          label: 'Klaim Pending',
+          value: dashData.Summary.PendingClaimsCount,
+          tone: 'coral',
+          icon: Send,
+          onClick: () => navigateAdmin('claims', 'PENDING'),
+        },
+        {
+          label: 'Barang Dikembalikan',
+          value: dashData.Summary.ReturnedItemsCount,
+          tone: 'lime',
+          icon: CheckCircle2,
+          onClick: () => navigateAdmin('reports', 'RETURNED'),
+        },
+      ]
+    : [];
 
   return (
     <div className="cf-workspace cf-section">
@@ -243,7 +331,7 @@ const AdminDashboard: React.FC = () => {
             type="button"
             role="tab"
             aria-selected={tab === key}
-            onClick={() => setTab(key)}
+            onClick={() => navigateAdmin(key, '')}
             className={`cf-tab ${tab === key ? 'active' : ''}`}
           >
             <Icon size={16} />
@@ -263,7 +351,7 @@ const AdminDashboard: React.FC = () => {
       )}
 
       {loading ? (
-        <div className="space-y-6" aria-label="Memuat data admin">
+        <div className="space-y-6" role="status" aria-label="Memuat data admin">
           <div className="cf-kpi-grid-4">
             {[1, 2, 3, 4].map((i) => <div key={i} className="cf-skeleton-box h-28 rounded-2xl" />)}
           </div>
@@ -275,21 +363,24 @@ const AdminDashboard: React.FC = () => {
           {tab === 'dashboard' && dashData && (
             <div className="space-y-6">
               <div className="cf-kpi-grid-4">
-                {[
-                  { label: 'Laporan Pending', value: dashData.Summary.PendingReportsCount, tone: 'amber', icon: AlertTriangle },
-                  { label: 'Laporan Aktif', value: dashData.Summary.OpenReportsCount, tone: 'forest', icon: Package },
-                  { label: 'Klaim Pending', value: dashData.Summary.PendingClaimsCount, tone: 'coral', icon: Send },
-                  { label: 'Barang Dikembalikan', value: dashData.Summary.ReturnedItemsCount, tone: 'lime', icon: CheckCircle2 },
-                ].map(({ label, value, tone, icon: Icon }) => (
-                  <div key={label} className="cf-kpi-card">
+                {kpiCards.map(({ label, value, tone, icon: Icon, onClick }) => (
+                  <button
+                    key={label}
+                    type="button"
+                    onClick={onClick}
+                    className="cf-kpi-card cf-kpi-interactive"
+                  >
                     <div className="cf-kpi-top">
-                      <span className={`cf-kpi-icon ${tone}`}>
+                      <span className={`cf-kpi-icon ${tone}`} aria-hidden="true">
                         <Icon size={20} />
                       </span>
                       <span className="cf-kpi-value">{value}</span>
                     </div>
-                    <p className="cf-kpi-label">{label}</p>
-                  </div>
+                    <div className="cf-kpi-footer">
+                      <span className="cf-kpi-label">{label}</span>
+                      <ArrowUpRight size={16} className="cf-kpi-arrow" aria-hidden="true" />
+                    </div>
+                  </button>
                 ))}
               </div>
 
@@ -301,7 +392,7 @@ const AdminDashboard: React.FC = () => {
                       <span className="cf-kicker">Antrean Moderasi</span>
                       <h2 className="cf-panel-title">Laporan Menunggu Verifikasi</h2>
                     </div>
-                    <button type="button" onClick={() => setTab('reports')} className="cf-panel-link">
+                    <button type="button" onClick={() => navigateAdmin('reports', 'PENDING')} className="cf-panel-link">
                       Lihat semua <ChevronRight size={14} />
                     </button>
                   </div>
@@ -357,7 +448,7 @@ const AdminDashboard: React.FC = () => {
                       <span className="cf-kicker !text-[#B84330]">Verifikasi Kepemilikan</span>
                       <h2 className="cf-panel-title">Klaim Menunggu Keputusan</h2>
                     </div>
-                    <button type="button" onClick={() => setTab('claims')} className="cf-panel-link">
+                    <button type="button" onClick={() => navigateAdmin('claims', 'PENDING')} className="cf-panel-link">
                       Lihat semua <ChevronRight size={14} />
                     </button>
                   </div>
@@ -395,143 +486,217 @@ const AdminDashboard: React.FC = () => {
           {/* ── REPORTS TABLE TAB ─────────────────────────────────────────── */}
           {tab === 'reports' && reports && (
             <section className="cf-panel">
-              <div className="cf-panel-head">
+              <div className="cf-panel-head flex-wrap">
                 <div>
                   <span className="cf-kicker">Manajemen Data</span>
                   <h2 className="cf-panel-title">Semua Laporan ({reports.Total})</h2>
                 </div>
-              </div>
-              <div className="overflow-x-auto">
-                <table className="cf-table">
-                  <thead>
-                    <tr>
-                      <th>Laporan</th>
-                      <th>Tipe</th>
-                      <th>Status</th>
-                      <th>Pelapor</th>
-                      <th>Tanggal</th>
-                      <th>Aksi</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {reports.Data.map(r => (
-                      <tr key={r.Id}>
-                        <td className="max-w-xs">
-                          <div className="flex items-center gap-3">
-                            {r.ImageUrl && (
-                              <img
-                                src={getImageUrl(r.ImageUrl)}
-                                alt={r.Title}
-                                className="w-10 h-10 rounded-lg object-cover bg-[#E6EAE0] shrink-0"
-                              />
-                            )}
-                            <div className="min-w-0">
-                              <p className="m-0 font-bold text-[#102820] line-clamp-1">{r.Title}</p>
-                              <p className="m-0 text-xs text-[#7B8880] truncate">{r.Location}</p>
-                            </div>
-                          </div>
-                        </td>
-                        <td>
-                          <span
-                            className={`text-[11px] font-extrabold uppercase px-2.5 py-1 rounded-full border ${
-                              r.Type === 'LOST'
-                                ? 'bg-[#FFF0EC] text-[#B84330] border-[#F5C6BF]'
-                                : 'bg-[#EEF6DC] text-[#2B501C] border-[#D5E6B1]'
-                            }`}
-                          >
-                            {r.Type === 'LOST' ? 'Hilang' : 'Temuan'}
-                          </span>
-                        </td>
-                        <td><StatusBadge status={r.Status} size="sm" /></td>
-                        <td className="text-xs font-medium text-[#5C6B63]">{r.ReporterName}</td>
-                        <td className="text-xs font-medium text-[#7B8880] whitespace-nowrap">
-                          {new Date(r.CreatedAt).toLocaleDateString('id-ID')}
-                        </td>
-                        <td>
-                          {r.Status === 'PENDING' ? (
-                            <button
-                              type="button"
-                              onClick={() => { setVerifyModal({ report: r }); setVerifyForm({ Status: 'OPEN', ModeratorNote: '' }); setModalError(''); }}
-                              className="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-[#102820] text-[#D8FF69] hover:bg-[#1C4236] border-0 cursor-pointer transition-colors"
-                            >
-                              Verifikasi
-                            </button>
-                          ) : (
-                            <span className="text-xs text-[#7B8880]">—</span>
-                          )}
-                        </td>
-                      </tr>
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="cf-type-pills" role="group" aria-label="Filter status laporan">
+                    {REPORT_STATUS_OPTIONS.map((opt) => (
+                      <button
+                        key={opt.value || 'ALL'}
+                        type="button"
+                        onClick={() => navigateAdmin('reports', opt.value)}
+                        className={`cf-type-pill ${statusFilter === opt.value ? 'active' : ''}`}
+                      >
+                        {opt.label}
+                      </button>
                     ))}
-                  </tbody>
-                </table>
+                  </div>
+                </div>
               </div>
+
+              {statusFilter && (
+                <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-3 bg-[#F6F5EF] border-b border-[#152C27]/10">
+                  <div className="flex items-center gap-2 text-xs font-bold text-[#102820]">
+                    <Filter size={13} className="text-[#486E34]" />
+                    <span>Filter aktif: Status {STATUS_LABEL_MAP[statusFilter] || statusFilter}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => navigateAdmin('reports', '')}
+                    className="inline-flex items-center gap-1.5 text-xs font-bold text-[#B84330] hover:underline bg-transparent border-0 cursor-pointer"
+                  >
+                    <X size={13} /> Tampilkan Semua
+                  </button>
+                </div>
+              )}
+
+              {reports.Data.length === 0 ? (
+                <div className="p-12 text-center text-sm text-[#7B8880]">
+                  Tidak ada laporan untuk filter status ini.
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="cf-table">
+                    <thead>
+                      <tr>
+                        <th>Laporan</th>
+                        <th>Tipe</th>
+                        <th>Status</th>
+                        <th>Pelapor</th>
+                        <th>Tanggal</th>
+                        <th>Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {reports.Data.map(r => (
+                        <tr key={r.Id}>
+                          <td className="max-w-xs">
+                            <div className="flex items-center gap-3">
+                              {r.ImageUrl && (
+                                <img
+                                  src={getImageUrl(r.ImageUrl)}
+                                  alt={r.Title}
+                                  className="w-10 h-10 rounded-lg object-cover bg-[#E6EAE0] shrink-0"
+                                />
+                              )}
+                              <div className="min-w-0">
+                                <p className="m-0 font-bold text-[#102820] line-clamp-1">{r.Title}</p>
+                                <p className="m-0 text-xs text-[#7B8880] truncate">{r.Location}</p>
+                              </div>
+                            </div>
+                          </td>
+                          <td>
+                            <span
+                              className={`text-[11px] font-extrabold uppercase px-2.5 py-1 rounded-full border ${
+                                r.Type === 'LOST'
+                                  ? 'bg-[#FFF0EC] text-[#B84330] border-[#F5C6BF]'
+                                  : 'bg-[#EEF6DC] text-[#2B501C] border-[#D5E6B1]'
+                              }`}
+                            >
+                              {r.Type === 'LOST' ? 'Hilang' : 'Temuan'}
+                            </span>
+                          </td>
+                          <td><StatusBadge status={r.Status} size="sm" /></td>
+                          <td className="text-xs font-medium text-[#5C6B63]">{r.ReporterName}</td>
+                          <td className="text-xs font-medium text-[#7B8880] whitespace-nowrap">
+                            {new Date(r.CreatedAt).toLocaleDateString('id-ID')}
+                          </td>
+                          <td>
+                            {r.Status === 'PENDING' ? (
+                              <button
+                                type="button"
+                                onClick={() => { setVerifyModal({ report: r }); setVerifyForm({ Status: 'OPEN', ModeratorNote: '' }); setModalError(''); }}
+                                className="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-[#102820] text-[#D8FF69] hover:bg-[#1C4236] border-0 cursor-pointer transition-colors"
+                              >
+                                Verifikasi
+                              </button>
+                            ) : (
+                              <span className="text-xs text-[#7B8880]">—</span>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </section>
           )}
 
           {/* ── CLAIMS TABLE TAB ──────────────────────────────────────────── */}
           {tab === 'claims' && claims && (
             <section className="cf-panel">
-              <div className="cf-panel-head">
+              <div className="cf-panel-head flex-wrap">
                 <div>
                   <span className="cf-kicker">Verifikasi &amp; Serah Terima</span>
                   <h2 className="cf-panel-title">Semua Klaim ({claims.Total})</h2>
                 </div>
-              </div>
-              <div className="overflow-x-auto">
-                <table className="cf-table">
-                  <thead>
-                    <tr>
-                      <th>Laporan</th>
-                      <th>Pemohon</th>
-                      <th>Status</th>
-                      <th>Tanggal</th>
-                      <th>Aksi</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {claims.Data.map(c => (
-                      <tr key={c.Id}>
-                        <td className="max-w-xs">
-                          <p className="m-0 font-bold text-[#102820] line-clamp-1">{c.ReportTitle}</p>
-                        </td>
-                        <td className="text-xs text-[#5C6B63]">
-                          <div className="font-bold text-[#102820]">{c.ClaimantName}</div>
-                          <div className="text-[#7B8880]">{c.ContactPhone}</div>
-                        </td>
-                        <td><StatusBadge status={c.Status} size="sm" /></td>
-                        <td className="text-xs text-[#7B8880] whitespace-nowrap">
-                          {new Date(c.CreatedAt).toLocaleDateString('id-ID')}
-                        </td>
-                        <td>
-                          <div className="flex items-center gap-2">
-                            {c.Status === 'PENDING' && (
-                              <button
-                                type="button"
-                                onClick={() => { setClaimModal({ claim: c }); setClaimForm({ Status: 'APPROVED', DecisionNote: '' }); setModalError(''); }}
-                                className="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-[#FF785F] text-white hover:bg-[#F0644A] border-0 cursor-pointer transition-colors"
-                              >
-                                Putuskan
-                              </button>
-                            )}
-                            {c.Status === 'APPROVED' && (
-                              <button
-                                type="button"
-                                onClick={() => { setHandoverModal({ claim: c }); setHandoverForm({ RecipientName: '', HandoverLocation: '', Note: '' }); setModalError(''); }}
-                                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold bg-[#102820] text-[#D8FF69] hover:bg-[#1C4236] border-0 cursor-pointer transition-colors"
-                              >
-                                <Handshake size={13} /> Handover
-                              </button>
-                            )}
-                            {c.Status !== 'PENDING' && c.Status !== 'APPROVED' && (
-                              <span className="text-xs text-[#7B8880]">—</span>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="cf-type-pills" role="group" aria-label="Filter status klaim">
+                    {CLAIM_STATUS_OPTIONS.map((opt) => (
+                      <button
+                        key={opt.value || 'ALL'}
+                        type="button"
+                        onClick={() => navigateAdmin('claims', opt.value)}
+                        className={`cf-type-pill ${statusFilter === opt.value ? 'active' : ''}`}
+                      >
+                        {opt.label}
+                      </button>
                     ))}
-                  </tbody>
-                </table>
+                  </div>
+                </div>
               </div>
+
+              {statusFilter && (
+                <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-3 bg-[#F6F5EF] border-b border-[#152C27]/10">
+                  <div className="flex items-center gap-2 text-xs font-bold text-[#102820]">
+                    <Filter size={13} className="text-[#486E34]" />
+                    <span>Filter aktif: Status {STATUS_LABEL_MAP[statusFilter] || statusFilter}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => navigateAdmin('claims', '')}
+                    className="inline-flex items-center gap-1.5 text-xs font-bold text-[#B84330] hover:underline bg-transparent border-0 cursor-pointer"
+                  >
+                    <X size={13} /> Tampilkan Semua
+                  </button>
+                </div>
+              )}
+
+              {claims.Data.length === 0 ? (
+                <div className="p-12 text-center text-sm text-[#7B8880]">
+                  Tidak ada klaim untuk filter status ini.
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="cf-table">
+                    <thead>
+                      <tr>
+                        <th>Laporan</th>
+                        <th>Pemohon</th>
+                        <th>Status</th>
+                        <th>Tanggal</th>
+                        <th>Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {claims.Data.map(c => (
+                        <tr key={c.Id}>
+                          <td className="max-w-xs">
+                            <p className="m-0 font-bold text-[#102820] line-clamp-1">{c.ReportTitle}</p>
+                          </td>
+                          <td className="text-xs text-[#5C6B63]">
+                            <div className="font-bold text-[#102820]">{c.ClaimantName}</div>
+                            <div className="text-[#7B8880]">{c.ContactPhone}</div>
+                          </td>
+                          <td><StatusBadge status={c.Status} size="sm" /></td>
+                          <td className="text-xs text-[#7B8880] whitespace-nowrap">
+                            {new Date(c.CreatedAt).toLocaleDateString('id-ID')}
+                          </td>
+                          <td>
+                            <div className="flex items-center gap-2">
+                              {c.Status === 'PENDING' && (
+                                <button
+                                  type="button"
+                                  onClick={() => { setClaimModal({ claim: c }); setClaimForm({ Status: 'APPROVED', DecisionNote: '' }); setModalError(''); }}
+                                  className="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-[#FF785F] text-white hover:bg-[#F0644A] border-0 cursor-pointer transition-colors"
+                                >
+                                  Putuskan
+                                </button>
+                              )}
+                              {c.Status === 'APPROVED' && (
+                                <button
+                                  type="button"
+                                  onClick={() => { setHandoverModal({ claim: c }); setHandoverForm({ RecipientName: '', HandoverLocation: '', Note: '' }); setModalError(''); }}
+                                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold bg-[#102820] text-[#D8FF69] hover:bg-[#1C4236] border-0 cursor-pointer transition-colors"
+                                >
+                                  <Handshake size={13} /> Handover
+                                </button>
+                              )}
+                              {c.Status !== 'PENDING' && c.Status !== 'APPROVED' && (
+                                <span className="text-xs text-[#7B8880]">—</span>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </section>
           )}
 

@@ -17,6 +17,7 @@ vi.mock('react-router-dom', async () => {
 });
 
 vi.mock('../services/api', () => ({
+  BACKEND_URL: 'https://campusfind-api.example',
   default: {
     get: vi.fn(),
     put: vi.fn(),
@@ -209,5 +210,87 @@ describe('EditReport Page', () => {
       expect(screen.getByText('Gagal menyimpan perubahan ke server')).toBeTruthy();
     });
     expect(mockNavigate).not.toHaveBeenCalled();
+  });
+
+  it('renders existing photos and uploads new photos as FormData while enforcing max 3 total', async () => {
+    const originalCreateObjectURL = URL.createObjectURL;
+    const originalRevokeObjectURL = URL.revokeObjectURL;
+    URL.createObjectURL = vi.fn(() => 'blob:mock-preview');
+    URL.revokeObjectURL = vi.fn();
+
+    try {
+      const reportWithOneImage = {
+        ...mockReport,
+        Images: [
+          {
+            Id: 'img-1',
+            FileName: 'existing-1.jpg',
+            ImageUrl: 'https://storage.example/existing-1.jpg',
+            SortOrder: 0,
+          },
+        ],
+      };
+
+      vi.mocked(api.get).mockImplementation((url: string) => {
+        if (url === '/categories') return Promise.resolve({ data: mockCategories });
+        if (url === '/reports/rep-1') return Promise.resolve({ data: reportWithOneImage });
+        return Promise.reject(new Error('Unexpected URL'));
+      });
+      vi.mocked(api.put).mockResolvedValueOnce({ data: reportWithOneImage });
+
+      const { container } = renderEditReport();
+
+      await waitFor(() => {
+        expect(screen.getByText('03 · Dokumentasi Foto')).toBeTruthy();
+      });
+
+      // Existing photo is rendered and preserved
+      expect(screen.getByAltText('Foto laporan 1')).toBeTruthy();
+      expect(screen.getByText('1/3 foto')).toBeTruthy();
+
+      const fileInput = container.querySelector('#edit-report-photos') as HTMLInputElement;
+
+      // Reject invalid file format
+      const invalidFile = new File(['bad'], 'dokumen.pdf', { type: 'application/pdf' });
+      fireEvent.change(fileInput, { target: { files: [invalidFile] } });
+      expect(screen.getByText(/Format file "dokumen.pdf" tidak didukung/i)).toBeTruthy();
+
+      // Add 2 valid new photos (1 existing + 2 new = 3 max)
+      const file1 = new File(['abc'], 'foto-depan.jpg', { type: 'image/jpeg' });
+      const file2 = new File(['defg'], 'foto-samping.png', { type: 'image/png' });
+      fireEvent.change(fileInput, { target: { files: [file1, file2] } });
+
+      expect(screen.getByText('foto-depan.jpg')).toBeTruthy();
+      expect(screen.getByText('foto-samping.png')).toBeTruthy();
+      expect(screen.getByText('3/3 foto')).toBeTruthy();
+      expect(screen.getByText(/Batas maksimum 3 foto per laporan telah tercapai/i)).toBeTruthy();
+      expect((screen.getByRole('button', { name: /Pilih Foto/i }) as HTMLButtonElement).disabled).toBe(true);
+
+      // Cancel one new photo -> slot reopens (2/3 foto)
+      fireEvent.click(screen.getByRole('button', { name: 'Batalkan foto foto-samping.png' }));
+      expect(screen.queryByText('foto-samping.png')).toBeNull();
+      expect(screen.getByText('2/3 foto')).toBeTruthy();
+      expect((screen.getByRole('button', { name: /Pilih Foto/i }) as HTMLButtonElement).disabled).toBe(false);
+
+      // Submit with 1 new photo -> uses FormData multipart upload
+      const form = container.querySelector('form') as HTMLFormElement;
+      fireEvent.submit(form);
+
+      await waitFor(() => {
+        expect(api.put).toHaveBeenCalledWith(
+          '/reports/rep-1',
+          expect.any(FormData),
+          { headers: { 'Content-Type': 'multipart/form-data' } }
+        );
+        expect(mockNavigate).toHaveBeenCalledWith('/reports/rep-1');
+      });
+
+      const submittedFormData = vi.mocked(api.put).mock.calls[0][1] as FormData;
+      expect(submittedFormData.get('Title')).toBe('Dompet Kulit Hitam');
+      expect(submittedFormData.getAll('images')).toHaveLength(1);
+    } finally {
+      URL.createObjectURL = originalCreateObjectURL;
+      URL.revokeObjectURL = originalRevokeObjectURL;
+    }
   });
 });

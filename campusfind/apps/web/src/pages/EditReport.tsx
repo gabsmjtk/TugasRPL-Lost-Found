@@ -1,20 +1,59 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import api from '../services/api';
 import { useAuth } from '../contexts/AuthContext';
-import { ArrowLeft, Loader2, AlertCircle, Save } from 'lucide-react';
+import { validateImageFile } from '../utils/fileValidation';
+import { getImageUrl } from '../utils/imageUrl';
+import {
+  ArrowLeft,
+  Loader2,
+  AlertCircle,
+  Save,
+  Upload,
+  X,
+  Image as ImageIcon,
+  CheckCircle2,
+  Info,
+} from 'lucide-react';
 
 interface Category {
   Id: string;
   Name: string;
 }
 
+interface ExistingReportImage {
+  Id: string;
+  FileName: string;
+  FilePath?: string;
+  ImageUrl?: string;
+  SortOrder?: number;
+}
+
+interface PendingNewImage {
+  file: File;
+  previewUrl: string;
+}
+
+const MAX_REPORT_IMAGES = 3;
+
+const formatFileSize = (bytes: number): string => {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+};
+
 const EditReport: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
   const navigate = useNavigate();
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const previewsRef = useRef<string[]>([]);
 
   const [categories, setCategories] = useState<Category[]>([]);
+  const [existingImages, setExistingImages] = useState<ExistingReportImage[]>([]);
+  const [newImages, setNewImages] = useState<PendingNewImage[]>([]);
+  const [isDragging, setIsDragging] = useState(false);
+  const [photoError, setPhotoError] = useState('');
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -28,6 +67,18 @@ const EditReport: React.FC = () => {
     Location: '',
     EventAt: '',
   });
+
+  useEffect(() => {
+    previewsRef.current = newImages.map((item) => item.previewUrl);
+  }, [newImages]);
+
+  useEffect(() => {
+    return () => {
+      if (typeof URL.revokeObjectURL === 'function') {
+        previewsRef.current.forEach((url) => URL.revokeObjectURL(url));
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (!id) return;
@@ -65,6 +116,13 @@ const EditReport: React.FC = () => {
           Location: report.Location || '',
           EventAt: formattedDate,
         });
+
+        const images: ExistingReportImage[] = Array.isArray(report.Images)
+          ? report.Images
+          : report.ImageUrl
+            ? [{ Id: 'legacy-image-0', FileName: report.ImageUrl, ImageUrl: report.ImageUrl }]
+            : [];
+        setExistingImages(images);
       })
       .catch((err) => {
         setError(err.response?.data?.Message || 'Gagal memuat data laporan');
@@ -72,10 +130,88 @@ const EditReport: React.FC = () => {
       .finally(() => setLoading(false));
   }, [id, user]);
 
+  const totalImages = existingImages.length + newImages.length;
+  const remainingSlots = Math.max(0, MAX_REPORT_IMAGES - totalImages);
+
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>
   ) => {
     setForm((p) => ({ ...p, [e.target.name]: e.target.value }));
+  };
+
+  const addSelectedFiles = (fileList: File[]) => {
+    setPhotoError('');
+    if (fileList.length === 0) return;
+
+    if (remainingSlots <= 0) {
+      setPhotoError('Batas maksimum 3 foto per laporan telah tercapai.');
+      return;
+    }
+
+    const validFiles: File[] = [];
+    for (const file of fileList) {
+      const check = validateImageFile(file);
+      if (!check.valid) {
+        setPhotoError(check.error || 'File tidak valid.');
+        return;
+      }
+      validFiles.push(file);
+    }
+
+    if (validFiles.length > remainingSlots) {
+      setPhotoError(
+        `Maksimal 3 foto per laporan. Hanya ${remainingSlots} slot foto yang tersisa.`
+      );
+    }
+
+    const accepted = validFiles.slice(0, remainingSlots).map((file) => ({
+      file,
+      previewUrl: URL.createObjectURL(file),
+    }));
+
+    if (accepted.length > 0) {
+      setNewImages((prev) => [...prev, ...accepted]);
+    }
+  };
+
+  const handleFileInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    addSelectedFiles(files);
+    e.target.value = '';
+  };
+
+  const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    if (remainingSlots > 0 && !submitting) {
+      setIsDragging(true);
+    }
+  };
+
+  const handleDragLeave = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragging(false);
+  };
+
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragging(false);
+    if (remainingSlots <= 0 || submitting) {
+      setPhotoError('Batas maksimum 3 foto per laporan telah tercapai.');
+      return;
+    }
+    const dropped = Array.from(e.dataTransfer.files || []);
+    addSelectedFiles(dropped);
+  };
+
+  const removeNewImage = (index: number) => {
+    setPhotoError('');
+    setNewImages((prev) => {
+      const target = prev[index];
+      if (target && typeof URL.revokeObjectURL === 'function') {
+        URL.revokeObjectURL(target.previewUrl);
+      }
+      return prev.filter((_, idx) => idx !== index);
+    });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -83,12 +219,32 @@ const EditReport: React.FC = () => {
     if (!id) return;
     setSubmitting(true);
     setError('');
+    setPhotoError('');
 
     try {
-      await api.put(`/reports/${id}`, {
-        ...form,
-        EventAt: form.EventAt ? new Date(form.EventAt).toISOString() : undefined,
-      });
+      const eventAtIso = form.EventAt ? new Date(form.EventAt).toISOString() : undefined;
+
+      if (newImages.length > 0) {
+        const formData = new FormData();
+        formData.append('Title', form.Title);
+        formData.append('CategoryId', form.CategoryId);
+        if (form.Brand) formData.append('Brand', form.Brand);
+        if (form.Color) formData.append('Color', form.Color);
+        formData.append('Description', form.Description);
+        formData.append('Location', form.Location);
+        if (eventAtIso) formData.append('EventAt', eventAtIso);
+        newImages.forEach((item) => formData.append('images', item.file));
+
+        await api.put(`/reports/${id}`, formData, {
+          headers: { 'Content-Type': 'multipart/form-data' },
+        });
+      } else {
+        await api.put(`/reports/${id}`, {
+          ...form,
+          EventAt: eventAtIso,
+        });
+      }
+
       navigate(`/reports/${id}`);
     } catch (err: any) {
       setError(err.response?.data?.Message || 'Gagal memperbarui laporan');
@@ -239,13 +395,176 @@ const EditReport: React.FC = () => {
             </div>
           </div>
 
+          <div className="cf-form-section space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="cf-form-section-title !mb-0">03 · Dokumentasi Foto</h2>
+              <span className="cf-photo-count-badge" aria-live="polite">
+                {totalImages}/{MAX_REPORT_IMAGES} foto
+              </span>
+            </div>
+
+            {/* A. Foto saat ini */}
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-sm font-bold text-[#102820] m-0">Foto saat ini</h3>
+                <span className="text-xs font-medium text-[#5C6B63]">
+                  Foto lama tetap dipertahankan
+                </span>
+              </div>
+
+              {existingImages.length > 0 ? (
+                <div className="cf-photo-existing-grid">
+                  {existingImages.map((img, idx) => (
+                    <div key={img.Id || idx} className="cf-photo-existing-card">
+                      <img
+                        src={getImageUrl(img.ImageUrl || img.FileName)}
+                        alt={`Foto laporan ${idx + 1}`}
+                      />
+                      <span className="cf-photo-saved-tag">
+                        <CheckCircle2 size={11} /> Tersimpan
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="cf-photo-empty-note">
+                  <ImageIcon size={16} className="shrink-0 text-[#7B8880]" />
+                  <span>Belum ada foto pada laporan ini.</span>
+                </div>
+              )}
+            </div>
+
+            {/* B. Tambah foto baru */}
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-sm font-bold text-[#102820] m-0">Tambah foto baru</h3>
+                <span className="text-xs font-semibold text-[#5C6B63]">
+                  {remainingSlots > 0
+                    ? `Sisa ${remainingSlots} slot foto`
+                    : 'Batas maksimum 3 foto tercapai'}
+                </span>
+              </div>
+
+              {photoError && (
+                <div className="cf-auth-error" role="alert">
+                  <AlertCircle size={17} className="shrink-0 mt-0.5" />
+                  <span>{photoError}</span>
+                </div>
+              )}
+
+              {remainingSlots === 0 ? (
+                <div className="cf-photo-limit-note" role="status">
+                  <Info size={16} className="shrink-0 mt-0.5" />
+                  <span>
+                    Batas maksimum 3 foto per laporan telah tercapai. Foto yang sudah ada tetap
+                    dipertahankan.
+                  </span>
+                </div>
+              ) : null}
+
+              <div
+                onDragOver={handleDragOver}
+                onDragEnter={handleDragOver}
+                onDragLeave={handleDragLeave}
+                onDrop={handleDrop}
+                className={`cf-dropzone${isDragging ? ' is-dragging' : ''}${
+                  remainingSlots === 0 || submitting ? ' is-disabled' : ''
+                }`}
+              >
+                <input
+                  ref={fileInputRef}
+                  id="edit-report-photos"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  multiple
+                  disabled={remainingSlots === 0 || submitting}
+                  onChange={handleFileInputChange}
+                  className="sr-only"
+                  aria-label="Pilih foto baru untuk laporan"
+                />
+                <div className="cf-dropzone-icon">
+                  <Upload size={20} />
+                </div>
+                <div className="cf-dropzone-copy">
+                  <p className="text-sm font-bold text-[#102820] m-0">
+                    {remainingSlots > 0
+                      ? 'Seret & lepaskan foto di sini, atau pilih dari perangkat'
+                      : 'Slot foto sudah penuh (maksimal 3 foto)'}
+                  </p>
+                  <p className="text-xs font-medium text-[#7B8880] mt-1 mb-0">
+                    Format JPEG, PNG, atau WebP · Maksimal 5 MB per foto
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={remainingSlots === 0 || submitting}
+                  onClick={() => fileInputRef.current?.click()}
+                  className="cf-button cf-button-light !min-h-[40px] !px-4 !text-xs disabled:opacity-50"
+                >
+                  <Upload size={14} />
+                  Pilih Foto
+                </button>
+              </div>
+
+              {newImages.length > 0 && (
+                <div className="cf-photo-new-list" aria-label="Daftar foto baru yang akan diunggah">
+                  {newImages.map((item, idx) => (
+                    <div key={`${item.file.name}-${idx}`} className="cf-photo-new-item">
+                      <img
+                        src={item.previewUrl}
+                        alt={`Preview ${item.file.name}`}
+                        className="cf-photo-new-thumb"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p
+                          className="text-xs font-bold text-[#102820] truncate m-0"
+                          title={item.file.name}
+                        >
+                          {item.file.name}
+                        </p>
+                        <div className="flex items-center gap-2 mt-1">
+                          <span className="text-[11px] font-semibold text-[#5C6B63]">
+                            {formatFileSize(item.file.size)}
+                          </span>
+                          <span className="cf-photo-new-badge">Foto baru</span>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={submitting}
+                        onClick={() => removeNewImage(idx)}
+                        aria-label={`Batalkan foto ${item.file.name}`}
+                        className="cf-photo-new-remove"
+                      >
+                        <X size={14} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {submitting && newImages.length > 0 && (
+                <div className="cf-photo-upload-progress" role="status" aria-live="polite">
+                  <Loader2 size={15} className="animate-spin shrink-0" />
+                  <span>
+                    Mengunggah {newImages.length} foto baru dan menyimpan perubahan...
+                  </span>
+                </div>
+              )}
+            </div>
+          </div>
+
           <div className="flex flex-col-reverse sm:flex-row gap-3 pt-2">
             <Link to={`/reports/${id}`} className="cf-button cf-button-light flex-1">
               Batal
             </Link>
             <button type="submit" disabled={submitting} className="cf-button cf-button-dark flex-1 disabled:opacity-50">
               {submitting ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
-              Simpan Perubahan
+              {submitting
+                ? newImages.length > 0
+                  ? 'Mengunggah Foto...'
+                  : 'Menyimpan...'
+                : 'Simpan Perubahan'}
             </button>
           </div>
         </form>

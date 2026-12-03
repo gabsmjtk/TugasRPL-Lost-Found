@@ -12,7 +12,6 @@
   }
   body {
     @apply antialiased;
-    min-width: 320px;
     background-color: #F6F5EF;
     color: #152C27;
     font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
