@@ -94,21 +94,24 @@ const CreateReport: React.FC = () => {
 
   if (success) {
     return (
-      <div className="cf-form-page"><div className="cf-catalog-empty">
-        <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#eff7da]">
-          <CheckCircle2 className="text-[#52783b]" size={32} />
+      <div className="cf-form-page">
+        <div className="cf-catalog-empty">
+          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#eff7da]">
+            <CheckCircle2 className="text-[#52783b]" size={32} />
+          </div>
+          <h3>Laporan Terkirim!</h3>
+          <p>Laporan Anda sedang menunggu verifikasi admin. Anda akan diarahkan ke halaman laporan...</p>
         </div>
-        <h2>Laporan Terkirim!</h2>
-        <p>Laporan Anda sedang menunggu verifikasi admin. Anda akan diarahkan ke halaman laporan...</p>
       </div>
     );
   }
 
   return (
-    <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-900">Buat Laporan Baru</h1>
-        <p className="text-gray-500 text-sm mt-1">Isi form di bawah ini untuk melaporkan barang hilang atau ditemukan</p>
+    <div className="cf-form-page">
+      <div className="cf-form-heading">
+        <div className="cf-kicker">BAGIKAN INFORMASI</div>
+        <h1>Buat Laporan Baru</h1>
+        <p>Isi form di bawah ini untuk melaporkan barang hilang atau ditemukan.</p>
       </div>
 
       <div className="cf-form-card">
