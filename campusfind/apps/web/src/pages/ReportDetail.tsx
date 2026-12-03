@@ -87,7 +87,7 @@ const ReportDetail: React.FC = () => {
   const canMarkFound = isOwner && report.Type === 'LOST' && report.Status === 'OPEN';
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <div className="cf-detail-page max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       <Link to="/reports" className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-emerald-600 mb-6 transition-colors">
         <ArrowLeft size={16} /> Kembali ke Daftar Laporan
       </Link>
