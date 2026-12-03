@@ -1,7 +1,10 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import api from '../services/api';
-import { Mail, Lock, AlertCircle, ArrowRight, User, Hash, HeartHandshake } from 'lucide-react';
+import {
+  Mail, Lock, AlertCircle, ArrowRight, User, Hash,
+  HeartHandshake, CheckCircle2, Loader2
+} from 'lucide-react';
 
 const Register: React.FC = () => {
   const [formData, setFormData] = useState({
@@ -42,69 +45,143 @@ const Register: React.FC = () => {
     <div className="cf-auth">
       <div className="cf-auth-layout">
         <aside className="cf-auth-aside">
-          <div>
-            <div className="cf-eyebrow"><span className="cf-eyebrow-dot" /> JOIN THE NETWORK</div>
-            <h1>Jadilah bagian dari cerita baik di kampus.</h1>
-            <p>Buat akun untuk mengirim laporan, mengajukan klaim kepemilikan, dan mengikuti perkembangan barang yang kamu cari.</p>
+          <div className="cf-auth-aside-top">
+            <div className="cf-eyebrow">
+              <span className="cf-eyebrow-dot" />
+              Gabung Komunitas
+            </div>
+            <h1>
+              Jadilah bagian dari <em>cerita baik</em> di kampus.
+            </h1>
+            <p>
+              Buat akun mahasiswa untuk mengirim laporan barang hilang atau temuan, mengajukan klaim kepemilikan, dan memantau progresnya.
+            </p>
+            <ul className="cf-auth-points">
+              <li><CheckCircle2 size={16} /> Laporkan barang lengkap dengan foto</li>
+              <li><CheckCircle2 size={16} /> Kelola semua laporan di dashboard pribadi</li>
+              <li><CheckCircle2 size={16} /> Ajukan klaim dengan verifikasi transparan</li>
+            </ul>
           </div>
-          <div className="cf-auth-aside-quote"><HeartHandshake size={17} className="inline mr-2" /> Bantu satu sama lain, mulai dari sini.</div>
+          <div className="cf-auth-aside-quote">
+            <HeartHandshake size={18} />
+            Bantu satu sama lain, mulai dari sini.
+          </div>
         </aside>
 
         <section className="cf-auth-form">
-          <div className="cf-kicker">AKUN BARU</div>
+          <span className="cf-kicker">Akun Baru</span>
           <h2>Gabung ke CampusFind.</h2>
-          <p>Isi data kampusmu untuk mulai menggunakan layanan.</p>
+          <p>Isi data mahasiswa Anda untuk mulai menggunakan layanan.</p>
 
           {error && (
             <div className="cf-auth-error" role="alert">
-              <AlertCircle size={16} className="inline mr-2" /> {error}
+              <AlertCircle size={17} className="shrink-0 mt-0.5" />
+              <span>{error}</span>
             </div>
           )}
 
           <form onSubmit={handleSubmit}>
-            <div className="cf-auth-field">
-              <label htmlFor="register-name">Nama Lengkap</label>
-              <div className="relative">
-                <User size={17} />
-                <input id="register-name" type="text" name="Name" required value={formData.Name} onChange={handleChange} placeholder="Nama lengkap" autoComplete="name" />
+            <div className="cf-auth-grid-2">
+              <div className="cf-auth-field">
+                <label htmlFor="register-name">Nama Lengkap</label>
+                <div className="cf-auth-input-wrap">
+                  <User size={17} aria-hidden="true" />
+                  <input
+                    id="register-name"
+                    type="text"
+                    name="Name"
+                    required
+                    value={formData.Name}
+                    onChange={handleChange}
+                    placeholder="Nama lengkap"
+                    autoComplete="name"
+                  />
+                </div>
               </div>
-            </div>
 
-            <div className="cf-auth-field">
-              <label htmlFor="register-student-number">NIM / NPK</label>
-              <div className="relative">
-                <Hash size={17} />
-                <input id="register-student-number" type="text" name="StudentNumber" required value={formData.StudentNumber} onChange={handleChange} placeholder="Nomor induk mahasiswa" />
+              <div className="cf-auth-field">
+                <label htmlFor="register-student-number">NIM / NPK</label>
+                <div className="cf-auth-input-wrap">
+                  <Hash size={17} aria-hidden="true" />
+                  <input
+                    id="register-student-number"
+                    type="text"
+                    name="StudentNumber"
+                    required
+                    value={formData.StudentNumber}
+                    onChange={handleChange}
+                    placeholder="Nomor induk"
+                  />
+                </div>
               </div>
             </div>
 
             <div className="cf-auth-field">
               <label htmlFor="register-email">Email Kampus</label>
-              <div className="relative">
-                <Mail size={17} />
-                <input id="register-email" type="email" name="Email" required value={formData.Email} onChange={handleChange} placeholder="anda@student.kampus.ac.id" autoComplete="email" />
+              <div className="cf-auth-input-wrap">
+                <Mail size={17} aria-hidden="true" />
+                <input
+                  id="register-email"
+                  type="email"
+                  name="Email"
+                  required
+                  value={formData.Email}
+                  onChange={handleChange}
+                  placeholder="anda@student.kampus.ac.id"
+                  autoComplete="email"
+                />
               </div>
             </div>
 
-            <div className="cf-auth-field">
-              <label htmlFor="register-password">Kata Sandi</label>
-              <div className="relative">
-                <Lock size={17} />
-                <input id="register-password" type="password" name="Password" required value={formData.Password} onChange={handleChange} placeholder="Minimal 8 karakter" minLength={8} autoComplete="new-password" />
+            <div className="cf-auth-grid-2">
+              <div className="cf-auth-field">
+                <label htmlFor="register-password">Kata Sandi</label>
+                <div className="cf-auth-input-wrap">
+                  <Lock size={17} aria-hidden="true" />
+                  <input
+                    id="register-password"
+                    type="password"
+                    name="Password"
+                    required
+                    value={formData.Password}
+                    onChange={handleChange}
+                    placeholder="Min. 8 karakter"
+                    minLength={8}
+                    autoComplete="new-password"
+                  />
+                </div>
               </div>
-            </div>
 
-            <div className="cf-auth-field">
-              <label htmlFor="register-password-confirmation">Konfirmasi Kata Sandi</label>
-              <div className="relative">
-                <Lock size={17} />
-                <input id="register-password-confirmation" type="password" name="PasswordConfirmation" required value={formData.PasswordConfirmation} onChange={handleChange} placeholder="Ketik ulang kata sandi" autoComplete="new-password" />
+              <div className="cf-auth-field">
+                <label htmlFor="register-password-confirmation">Konfirmasi Sandi</label>
+                <div className="cf-auth-input-wrap">
+                  <Lock size={17} aria-hidden="true" />
+                  <input
+                    id="register-password-confirmation"
+                    type="password"
+                    name="PasswordConfirmation"
+                    required
+                    value={formData.PasswordConfirmation}
+                    onChange={handleChange}
+                    placeholder="Ketik ulang sandi"
+                    autoComplete="new-password"
+                  />
+                </div>
               </div>
             </div>
 
             <button type="submit" disabled={loading} className="cf-auth-submit">
-              {loading ? 'Memproses...' : 'Buat akun CampusFind'}
-              {!loading && <ArrowRight size={16} className="inline ml-2" />}
+              {loading ? (
+                <>
+                  <Loader2 size={17} className="animate-spin" />
+                  Memproses...
+                </>
+              ) : (
+                <>
+                  Buat akun CampusFind
+                  <ArrowRight size={16} />
+                </>
+              )}
             </button>
           </form>
 

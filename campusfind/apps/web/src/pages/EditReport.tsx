@@ -99,135 +99,151 @@ const EditReport: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="flex justify-center py-24">
-        <Loader2 className="animate-spin text-emerald-500" size={36} />
+      <div className="cf-form-page" aria-label="Memuat data laporan">
+        <div className="cf-skeleton-box h-9 w-48 rounded-full mb-5" />
+        <div className="cf-skeleton-box h-36 rounded-3xl mb-6" />
+        <div className="cf-skeleton-card p-8 space-y-5">
+          <div className="cf-skeleton-box h-12 rounded-xl" />
+          <div className="cf-skeleton-box h-12 rounded-xl" />
+          <div className="cf-skeleton-box h-28 rounded-xl" />
+        </div>
       </div>
     );
   }
 
   return (
     <div className="cf-form-page">
-      <Link
-        to={`/reports/${id}`}
-        className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-emerald-600 mb-6 transition-colors"
-      >
-        <ArrowLeft size={16} /> Kembali ke Detail Laporan
+      <Link to={`/reports/${id}`} className="cf-back-link">
+        <ArrowLeft size={15} /> Kembali ke Detail Laporan
       </Link>
 
-      <div className="cf-form-card">
-        <div className="cf-kicker mb-2">PERBARUI INFORMASI</div>
-        <h1 className="text-xl font-bold text-gray-900 mb-1">Edit Laporan</h1>
-        <p className="text-sm text-gray-500 mb-6">Perbarui informasi laporan barang Anda.</p>
+      <header className="cf-form-banner">
+        <div className="cf-eyebrow">
+          <span className="cf-eyebrow-dot" />
+          Perbarui Informasi
+        </div>
+        <h1>Edit Laporan</h1>
+        <p>Perbarui informasi laporan barang Anda agar detail lokasi, ciri, dan waktu tetap akurat.</p>
+      </header>
 
+      <div className="cf-form-card">
         {error && (
-          <div className="mb-6 bg-red-50 border border-red-200 rounded-xl p-4 flex items-start gap-3 text-sm text-red-700">
-            <AlertCircle size={18} className="shrink-0 mt-0.5 text-red-500" />
-            <p>{error}</p>
+          <div className="cf-auth-error mb-6" role="alert">
+            <AlertCircle size={18} className="shrink-0 mt-0.5" />
+            <span>{error}</span>
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Judul Laporan *</label>
-            <input
-              type="text"
-              name="Title"
-              required
-              value={form.Title}
-              onChange={handleChange}
-              className="w-full px-3 py-2.5 rounded-lg border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-300"
-            />
-          </div>
+        <form onSubmit={handleSubmit}>
+          <div className="cf-form-section space-y-5">
+            <h2 className="cf-form-section-title">01 · Detail Barang</h2>
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Kategori *</label>
-            <select
-              name="CategoryId"
-              required
-              value={form.CategoryId}
-              onChange={handleChange}
-              className="w-full px-3 py-2.5 rounded-lg border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-300 bg-white"
-            >
-              <option value="">Pilih Kategori</option>
-              {categories.map((c) => (
-                <option key={c.Id} value={c.Id}>
-                  {c.Name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Merek (Opsional)</label>
+              <label htmlFor="edit-title" className="cf-field-label">Judul Laporan *</label>
               <input
+                id="edit-title"
                 type="text"
-                name="Brand"
-                value={form.Brand}
+                name="Title"
+                required
+                value={form.Title}
                 onChange={handleChange}
-                className="w-full px-3 py-2.5 rounded-lg border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-300"
+                className="cf-input"
               />
             </div>
+
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Warna (Opsional)</label>
-              <input
-                type="text"
-                name="Color"
-                value={form.Color}
+              <label htmlFor="edit-category" className="cf-field-label">Kategori *</label>
+              <select
+                id="edit-category"
+                name="CategoryId"
+                required
+                value={form.CategoryId}
                 onChange={handleChange}
-                className="w-full px-3 py-2.5 rounded-lg border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-300"
+                className="cf-select"
+              >
+                <option value="">Pilih Kategori</option>
+                {categories.map((c) => (
+                  <option key={c.Id} value={c.Id}>
+                    {c.Name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label htmlFor="edit-brand" className="cf-field-label">Merek (Opsional)</label>
+                <input
+                  id="edit-brand"
+                  type="text"
+                  name="Brand"
+                  value={form.Brand}
+                  onChange={handleChange}
+                  className="cf-input"
+                />
+              </div>
+              <div>
+                <label htmlFor="edit-color" className="cf-field-label">Warna (Opsional)</label>
+                <input
+                  id="edit-color"
+                  type="text"
+                  name="Color"
+                  value={form.Color}
+                  onChange={handleChange}
+                  className="cf-input"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="edit-description" className="cf-field-label">Deskripsi *</label>
+              <textarea
+                id="edit-description"
+                name="Description"
+                required
+                rows={4}
+                value={form.Description}
+                onChange={handleChange}
+                className="cf-textarea"
               />
             </div>
           </div>
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Deskripsi *</label>
-            <textarea
-              name="Description"
-              required
-              rows={4}
-              value={form.Description}
-              onChange={handleChange}
-              className="w-full px-3 py-2.5 rounded-lg border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-300 resize-none"
-            />
+          <div className="cf-form-section">
+            <h2 className="cf-form-section-title">02 · Lokasi &amp; Waktu Kejadian</h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label htmlFor="edit-location" className="cf-field-label">Lokasi Kejadian *</label>
+                <input
+                  id="edit-location"
+                  type="text"
+                  name="Location"
+                  required
+                  value={form.Location}
+                  onChange={handleChange}
+                  className="cf-input"
+                />
+              </div>
+              <div>
+                <label htmlFor="edit-eventat" className="cf-field-label">Waktu Kejadian *</label>
+                <input
+                  id="edit-eventat"
+                  type="datetime-local"
+                  name="EventAt"
+                  required
+                  value={form.EventAt}
+                  onChange={handleChange}
+                  className="cf-input"
+                />
+              </div>
+            </div>
           </div>
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Lokasi Kejadian *</label>
-            <input
-              type="text"
-              name="Location"
-              required
-              value={form.Location}
-              onChange={handleChange}
-              className="w-full px-3 py-2.5 rounded-lg border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-300"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Waktu Kejadian *</label>
-            <input
-              type="datetime-local"
-              name="EventAt"
-              required
-              value={form.EventAt}
-              onChange={handleChange}
-              className="w-full px-3 py-2.5 rounded-lg border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-300"
-            />
-          </div>
-
-          <div className="pt-3 flex gap-3">
-            <Link
-              to={`/reports/${id}`}
-              className="flex-1 py-3 border border-gray-200 hover:bg-gray-50 text-gray-700 font-semibold rounded-xl text-center text-sm transition-colors"
-            >
+          <div className="flex flex-col-reverse sm:flex-row gap-3 pt-2">
+            <Link to={`/reports/${id}`} className="cf-button cf-button-light flex-1">
               Batal
             </Link>
-            <button
-              type="submit"
-              disabled={submitting}
-              className="flex-1 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl text-sm transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
-            >
+            <button type="submit" disabled={submitting} className="cf-button cf-button-dark flex-1 disabled:opacity-50">
               {submitting ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
               Simpan Perubahan
             </button>

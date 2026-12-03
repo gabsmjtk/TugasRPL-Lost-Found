@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import api from '../services/api';
 import { getImageUrl } from '../utils/imageUrl';
 import StatusBadge from '../components/StatusBadge';
-import { ArrowLeft, Plus, Loader2, FileText, Calendar, MapPin, Tag } from 'lucide-react';
+import { ArrowLeft, Plus, FileText, Calendar, MapPin, Tag, AlertCircle } from 'lucide-react';
 
 interface ReportSummaryItem {
   Id: string;
@@ -32,93 +32,111 @@ const MyReports: React.FC = () => {
 
   return (
     <div className="cf-my-reports cf-section">
-      <div className="cf-section-head cf-my-reports-head">
-        <div>
-          <Link
-            to="/dashboard"
-            className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-emerald-600 mb-2 transition-colors"
-          >
-            <ArrowLeft size={16} /> Kembali ke Dashboard
-          </Link>
-          <div><div className="cf-kicker">RUANG MAHASISWA</div><h1 className="cf-section-title">Semua laporan saya.</h1>
-          <p className="cf-section-subtitle">Kelola seluruh barang hilang dan temuan yang Anda laporkan.</p></div>
+      <Link to="/dashboard" className="cf-back-link">
+        <ArrowLeft size={15} /> Kembali ke Dashboard
+      </Link>
+
+      <header className="cf-catalog-hero mb-8">
+        <div className="cf-catalog-hero-copy">
+          <div className="cf-eyebrow">
+            <span className="cf-eyebrow-dot" />
+            Ruang Mahasiswa
+          </div>
+          <h1>
+            Semua <em>laporan saya.</em>
+          </h1>
+          <p>
+            Kelola seluruh laporan barang hilang dan temuan yang Anda kirimkan, pantau status verifikasi, atau perbarui detailnya.
+          </p>
         </div>
-        <Link
-          to="/reports/create"
-          className="cf-button cf-button-dark self-start sm:self-auto"
-        >
-          <Plus size={16} /> Buat Laporan
-        </Link>
-      </div>
+        <div className="relative z-10 flex flex-col items-start sm:items-end gap-3">
+          <div className="text-left sm:text-right">
+            <strong className="block text-3xl font-extrabold text-[#D8FF69] leading-none">
+              {loading ? '—' : reports.length}
+            </strong>
+            <span className="block text-[11px] font-bold uppercase tracking-widest text-white/65 mt-1">
+              Total Laporan
+            </span>
+          </div>
+          <Link to="/reports/create" className="cf-button cf-nav-cta-lime !min-h-[44px]">
+            <Plus size={16} /> Buat Laporan
+          </Link>
+        </div>
+      </header>
 
       {loading ? (
-        <div className="flex justify-center py-24">
-          <Loader2 className="animate-spin text-emerald-500" size={36} />
+        <div className="cf-my-reports-grid" aria-label="Memuat daftar laporan saya">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="cf-skeleton-card p-5 flex gap-4">
+              <div className="cf-skeleton-box w-24 h-24 rounded-xl shrink-0" />
+              <div className="flex-1 space-y-3 py-1">
+                <div className="cf-skeleton-box h-4 w-1/3 rounded-full" />
+                <div className="cf-skeleton-box h-5 w-4/5 rounded-md" />
+                <div className="cf-skeleton-box h-3.5 w-2/3 rounded-full" />
+              </div>
+            </div>
+          ))}
         </div>
       ) : error ? (
-        <div className="bg-red-50 border border-red-200 rounded-2xl p-6 text-center text-red-700">
+        <div className="cf-catalog-empty">
+          <div className="cf-catalog-empty-icon !bg-[#FFF0EC] !text-[#C84332]">
+            <AlertCircle size={28} />
+          </div>
+          <h3>Terjadi Kesalahan</h3>
           <p>{error}</p>
         </div>
       ) : reports.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-12 text-center">
-          <FileText className="mx-auto text-gray-300 mb-3" size={48} />
-          <h3 className="font-semibold text-gray-800 text-lg mb-1">Belum Ada Laporan</h3>
-          <p className="text-sm text-gray-500 mb-6">Anda belum pernah membuat laporan kehilangan atau temuan.</p>
-          <Link
-            to="/reports/create"
-            className="inline-flex items-center gap-2 px-4 py-2 bg-emerald-600 text-white text-sm font-semibold rounded-xl hover:bg-emerald-700 transition-colors"
-          >
+        <div className="cf-catalog-empty">
+          <div className="cf-catalog-empty-icon">
+            <FileText size={28} />
+          </div>
+          <h3>Belum Ada Laporan</h3>
+          <p>Anda belum pernah membuat laporan kehilangan atau temuan.</p>
+          <Link to="/reports/create" className="cf-button cf-button-dark mt-6">
             <Plus size={16} /> Buat Laporan Pertama
           </Link>
         </div>
       ) : (
         <div className="cf-my-reports-grid">
           {reports.map((r) => (
-            <div
-              key={r.Id}
-              className="cf-my-report-card"
-            >
+            <article key={r.Id} className="cf-my-report-card">
               <div className="cf-my-report-main">
                 {r.ImageUrl ? (
                   <div className="cf-my-report-thumb">
-                    <img
-                      src={getImageUrl(r.ImageUrl)}
-                      alt={r.Title}
-                      className="w-full h-full object-cover"
-                    />
+                    <img src={getImageUrl(r.ImageUrl)} alt={r.Title} />
                   </div>
                 ) : (
                   <div className="cf-my-report-thumb cf-my-report-empty">
-                    <FileText size={28} />
+                    <FileText size={28} strokeWidth={1.3} />
                   </div>
                 )}
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-1.5 flex-wrap">
+                  <div className="flex items-center gap-2 mb-2 flex-wrap">
                     <span
-                      className={`text-xs font-bold px-2 py-0.5 rounded-full ${
+                      className={`text-[11px] font-extrabold uppercase tracking-wide px-2.5 py-0.5 rounded-full border ${
                         r.Type === 'LOST'
-                          ? 'bg-red-100 text-red-700'
-                          : 'bg-emerald-100 text-emerald-700'
+                          ? 'bg-[#FFF0EC] text-[#B84330] border-[#F5C6BF]'
+                          : 'bg-[#EEF6DC] text-[#2B501C] border-[#D5E6B1]'
                       }`}
                     >
                       {r.Type === 'LOST' ? 'Hilang' : 'Ditemukan'}
                     </span>
                     <StatusBadge status={r.Status} size="sm" />
                   </div>
-                  <h3 className="font-semibold text-gray-900 text-base line-clamp-1 mb-1">
+                  <h3 className="font-extrabold text-[#102820] text-[17px] leading-snug line-clamp-1 mb-2.5 tracking-tight">
                     {r.Title}
                   </h3>
-                  <div className="space-y-1 text-xs text-gray-500">
+                  <div className="space-y-1.5 text-xs font-medium text-[#5C6B63]">
                     <div className="flex items-center gap-1.5">
-                      <Tag size={12} className="shrink-0" />
+                      <Tag size={13} className="shrink-0 text-[#486E34]" />
                       <span className="truncate">{r.CategoryName}</span>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <MapPin size={12} className="shrink-0" />
+                      <MapPin size={13} className="shrink-0 text-[#486E34]" />
                       <span className="truncate">{r.Location}</span>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <Calendar size={12} className="shrink-0" />
+                      <Calendar size={13} className="shrink-0 text-[#7B8880]" />
                       <span>{new Date(r.EventAt).toLocaleDateString('id-ID')}</span>
                     </div>
                   </div>
@@ -127,21 +145,15 @@ const MyReports: React.FC = () => {
 
               <div className="cf-my-report-actions">
                 {['PENDING', 'OPEN'].includes(r.Status) && (
-                  <Link
-                    to={`/reports/edit/${r.Id}`}
-                    className="px-3 py-1.5 text-xs font-medium text-gray-700 hover:text-emerald-700 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
-                  >
+                  <Link to={`/reports/edit/${r.Id}`} className="cf-my-report-btn-edit">
                     Edit
                   </Link>
                 )}
-                <Link
-                  to={`/reports/${r.Id}`}
-                  className="px-3 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-50 rounded-lg transition-colors"
-                >
+                <Link to={`/reports/${r.Id}`} className="cf-my-report-btn-detail">
                   Lihat Detail →
                 </Link>
               </div>
-            </div>
+            </article>
           ))}
         </div>
       )}
