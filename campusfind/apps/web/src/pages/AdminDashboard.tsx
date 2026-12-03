@@ -197,17 +197,17 @@ const AdminDashboard: React.FC = () => {
   ];
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <div className="cf-admin-page max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
       {/* Admin page heading */}
       <section className="relative mb-6 overflow-hidden rounded-3xl bg-slate-950 px-5 py-6 text-white shadow-lg shadow-slate-900/10 sm:px-7">
-        <div className="pointer-events-none absolute -right-12 -top-20 h-56 w-56 rounded-full bg-violet-500/20 blur-3xl" />
+        <div className="pointer-events-none absolute -right-12 -top-20 h-56 w-56 rounded-full bg-lime-500/20 blur-3xl" />
         <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/15 bg-white/10 text-violet-200">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/15 bg-white/10 text-lime-200">
               <Shield size={22} />
             </div>
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.18em] text-violet-200">CampusFind · Control Center</p>
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-lime-200">CampusFind · Control Center</p>
               <h1 className="mt-1 text-2xl font-extrabold tracking-tight">Panel Admin</h1>
               <p className="mt-1 text-sm text-slate-300">Kelola laporan, klaim, kategori, dan akun pengguna.</p>
             </div>
@@ -245,7 +245,7 @@ const AdminDashboard: React.FC = () => {
       )}
 
       {loading ? (
-        <div className="flex justify-center py-20"><Loader2 className="animate-spin text-purple-500" size={32} /></div>
+        <div className="flex justify-center py-20"><Loader2 className="animate-spin text-[#52783b]" size={32} /></div>
       ) : (
         <>
           {/* ── DASHBOARD TAB ─────────────────────────────────────────────────── */}
@@ -276,7 +276,7 @@ const AdminDashboard: React.FC = () => {
               <div className="bg-white rounded-2xl border border-gray-100 shadow-sm">
                 <div className="flex items-center justify-between p-5 border-b border-gray-100">
                   <h2 className="font-semibold text-gray-900">Laporan Menunggu Verifikasi</h2>
-                  <button onClick={() => setTab('reports')} className="text-xs text-purple-600 hover:underline flex items-center gap-0.5">
+                  <button onClick={() => setTab('reports')} className="text-xs text-[#52783b] hover:underline flex items-center gap-0.5">
                     Lihat semua <ChevronRight size={12} />
                   </button>
                 </div>
@@ -295,7 +295,7 @@ const AdminDashboard: React.FC = () => {
                         </div>
                         <button
                           onClick={() => { setVerifyModal({ report: r }); setVerifyForm({ Status: 'OPEN', ModeratorNote: '' }); setModalError(''); }}
-                          className="shrink-0 px-3 py-1.5 text-xs font-medium text-purple-700 bg-purple-50 hover:bg-purple-100 rounded-lg transition-colors"
+                          className="shrink-0 px-3 py-1.5 text-xs font-medium text-[#35552d] bg-[#eff7da] hover:bg-[#e5f0c8] rounded-lg transition-colors"
                         >
                           Verifikasi
                         </button>
@@ -309,7 +309,7 @@ const AdminDashboard: React.FC = () => {
               <div className="bg-white rounded-2xl border border-gray-100 shadow-sm">
                 <div className="flex items-center justify-between p-5 border-b border-gray-100">
                   <h2 className="font-semibold text-gray-900">Klaim Menunggu Keputusan</h2>
-                  <button onClick={() => setTab('claims')} className="text-xs text-purple-600 hover:underline flex items-center gap-0.5">
+                  <button onClick={() => setTab('claims')} className="text-xs text-[#52783b] hover:underline flex items-center gap-0.5">
                     Lihat semua <ChevronRight size={12} />
                   </button>
                 </div>
@@ -367,7 +367,7 @@ const AdminDashboard: React.FC = () => {
                           {r.Status === 'PENDING' && (
                             <button
                               onClick={() => { setVerifyModal({ report: r }); setVerifyForm({ Status: 'OPEN', ModeratorNote: '' }); setModalError(''); }}
-                              className="px-3 py-1.5 text-xs font-medium text-purple-700 bg-purple-50 hover:bg-purple-100 rounded-lg transition-colors"
+                              className="px-3 py-1.5 text-xs font-medium text-[#35552d] bg-[#eff7da] hover:bg-[#e5f0c8] rounded-lg transition-colors"
                             >
                               Verifikasi
                             </button>
@@ -438,7 +438,7 @@ const AdminDashboard: React.FC = () => {
                 <h2 className="font-semibold text-gray-900">Kategori ({categories.length})</h2>
                 <button
                   onClick={() => { setCatModal({}); setCatForm({ Name: '', Description: '' }); setModalError(''); }}
-                  className="px-4 py-2 text-sm font-medium text-white bg-purple-600 hover:bg-purple-700 rounded-lg transition-colors"
+                  className="px-4 py-2 text-sm font-medium text-white bg-[#152c27] hover:bg-[#1d493b] rounded-lg transition-colors"
                 >
                   + Tambah
                 </button>
@@ -456,7 +456,7 @@ const AdminDashboard: React.FC = () => {
                       </span>
                       <button
                         onClick={() => { setCatModal({ cat: c }); setCatForm({ Name: c.Name, Description: c.Description || '' }); setModalError(''); }}
-                        className="text-xs text-gray-500 hover:text-purple-600 px-2 py-0.5 hover:bg-purple-50 rounded-lg transition-colors"
+                        className="text-xs text-gray-500 hover:text-[#52783b] px-2 py-0.5 hover:bg-[#eff7da] rounded-lg transition-colors"
                       >
                         Edit
                       </button>
@@ -498,7 +498,7 @@ const AdminDashboard: React.FC = () => {
                         <td className="px-4 py-3 text-gray-500 text-xs">{u.Email}</td>
                         <td className="px-4 py-3 text-gray-500 text-xs">{u.StudentNumber || '-'}</td>
                         <td className="px-4 py-3">
-                          <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${u.Role === 'ADMIN' ? 'bg-purple-100 text-purple-700' : 'bg-blue-100 text-blue-700'}`}>
+                          <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${u.Role === 'ADMIN' ? 'bg-purple-100 text-[#35552d]' : 'bg-blue-100 text-blue-700'}`}>
                             {u.Role}
                           </span>
                         </td>
@@ -555,7 +555,7 @@ const AdminDashboard: React.FC = () => {
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Keputusan</label>
                 <select value={verifyForm.Status} onChange={e => setVerifyForm(p => ({ ...p, Status: e.target.value }))}
-                  className="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-purple-300 bg-white">
+                  className="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-lime-300 bg-white">
                   <option value="OPEN">Setujui (OPEN)</option>
                   <option value="REJECTED">Tolak (REJECTED)</option>
                 </select>
@@ -564,12 +564,12 @@ const AdminDashboard: React.FC = () => {
                 <label className="block text-sm font-medium text-gray-700 mb-1">Catatan Admin (opsional)</label>
                 <textarea value={verifyForm.ModeratorNote} onChange={e => setVerifyForm(p => ({ ...p, ModeratorNote: e.target.value }))}
                   placeholder="Catatan untuk pelapor..."
-                  className="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm h-20 resize-none focus:outline-none focus:ring-2 focus:ring-purple-300" />
+                  className="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm h-20 resize-none focus:outline-none focus:ring-2 focus:ring-lime-300" />
               </div>
             </div>
             <div className="flex gap-2 mt-4">
               <button onClick={() => setVerifyModal(null)} className="flex-1 py-2.5 border border-gray-200 rounded-xl text-sm text-gray-600 hover:bg-gray-50">Batal</button>
-              <button onClick={submitVerify} disabled={modalLoading} className="flex-1 py-2.5 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-sm font-semibold disabled:opacity-50">
+              <button onClick={submitVerify} disabled={modalLoading} className="flex-1 py-2.5 bg-[#152c27] hover:bg-[#1d493b] text-white rounded-xl text-sm font-semibold disabled:opacity-50">
                 {modalLoading ? 'Memproses...' : 'Simpan'}
               </button>
             </div>
@@ -667,17 +667,17 @@ const AdminDashboard: React.FC = () => {
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Nama *</label>
                 <input type="text" value={catForm.Name} onChange={e => setCatForm(p => ({ ...p, Name: e.target.value }))}
-                  className="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-purple-300" />
+                  className="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-lime-300" />
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Deskripsi (opsional)</label>
                 <input type="text" value={catForm.Description} onChange={e => setCatForm(p => ({ ...p, Description: e.target.value }))}
-                  className="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-purple-300" />
+                  className="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-lime-300" />
               </div>
             </div>
             <div className="flex gap-2 mt-4">
               <button onClick={() => setCatModal(null)} className="flex-1 py-2.5 border border-gray-200 rounded-xl text-sm text-gray-600 hover:bg-gray-50">Batal</button>
-              <button onClick={submitCat} disabled={modalLoading || !catForm.Name} className="flex-1 py-2.5 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-sm font-semibold disabled:opacity-50">
+              <button onClick={submitCat} disabled={modalLoading || !catForm.Name} className="flex-1 py-2.5 bg-[#152c27] hover:bg-[#1d493b] text-white rounded-xl text-sm font-semibold disabled:opacity-50">
                 {modalLoading ? 'Memproses...' : 'Simpan'}
               </button>
             </div>
