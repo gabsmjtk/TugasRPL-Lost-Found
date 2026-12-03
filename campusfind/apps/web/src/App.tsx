@@ -1,5 +1,5 @@
 import React from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, Link } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import Home from './pages/Home';
@@ -95,18 +95,45 @@ function App() {
 
         <footer className="cf-footer">
           <div className="cf-footer-inner">
-            <div className="flex items-center gap-2.5">
-              <div className="cf-footer-mark">
-                C
+            <div className="cf-footer-grid">
+              <div className="cf-footer-brand-col">
+                <Link to="/" className="cf-footer-brand">
+                  <span className="cf-footer-mark">C.</span>
+                  <span className="cf-footer-wordmark">Campus<span>Find</span></span>
+                </Link>
+                <p className="cf-footer-tagline">
+                  Platform kehilangan &amp; penemuan barang resmi untuk komunitas kampus.
+                  Dirancang agar setiap barang penting bisa kembali ke pemiliknya dengan aman.
+                </p>
               </div>
-              <span className="font-extrabold tracking-tight text-white">CampusFind</span>
-              <span className="text-xs pl-2 border-l border-white/20 text-white/50">
-                Sistem Informasi Kehilangan & Temuan Kampus
-              </span>
+
+              <div className="cf-footer-col">
+                <h4>Eksplorasi</h4>
+                <ul>
+                  <li><Link to="/">Beranda</Link></li>
+                  <li><Link to="/reports">Katalog Laporan</Link></li>
+                  <li><Link to="/reports?Type=LOST">Barang Hilang</Link></li>
+                  <li><Link to="/reports?Type=FOUND">Barang Ditemukan</Link></li>
+                </ul>
+              </div>
+
+              <div className="cf-footer-col">
+                <h4>Akun &amp; Layanan</h4>
+                <ul>
+                  <li><Link to="/reports/create">Buat Laporan Baru</Link></li>
+                  <li><Link to="/dashboard">Dashboard Pengguna</Link></li>
+                  <li><Link to="/me/reports">Laporan Saya</Link></li>
+                  <li><Link to="/login">Masuk / Daftar</Link></li>
+                </ul>
+              </div>
             </div>
-            <p className="cf-footer-copy text-center md:text-right">
-              &copy; {new Date().getFullYear()} CampusFind. Seluruh hak cipta dilindungi undang-undang.
-            </p>
+
+            <div className="cf-footer-bottom">
+              <p className="cf-footer-copy">
+                &copy; {new Date().getFullYear()} CampusFind. Sistem Informasi Kehilangan &amp; Temuan Kampus.
+              </p>
+              <span className="cf-footer-badge">Moderasi Terverifikasi · Privasi Terjaga</span>
+            </div>
           </div>
         </footer>
       </div>

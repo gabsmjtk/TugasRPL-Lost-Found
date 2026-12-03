@@ -4,8 +4,8 @@ import api from '../services/api';
 import { getImageUrl } from '../utils/imageUrl';
 import StatusBadge from '../components/StatusBadge';
 import {
-  Search, MapPin, X, ChevronLeft, ChevronRight, Loader2,
-  FileText, AlertCircle, SlidersHorizontal, ArrowUpRight
+  Search, MapPin, X, ChevronLeft, ChevronRight, Calendar,
+  FileText, AlertCircle, SlidersHorizontal, ArrowUpRight, RotateCcw
 } from 'lucide-react';
 
 interface Category { Id: string; Name: string; }
@@ -81,95 +81,204 @@ const Reports: React.FC = () => {
     setSearchParams({});
   };
 
-  const hasFilters = search || type || categoryId || status;
+  const hasFilters = Boolean(search || type || categoryId || status);
+  const activeCategoryName = categories.find((c) => c.Id === categoryId)?.Name;
 
   return (
     <div className="cf-catalog">
       <div className="cf-section">
+        {/* ── CATALOG HEADER ──────────────────────────────────────────────── */}
         <header className="cf-catalog-hero">
-          <div className="cf-eyebrow"><span className="cf-eyebrow-dot" /> COMMUNITY BOARD</div>
-          <h1>Temukan yang<br />sedang kamu cari.</h1>
-          <p>Telusuri laporan barang hilang dan ditemukan di lingkungan kampus. Gunakan pencarian dan filter untuk mempersempit hasil.</p>
-          <div className="cf-catalog-count">{reports?.Total ?? '—'}<span className="ml-2 text-[11px] font-bold tracking-normal text-white/55">LAPORAN</span></div>
+          <div className="cf-catalog-hero-copy">
+            <div className="cf-eyebrow">
+              <span className="cf-eyebrow-dot" />
+              Katalog Komunitas Kampus
+            </div>
+            <h1>
+              Temukan yang<br />
+              <em>sedang kamu cari.</em>
+            </h1>
+            <p>
+              Telusuri seluruh laporan barang hilang dan ditemukan yang telah diverifikasi.
+              Gunakan pencarian kata kunci, filter kategori, dan pengurutan untuk mempersempit hasil.
+            </p>
+          </div>
+          <div className="cf-catalog-counter">
+            <strong>{reports ? reports.Total : '—'}</strong>
+            <span>Laporan Terverifikasi</span>
+          </div>
         </header>
 
+        {/* ── SEARCH & FILTER WORKSPACE ───────────────────────────────────── */}
         <section className="cf-filter-panel" aria-label="Pencarian dan filter laporan">
-          <div className="mb-3 flex items-center gap-2 text-[10px] font-black uppercase tracking-[1.6px] text-[#718078]">
-            <SlidersHorizontal size={14} /> Temukan laporan
+          <div className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.1em] text-[#5C6B63]">
+            <SlidersHorizontal size={14} /> Pencarian &amp; Filter
           </div>
+
           <form onSubmit={handleSearch} className="cf-filter-main">
             <div className="cf-filter-search">
-              <Search size={17} />
+              <Search size={18} aria-hidden="true" />
               <input
                 type="text"
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
-                placeholder="Cari nama barang, deskripsi, atau lokasi..."
+                placeholder="Cari nama barang, merek, deskripsi, atau lokasi kejadian..."
                 aria-label="Cari nama barang, deskripsi, atau lokasi"
               />
             </div>
             <button type="submit" className="cf-filter-submit">Cari</button>
             {hasFilters && (
-              <button type="button" onClick={clearFilters} className="cf-filter-clear" title="Hapus filter" aria-label="Hapus filter">
-                <X size={17} />
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="cf-filter-clear"
+                title="Hapus semua filter"
+                aria-label="Hapus filter"
+              >
+                <X size={18} />
               </button>
             )}
           </form>
-          <div className="cf-filter-row">
-            <select
-              aria-label="Filter tipe laporan"
-              value={type}
-              onChange={(e) => setFilter('Type', e.target.value)}
-              className="cf-filter-select"
-            >
-              <option value="">Semua tipe</option>
-              <option value="LOST">Barang hilang</option>
-              <option value="FOUND">Barang ditemukan</option>
-            </select>
-            <select
-              aria-label="Filter kategori"
-              value={categoryId}
-              onChange={(e) => setFilter('CategoryId', e.target.value)}
-              className="cf-filter-select"
-            >
-              <option value="">Semua kategori</option>
-              {categories.map(c => <option key={c.Id} value={c.Id}>{c.Name}</option>)}
-            </select>
-            <select
-              aria-label="Urutkan laporan"
-              value={sort}
-              onChange={(e) => setFilter('Sort', e.target.value)}
-              className="cf-filter-select"
-            >
-              <option value="newest">Paling baru</option>
-              <option value="oldest">Paling lama</option>
-            </select>
+
+          <div className="cf-filter-bar">
+            <div className="cf-type-pills" role="group" aria-label="Filter cepat tipe laporan">
+              <button
+                type="button"
+                onClick={() => setFilter('Type', '')}
+                className={`cf-type-pill ${type === '' ? 'active' : ''}`}
+              >
+                Semua
+              </button>
+              <button
+                type="button"
+                onClick={() => setFilter('Type', 'LOST')}
+                className={`cf-type-pill ${type === 'LOST' ? 'active lost' : ''}`}
+              >
+                Barang Hilang
+              </button>
+              <button
+                type="button"
+                onClick={() => setFilter('Type', 'FOUND')}
+                className={`cf-type-pill ${type === 'FOUND' ? 'active found' : ''}`}
+              >
+                Barang Ditemukan
+              </button>
+            </div>
+
+            <div className="cf-filter-row">
+              <select
+                aria-label="Filter tipe laporan"
+                value={type}
+                onChange={(e) => setFilter('Type', e.target.value)}
+                className="cf-filter-select"
+              >
+                <option value="">Semua tipe</option>
+                <option value="LOST">Barang hilang</option>
+                <option value="FOUND">Barang ditemukan</option>
+              </select>
+              <select
+                aria-label="Filter kategori"
+                value={categoryId}
+                onChange={(e) => setFilter('CategoryId', e.target.value)}
+                className="cf-filter-select"
+              >
+                <option value="">Semua kategori</option>
+                {categories.map((c) => (
+                  <option key={c.Id} value={c.Id}>{c.Name}</option>
+                ))}
+              </select>
+              <select
+                aria-label="Urutkan laporan"
+                value={sort}
+                onChange={(e) => setFilter('Sort', e.target.value)}
+                className="cf-filter-select"
+              >
+                <option value="newest">Paling baru</option>
+                <option value="oldest">Paling lama</option>
+              </select>
+            </div>
           </div>
+
+          {hasFilters && (
+            <div className="cf-active-chips">
+              {search && (
+                <span className="cf-chip">
+                  Kata kunci: “{search}”
+                  <button type="button" onClick={() => setFilter('Search', '')} aria-label="Hapus kata kunci">
+                    <X size={13} />
+                  </button>
+                </span>
+              )}
+              {type && (
+                <span className="cf-chip">
+                  Tipe: {type === 'LOST' ? 'Barang Hilang' : 'Barang Ditemukan'}
+                  <button type="button" onClick={() => setFilter('Type', '')} aria-label="Hapus filter tipe">
+                    <X size={13} />
+                  </button>
+                </span>
+              )}
+              {categoryId && (
+                <span className="cf-chip">
+                  Kategori: {activeCategoryName || categoryId}
+                  <button type="button" onClick={() => setFilter('CategoryId', '')} aria-label="Hapus filter kategori">
+                    <X size={13} />
+                  </button>
+                </span>
+              )}
+            </div>
+          )}
         </section>
 
+        {/* ── RESULTS SUMMARY ─────────────────────────────────────────────── */}
         <div className="cf-results-head">
           <div>
             <strong>{search ? `Hasil untuk “${search}”` : 'Semua laporan'}</strong>
-            <div className="mt-1 text-[10px] text-[#839087]">{reports ? `${reports.Total} laporan ditemukan` : 'Mengambil data laporan...'}</div>
+            <div className="cf-results-meta mt-0.5">
+              {reports ? `${reports.Total} laporan ditemukan` : 'Mengambil data laporan...'}
+            </div>
           </div>
-          <span>{type === 'LOST' ? 'Barang hilang' : type === 'FOUND' ? 'Barang ditemukan' : 'Semua tipe'} · Halaman {page}</span>
+          <span className="cf-results-meta">
+            {type === 'LOST' ? 'Barang hilang' : type === 'FOUND' ? 'Barang ditemukan' : 'Semua tipe'} · Halaman {page}
+          </span>
         </div>
 
+        {/* ── STATES & GALLERY GRID ───────────────────────────────────────── */}
         {error ? (
           <div className="cf-catalog-empty">
-            <AlertCircle className="mx-auto text-[#d46b56]" size={38} />
+            <div className="cf-catalog-empty-icon !bg-[#FFF0EC] !text-[#C84332]">
+              <AlertCircle size={28} />
+            </div>
             <h3>Belum berhasil memuat laporan</h3>
             <p>{error}</p>
-            <button type="button" onClick={fetchReports} className="cf-button cf-button-dark mt-5">Coba lagi</button>
+            <button type="button" onClick={fetchReports} className="cf-button cf-button-dark mt-6">
+              <RotateCcw size={15} /> Coba lagi
+            </button>
           </div>
         ) : loading ? (
-          <div className="flex justify-center py-24"><Loader2 className="animate-spin text-[#52783b]" size={34} /></div>
+          <div className="cf-report-grid" aria-label="Memuat daftar laporan">
+            {Array.from({ length: 6 }).map((_, idx) => (
+              <div key={idx} className="cf-skeleton-card">
+                <div className="cf-skeleton-box aspect-[4/3]" />
+                <div className="p-5 space-y-3">
+                  <div className="cf-skeleton-box h-3.5 w-1/3 rounded-full" />
+                  <div className="cf-skeleton-box h-5 w-4/5 rounded-md" />
+                  <div className="cf-skeleton-box h-3.5 w-2/3 rounded-full" />
+                </div>
+              </div>
+            ))}
+          </div>
         ) : reports?.Data.length === 0 ? (
           <div className="cf-catalog-empty">
-            <FileText className="mx-auto" size={40} />
+            <div className="cf-catalog-empty-icon">
+              <FileText size={28} />
+            </div>
             <h3>Tidak ada laporan ditemukan</h3>
-            <p>Coba ubah kata kunci atau filter pencarian.</p>
-            {hasFilters && <button type="button" onClick={clearFilters} className="cf-button cf-button-dark mt-5">Hapus semua filter</button>}
+            <p>Coba gunakan kata kunci yang lebih umum atau hapus sebagian filter pencarian.</p>
+            {hasFilters && (
+              <button type="button" onClick={clearFilters} className="cf-button cf-button-dark mt-6">
+                Hapus semua filter
+              </button>
+            )}
           </div>
         ) : (
           <>
@@ -180,7 +289,9 @@ const Reports: React.FC = () => {
                     {report.ImageUrl ? (
                       <img src={getImageUrl(report.ImageUrl)} alt={report.Title} />
                     ) : (
-                      <div className="cf-report-image-placeholder"><FileText size={42} strokeWidth={1.2} /></div>
+                      <div className="cf-report-image-placeholder">
+                        <FileText size={42} strokeWidth={1.25} />
+                      </div>
                     )}
                     <span className={`cf-report-type ${report.Type === 'LOST' ? 'lost' : 'found'}`}>
                       {report.Type === 'LOST' ? 'Barang hilang' : 'Barang ditemukan'}
@@ -188,14 +299,24 @@ const Reports: React.FC = () => {
                   </div>
                   <div className="cf-report-body">
                     <div className="cf-report-meta">
-                      <span>{report.CategoryName}</span>
+                      <span className="cf-report-cat">{report.CategoryName}</span>
                       <StatusBadge status={report.Status} size="sm" />
                     </div>
-                    <h3>{report.Title}</h3>
-                    <div className="cf-report-location"><MapPin size={13} /> {report.Location}</div>
+                    <h3 className="line-clamp-2">{report.Title}</h3>
+                    <div className="cf-report-location">
+                      <MapPin size={14} />
+                      <span className="truncate">{report.Location}</span>
+                    </div>
                     <div className="cf-report-bottom">
-                      <span>{new Date(report.EventAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
-                      <strong>Lihat detail <ArrowUpRight size={13} /></strong>
+                      <span className="cf-report-date">
+                        <Calendar size={13} />
+                        {new Date(report.EventAt).toLocaleDateString('id-ID', {
+                          day: 'numeric',
+                          month: 'short',
+                          year: 'numeric',
+                        })}
+                      </span>
+                      <strong>Lihat detail <ArrowUpRight size={14} /></strong>
                     </div>
                   </div>
                 </Link>
@@ -205,6 +326,7 @@ const Reports: React.FC = () => {
             {reports && reports.TotalPages > 1 && (
               <div className="cf-pagination">
                 <button
+                  type="button"
                   aria-label="Halaman sebelumnya"
                   onClick={() => setFilter('Page', String(page - 1))}
                   disabled={page <= 1}
@@ -213,6 +335,7 @@ const Reports: React.FC = () => {
                 </button>
                 <span>Halaman {page} dari {reports.TotalPages}</span>
                 <button
+                  type="button"
                   aria-label="Halaman berikutnya"
                   onClick={() => setFilter('Page', String(page + 1))}
                   disabled={page >= reports.TotalPages}
