@@ -6,8 +6,7 @@ import { getImageUrl } from '../utils/imageUrl';
 import StatusBadge from '../components/StatusBadge';
 import {
   Search, MapPin, AlertTriangle, CheckCircle2, PackageCheck,
-  ArrowRight, ChevronRight, Loader2, FileText, Sparkles,
-  ShieldCheck, HeartHandshake, ArrowUpRight
+  ArrowRight, Loader2, FileText, ShieldCheck, HeartHandshake, ArrowUpRight
 } from 'lucide-react';
 
 interface Stats {
