@@ -4,6 +4,8 @@ on:
   push:
     branches:
       - P9-Deployment
+    paths:
+      - .github/workflows/publish-v1-1-release.yml
 
 permissions:
   contents: read
@@ -11,7 +13,6 @@ permissions:
 jobs:
   publish-release:
     name: Publish v1.1 GitHub Release
-    if: startsWith(github.event.head_commit.message, 'chore(release): publish CampusFind v1.1')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -23,6 +24,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          if gh release view v1.1 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "CampusFind v1.1 release already exists; nothing to publish."
+            exit 0
+          fi
+
           gh release create v1.1 \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
