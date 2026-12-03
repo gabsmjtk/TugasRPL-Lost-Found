@@ -348,11 +348,11 @@ body {
 .cf-hero-inner {
   width: min(1280px, calc(100% - 48px));
   margin: 0 auto;
-  padding: 68px 0 112px;
+  padding: 58px 0 104px;
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(360px, 0.85fr);
+  grid-template-columns: minmax(0, 1.28fr) minmax(340px, 0.72fr);
   align-items: center;
-  gap: 56px;
+  gap: 48px;
 }
 .cf-hero-inner > * { min-width: 0; }
 .cf-eyebrow {
@@ -379,12 +379,12 @@ body {
 }
 .cf-hero h1 {
   max-width: 680px;
-  margin: 24px 0 20px;
+  margin: 20px 0 16px;
   color: #FFFFFF;
-  font-size: clamp(42px, 5.4vw, 72px);
-  line-height: 1.04;
+  font-size: clamp(34px, 4.1vw, 56px);
+  line-height: 1.08;
   font-weight: 800;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.03em;
 }
 .cf-hero h1 em {
   font-family: 'Instrument Serif', Georgia, serif;
@@ -2438,7 +2438,7 @@ body {
     letter-spacing: 0.08em;
     padding: 6px 11px;
   }
-  .cf-hero h1 { font-size: clamp(32px, 9.2vw, 48px); }
+  .cf-hero h1 { font-size: clamp(30px, 8.6vw, 44px); }
   .cf-hero-copy { font-size: 15px; }
   .cf-search {
     flex-direction: column;

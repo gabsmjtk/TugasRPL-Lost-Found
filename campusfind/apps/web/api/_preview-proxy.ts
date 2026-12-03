@@ -6,8 +6,14 @@ export const proxyBodyParserConfig = {
   },
 };
 
-export const PREVIEW_BACKEND_ORIGIN = 'https://campusfind-api-git-p10-bugfix-ariel-f746.vercel.app';
-export const ALLOWED_PREVIEW_BRANCH = 'p10-bugfix';
+export const PREVIEW_BACKEND_BY_BRANCH: Readonly<Record<string, string>> = Object.freeze({
+  'p10-bugfix': 'https://campusfind-api-git-p10-bugfix-ariel-f746.vercel.app',
+  'design/campusfind-visual-refresh':
+    'https://campusfind-api-git-design-campusfind-visual-refresh-ariel-f746.vercel.app',
+});
+
+export const PREVIEW_BACKEND_ORIGIN = PREVIEW_BACKEND_BY_BRANCH['p10-bugfix'];
+export const ALLOWED_PREVIEW_BRANCHES = Object.keys(PREVIEW_BACKEND_BY_BRANCH);
 
 const ALLOWED_METHODS = new Set(['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE']);
 
@@ -52,8 +58,19 @@ export function isAllowedPreviewHost(hostHeader?: string | string[]): boolean {
   return /^tugas-rpl-lost-found-[a-z0-9-]+-ariel-f746\.vercel\.app$/.test(hostname);
 }
 
+export function resolvePreviewBackendOrigin(env: NodeJS.ProcessEnv = process.env): string | null {
+  if (env.VERCEL_ENV !== 'preview') {
+    return null;
+  }
+  const branch = env.VERCEL_GIT_COMMIT_REF?.trim();
+  if (!branch || !Object.prototype.hasOwnProperty.call(PREVIEW_BACKEND_BY_BRANCH, branch)) {
+    return null;
+  }
+  return PREVIEW_BACKEND_BY_BRANCH[branch];
+}
+
 export function isAllowedPreviewEnvironment(env: NodeJS.ProcessEnv = process.env): boolean {
-  return env.VERCEL_ENV === 'preview' && env.VERCEL_GIT_COMMIT_REF === ALLOWED_PREVIEW_BRANCH;
+  return Boolean(resolvePreviewBackendOrigin(env));
 }
 
 function getProxyPathFromRequest(req: ProxyRequest): string | undefined {
@@ -229,9 +246,10 @@ export async function handleProxyRequest(
   const env = deps.env ?? process.env;
   const fetchImpl = deps.fetchImpl ?? fetch;
 
-  if (!isAllowedPreviewEnvironment(env)) {
+  const backendOrigin = resolvePreviewBackendOrigin(env);
+  if (!backendOrigin) {
     sendJson(res, 403, {
-      Message: 'API proxy hanya aktif pada environment Preview branch p10-bugfix.',
+      Message: 'API proxy hanya aktif pada environment Preview untuk branch yang diizinkan.',
     });
     return;
   }
@@ -266,7 +284,7 @@ export async function handleProxyRequest(
   }
 
   const queryString = buildForwardedQueryString(req.url, req.query);
-  const targetUrl = `${PREVIEW_BACKEND_ORIGIN}${upstreamPath}${queryString}`;
+  const targetUrl = `${backendOrigin}${upstreamPath}${queryString}`;
 
   const upstreamHeaders: Record<string, string> = {
     'x-vercel-protection-bypass': bypassSecret,
