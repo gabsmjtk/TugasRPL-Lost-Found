@@ -437,4 +437,140 @@ describe('EditReport Page', () => {
       URL.revokeObjectURL = originalRevokeObjectURL;
     }
   });
+
+  it('marks saved photo for deletion, allows undo before save, confirms deletion, and sends RemoveImageIds', async () => {
+    const reportWithTwoImages = {
+      ...mockReport,
+      Images: [
+        { Id: 'img-1', FileName: 'a.jpg', ImageUrl: 'https://storage.example/a.jpg', SortOrder: 0 },
+        { Id: 'img-2', FileName: 'b.jpg', ImageUrl: 'https://storage.example/b.jpg', SortOrder: 1 },
+      ],
+    };
+
+    vi.mocked(api.get).mockImplementation((url: string) => {
+      if (url === '/categories') return Promise.resolve({ data: mockCategories });
+      if (url === '/reports/rep-1') return Promise.resolve({ data: reportWithTwoImages });
+      return Promise.reject(new Error('Unexpected URL'));
+    });
+    vi.mocked(api.put).mockResolvedValueOnce({ data: { ...reportWithTwoImages, Images: [reportWithTwoImages.Images[1]] } });
+
+    const { container } = renderEditReport();
+
+    await waitFor(() => {
+      expect(screen.getByText('2/3 foto')).toBeTruthy();
+    });
+    expect(screen.getAllByText('Foto Tersimpan')).toHaveLength(2);
+
+    // Mark photo 1 for deletion -> does not call API yet
+    fireEvent.click(screen.getByRole('button', { name: 'Hapus foto 1' }));
+    expect(screen.getByText('Akan Dihapus')).toBeTruthy();
+    expect(screen.getByText('1/3 foto')).toBeTruthy();
+    expect(api.put).not.toHaveBeenCalled();
+
+    // Undo deletion before save -> restores photo 1
+    fireEvent.click(screen.getByRole('button', { name: 'Batalkan hapus foto 1' }));
+    expect(screen.queryByText('Akan Dihapus')).toBeNull();
+    expect(screen.getByText('2/3 foto')).toBeTruthy();
+
+    // Mark photo 1 again and submit -> shows confirmation dialog
+    fireEvent.click(screen.getByRole('button', { name: 'Hapus foto 1' }));
+    fireEvent.submit(container.querySelector('form') as HTMLFormElement);
+
+    expect(screen.getByRole('dialog', { name: 'Konfirmasi penghapusan foto' })).toBeTruthy();
+    expect(api.put).not.toHaveBeenCalled();
+
+    // Cancel confirmation dialog -> still no request
+    fireEvent.click(screen.getByRole('button', { name: 'Kembali' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(api.put).not.toHaveBeenCalled();
+
+    // Submit again and confirm -> sends RemoveImageIds
+    fireEvent.submit(container.querySelector('form') as HTMLFormElement);
+    fireEvent.click(screen.getByRole('button', { name: /Ya, Simpan Perubahan/i }));
+
+    await waitFor(() => {
+      expect(api.put).toHaveBeenCalledWith(
+        '/reports/rep-1',
+        expect.objectContaining({
+          Title: 'Dompet Kulit Hitam',
+          RemoveImageIds: ['img-1'],
+        })
+      );
+      expect(mockNavigate).toHaveBeenCalledWith('/reports/rep-1');
+    });
+  });
+
+  it('allows deleting 1 of 3 saved photos and adding 1 new photo simultaneously within the max-3 cap', async () => {
+    const originalCreateObjectURL = URL.createObjectURL;
+    const originalRevokeObjectURL = URL.revokeObjectURL;
+    URL.createObjectURL = vi.fn(() => 'blob:mock-preview');
+    URL.revokeObjectURL = vi.fn();
+
+    try {
+      const reportWithThreeImages = {
+        ...mockReport,
+        Images: [
+          { Id: 'img-1', FileName: 'a.jpg', ImageUrl: 'https://storage.example/a.jpg', SortOrder: 0 },
+          { Id: 'img-2', FileName: 'b.jpg', ImageUrl: 'https://storage.example/b.jpg', SortOrder: 1 },
+          { Id: 'img-3', FileName: 'c.jpg', ImageUrl: 'https://storage.example/c.jpg', SortOrder: 2 },
+        ],
+      };
+
+      vi.mocked(api.get).mockImplementation((url: string) => {
+        if (url === '/categories') return Promise.resolve({ data: mockCategories });
+        if (url === '/reports/rep-1') return Promise.resolve({ data: reportWithThreeImages });
+        return Promise.reject(new Error('Unexpected URL'));
+      });
+      vi.mocked(api.put).mockResolvedValueOnce({ data: reportWithThreeImages });
+
+      const { container } = renderEditReport();
+
+      await waitFor(() => {
+        expect(screen.getByText('3/3 foto')).toBeTruthy();
+      });
+
+      // Initially at 3/3 -> cannot add new photo
+      expect((screen.getByRole('button', { name: /Pilih Foto/i }) as HTMLButtonElement).disabled).toBe(true);
+
+      // Mark 1 saved photo for deletion -> 2/3, slot opens!
+      fireEvent.click(screen.getByRole('button', { name: 'Hapus foto 2' }));
+      expect(screen.getByText('2/3 foto')).toBeTruthy();
+      expect((screen.getByRole('button', { name: /Pilih Foto/i }) as HTMLButtonElement).disabled).toBe(false);
+
+      // Add 1 new photo -> back to 3/3
+      const fileInput = container.querySelector('#edit-report-photos') as HTMLInputElement;
+      const replacementPhoto = new File(['img-bytes'], 'pengganti.webp', { type: 'image/webp' });
+      fireEvent.change(fileInput, { target: { files: [replacementPhoto] } });
+
+      expect(screen.getByText('pengganti.webp')).toBeTruthy();
+      expect(screen.getByText('3/3 foto')).toBeTruthy();
+      expect((screen.getByRole('button', { name: /Pilih Foto/i }) as HTMLButtonElement).disabled).toBe(true);
+
+      // Attempting to undo deletion while at 3/3 is prevented with a clear message
+      fireEvent.click(screen.getByRole('button', { name: 'Batalkan hapus foto 2' }));
+      expect(
+        screen.getByText(/Batalkan salah satu foto baru terlebih dahulu untuk mengembalikan foto ini/i)
+      ).toBeTruthy();
+
+      // Submit & confirm -> sends multipart FormData with both RemoveImageIds and images
+      fireEvent.submit(container.querySelector('form') as HTMLFormElement);
+      fireEvent.click(screen.getByRole('button', { name: /Ya, Simpan Perubahan/i }));
+
+      await waitFor(() => {
+        expect(api.put).toHaveBeenCalledWith(
+          '/reports/rep-1',
+          expect.any(FormData),
+          { headers: { 'Content-Type': 'multipart/form-data' } }
+        );
+        expect(mockNavigate).toHaveBeenCalledWith('/reports/rep-1');
+      });
+
+      const submittedFormData = vi.mocked(api.put).mock.calls[0][1] as FormData;
+      expect(submittedFormData.get('RemoveImageIds')).toBe(JSON.stringify(['img-2']));
+      expect(submittedFormData.getAll('images')).toHaveLength(1);
+    } finally {
+      URL.createObjectURL = originalCreateObjectURL;
+      URL.revokeObjectURL = originalRevokeObjectURL;
+    }
+  });
 });

@@ -14,6 +14,9 @@ import {
   Image as ImageIcon,
   CheckCircle2,
   Info,
+  Trash2,
+  RotateCcw,
+  AlertTriangle,
 } from 'lucide-react';
 
 interface Category {
@@ -51,9 +54,11 @@ const EditReport: React.FC = () => {
 
   const [categories, setCategories] = useState<Category[]>([]);
   const [existingImages, setExistingImages] = useState<ExistingReportImage[]>([]);
+  const [markedForRemovalIds, setMarkedForRemovalIds] = useState<string[]>([]);
   const [newImages, setNewImages] = useState<PendingNewImage[]>([]);
   const [isDragging, setIsDragging] = useState(false);
   const [photoError, setPhotoError] = useState('');
+  const [showRemovalConfirm, setShowRemovalConfirm] = useState(false);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -123,6 +128,7 @@ const EditReport: React.FC = () => {
             ? [{ Id: 'legacy-image-0', FileName: report.ImageUrl, ImageUrl: report.ImageUrl }]
             : [];
         setExistingImages(images);
+        setMarkedForRemovalIds([]);
       })
       .catch((err) => {
         setError(err.response?.data?.Message || 'Gagal memuat data laporan');
@@ -130,8 +136,27 @@ const EditReport: React.FC = () => {
       .finally(() => setLoading(false));
   }, [id, user]);
 
-  const totalImages = existingImages.length + newImages.length;
+  const keptExistingCount = existingImages.filter(
+    (img) => !markedForRemovalIds.includes(img.Id)
+  ).length;
+  const totalImages = keptExistingCount + newImages.length;
   const remainingSlots = Math.max(0, MAX_REPORT_IMAGES - totalImages);
+
+  const markExistingForRemoval = (imageId: string) => {
+    setPhotoError('');
+    setMarkedForRemovalIds((prev) => (prev.includes(imageId) ? prev : [...prev, imageId]));
+  };
+
+  const undoExistingRemoval = (imageId: string) => {
+    setPhotoError('');
+    if (keptExistingCount + newImages.length >= MAX_REPORT_IMAGES) {
+      setPhotoError(
+        'Batas maksimum 3 foto per laporan telah tercapai. Batalkan salah satu foto baru terlebih dahulu untuk mengembalikan foto ini.'
+      );
+      return;
+    }
+    setMarkedForRemovalIds((prev) => prev.filter((item) => item !== imageId));
+  };
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>
@@ -214,9 +239,14 @@ const EditReport: React.FC = () => {
     });
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const performSubmit = async () => {
     if (!id) return;
+    if (totalImages > MAX_REPORT_IMAGES) {
+      setPhotoError('Maksimal 3 foto per laporan.');
+      return;
+    }
+
+    setShowRemovalConfirm(false);
     setSubmitting(true);
     setError('');
     setPhotoError('');
@@ -233,16 +263,33 @@ const EditReport: React.FC = () => {
         formData.append('Description', form.Description);
         formData.append('Location', form.Location);
         if (eventAtIso) formData.append('EventAt', eventAtIso);
+        if (markedForRemovalIds.length > 0) {
+          formData.append('RemoveImageIds', JSON.stringify(markedForRemovalIds));
+        }
         newImages.forEach((item) => formData.append('images', item.file));
 
         await api.put(`/reports/${id}`, formData, {
           headers: { 'Content-Type': 'multipart/form-data' },
         });
       } else {
-        await api.put(`/reports/${id}`, {
+        const payload: Record<string, unknown> = {
           ...form,
           EventAt: eventAtIso,
-        });
+        };
+        if (markedForRemovalIds.length > 0) {
+          payload.RemoveImageIds = markedForRemovalIds;
+        }
+        await api.put(`/reports/${id}`, payload);
+      }
+
+      try {
+        const successMsg =
+          newImages.length > 0 || markedForRemovalIds.length > 0
+            ? 'Perubahan laporan dan dokumentasi foto berhasil disimpan.'
+            : 'Perubahan laporan berhasil disimpan.';
+        sessionStorage.setItem('campusfind_flash_success', successMsg);
+      } catch {
+        // Ignore sessionStorage restrictions
       }
 
       navigate(`/reports/${id}`);
@@ -251,6 +298,20 @@ const EditReport: React.FC = () => {
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!id) return;
+    if (totalImages > MAX_REPORT_IMAGES) {
+      setPhotoError('Maksimal 3 foto per laporan.');
+      return;
+    }
+    if (markedForRemovalIds.length > 0) {
+      setShowRemovalConfirm(true);
+      return;
+    }
+    await performSubmit();
   };
 
   if (loading) {
@@ -398,33 +459,75 @@ const EditReport: React.FC = () => {
           <div className="cf-form-section space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="cf-form-section-title !mb-0">03 · Dokumentasi Foto</h2>
-              <span className="cf-photo-count-badge" aria-live="polite">
-                {totalImages}/{MAX_REPORT_IMAGES} foto
-              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                {markedForRemovalIds.length > 0 && (
+                  <span className="cf-photo-removal-count-badge">
+                    {markedForRemovalIds.length} akan dihapus
+                  </span>
+                )}
+                <span className="cf-photo-count-badge" aria-live="polite">
+                  {totalImages}/{MAX_REPORT_IMAGES} foto
+                </span>
+              </div>
             </div>
 
             {/* A. Foto saat ini */}
             <div className="space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-sm font-bold text-[#102820] m-0">Foto saat ini</h3>
                 <span className="text-xs font-medium text-[#5C6B63]">
-                  Foto lama tetap dipertahankan
+                  Foto yang ditandai akan dihapus setelah Anda menyimpan perubahan
                 </span>
               </div>
 
               {existingImages.length > 0 ? (
                 <div className="cf-photo-existing-grid">
-                  {existingImages.map((img, idx) => (
-                    <div key={img.Id || idx} className="cf-photo-existing-card">
-                      <img
-                        src={getImageUrl(img.ImageUrl || img.FileName)}
-                        alt={`Foto laporan ${idx + 1}`}
-                      />
-                      <span className="cf-photo-saved-tag">
-                        <CheckCircle2 size={11} /> Tersimpan
-                      </span>
-                    </div>
-                  ))}
+                  {existingImages.map((img, idx) => {
+                    const isMarked = markedForRemovalIds.includes(img.Id);
+                    return (
+                      <div
+                        key={img.Id || idx}
+                        className={`cf-photo-existing-card${isMarked ? ' is-marked-removal' : ''}`}
+                      >
+                        <img
+                          src={getImageUrl(img.ImageUrl || img.FileName)}
+                          alt={`Foto laporan ${idx + 1}`}
+                        />
+
+                        {isMarked ? (
+                          <div className="cf-photo-remove-overlay">
+                            <span className="cf-photo-remove-badge">Akan Dihapus</span>
+                            <button
+                              type="button"
+                              disabled={submitting}
+                              onClick={() => undoExistingRemoval(img.Id)}
+                              aria-label={`Batalkan hapus foto ${idx + 1}`}
+                              className="cf-photo-undo-btn"
+                            >
+                              <RotateCcw size={12} />
+                              Batalkan
+                            </button>
+                          </div>
+                        ) : (
+                          <>
+                            <span className="cf-photo-saved-tag">
+                              <CheckCircle2 size={11} /> Foto Tersimpan
+                            </span>
+                            <button
+                              type="button"
+                              disabled={submitting}
+                              onClick={() => markExistingForRemoval(img.Id)}
+                              title="Hapus foto"
+                              aria-label={`Hapus foto ${idx + 1}`}
+                              className="cf-photo-delete-btn"
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
               ) : (
                 <div className="cf-photo-empty-note">
@@ -456,8 +559,8 @@ const EditReport: React.FC = () => {
                 <div className="cf-photo-limit-note" role="status">
                   <Info size={16} className="shrink-0 mt-0.5" />
                   <span>
-                    Batas maksimum 3 foto per laporan telah tercapai. Foto yang sudah ada tetap
-                    dipertahankan.
+                    Batas maksimum 3 foto per laporan telah tercapai. Hapus foto lama atau batalkan
+                    foto baru jika ingin mengganti foto.
                   </span>
                 </div>
               ) : null}
@@ -569,6 +672,67 @@ const EditReport: React.FC = () => {
           </div>
         </form>
       </div>
+
+      {showRemovalConfirm && (
+        <div
+          className="cf-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Konfirmasi penghapusan foto"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !submitting) {
+              setShowRemovalConfirm(false);
+            }
+          }}
+        >
+          <div className="cf-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="cf-modal-head">
+              <div className="min-w-0">
+                <span className="cf-kicker !text-[#B84330]">Konfirmasi Perubahan Foto</span>
+                <h3>Hapus {markedForRemovalIds.length} Foto Tersimpan?</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowRemovalConfirm(false)}
+                className="cf-modal-close"
+                aria-label="Tutup konfirmasi"
+              >
+                <X size={17} />
+              </button>
+            </div>
+
+            <div className="cf-modal-helper tone-warning !mt-0">
+              <AlertTriangle size={16} aria-hidden="true" />
+              <p className="m-0">
+                <strong>{markedForRemovalIds.length} foto lama</strong> yang ditandai akan dihapus
+                permanen dari laporan ini setelah Anda menyimpan perubahan.
+                {newImages.length > 0
+                  ? ` Sebanyak ${newImages.length} foto baru juga akan diunggah.`
+                  : ''}
+              </p>
+            </div>
+
+            <div className="flex flex-col-reverse sm:flex-row gap-3 mt-6">
+              <button
+                type="button"
+                onClick={() => setShowRemovalConfirm(false)}
+                className="cf-button cf-button-light flex-1"
+              >
+                Kembali
+              </button>
+              <button
+                type="button"
+                onClick={() => void performSubmit()}
+                disabled={submitting}
+                className="cf-button cf-button-coral flex-1 disabled:opacity-50"
+              >
+                {submitting ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
+                Ya, Simpan Perubahan
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

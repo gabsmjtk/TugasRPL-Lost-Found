@@ -2040,11 +2040,128 @@ body {
   gap: 4px;
   padding: 3px 8px;
   border-radius: 999px;
-  background: rgba(16, 40, 32, 0.82);
+  background: rgba(16, 40, 32, 0.84);
   color: var(--cf-lime);
   font-size: 10.5px;
   font-weight: 700;
   backdrop-filter: blur(6px);
+}
+.cf-photo-removal-count-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #FFF0EC;
+  border: 1px solid rgba(255, 120, 95, 0.36);
+  color: #B84330;
+  font-size: 11.5px;
+  font-weight: 800;
+}
+.cf-photo-delete-btn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 32px;
+  height: 32px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 10px;
+  background: rgba(16, 40, 32, 0.84);
+  color: #FFFFFF;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  transition: background 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
+}
+.cf-photo-delete-btn:hover:not(:disabled) {
+  background: var(--cf-coral);
+  border-color: var(--cf-coral);
+  transform: scale(1.05);
+}
+.cf-photo-delete-btn:focus-visible {
+  outline: 2px solid var(--cf-lime);
+  outline-offset: 2px;
+}
+.cf-photo-existing-card.is-marked-removal {
+  border-color: rgba(255, 120, 95, 0.55);
+}
+.cf-photo-existing-card.is-marked-removal img {
+  filter: grayscale(0.85) opacity(0.45);
+}
+.cf-photo-remove-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px;
+  background: rgba(16, 40, 32, 0.58);
+  backdrop-filter: blur(2px);
+}
+.cf-photo-remove-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--cf-coral);
+  color: #FFFFFF;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+.cf-photo-undo-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: #FFFFFF;
+  color: var(--cf-forest-deep);
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+.cf-photo-undo-btn:hover:not(:disabled) {
+  background: var(--cf-lime);
+  border-color: var(--cf-lime);
+  transform: translateY(-1px);
+}
+.cf-photo-undo-btn:focus-visible {
+  outline: 2px solid var(--cf-lime);
+  outline-offset: 2px;
+}
+.cf-flash-success {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 16px;
+  border-radius: 16px;
+  background: #EEF6DC;
+  border: 1px solid rgba(43, 80, 28, 0.24);
+  color: #1E3B14;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+.cf-flash-close {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 0;
+  background: transparent;
+  color: #2B501C;
+  display: grid;
+  place-items: center;
+  flex: none;
+  cursor: pointer;
+}
+.cf-flash-close:hover {
+  background: rgba(43, 80, 28, 0.1);
 }
 .cf-photo-empty-note {
   display: flex;

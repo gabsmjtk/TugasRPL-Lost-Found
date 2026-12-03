@@ -4,14 +4,20 @@ import { prisma } from '../src/utils/prisma';
 import { storageService } from '../src/services/storage.service';
 import { ReportStatus, ReportType } from '@campusfind/shared';
 
-jest.mock('../src/utils/prisma', () => ({
-  prisma: {
+jest.mock('../src/utils/prisma', () => {
+  const mockPrisma: any = {
     report: {
       findUnique: jest.fn(),
       update: jest.fn(),
     },
-  },
-}));
+    reportImage: {
+      deleteMany: jest.fn(),
+      update: jest.fn(),
+    },
+  };
+  mockPrisma.$transaction = jest.fn(async (cb: any) => cb(mockPrisma));
+  return { prisma: mockPrisma };
+});
 
 jest.mock('../src/services/storage.service', () => ({
   storageService: {
@@ -66,6 +72,7 @@ const makeMulterFile = (name: string, mimetype = 'image/jpeg') => ({
 describe('updateReport — Edit Report Photo Upload', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    (prisma.$transaction as jest.Mock).mockImplementation(async (cb: any) => cb(prisma));
     (storageService.getImageUrl as jest.Mock).mockImplementation(
       async (img: any) => `https://storage.example/campusfind-report-images/${img.FileName}`
     );
@@ -493,5 +500,273 @@ describe('updateReport — Edit Report Photo Upload', () => {
         ]),
       })
     );
+  });
+
+  it('deletes a marked saved photo in DB transaction, re-indexes SortOrder, keeps unmarked photo, and deletes storage AFTER commit', async () => {
+    const reportWithTwoImages = {
+      ...baseReport,
+      Images: [
+        {
+          Id: 'img-old-1',
+          FileName: 'old-1.jpg',
+          FilePath: 'reports/old-1.jpg',
+          MimeType: 'image/jpeg',
+          SortOrder: 0,
+          CreatedAt: new Date('2026-11-10T09:00:00.000Z'),
+        },
+        {
+          Id: 'img-old-2',
+          FileName: 'old-2.jpg',
+          FilePath: 'reports/old-2.jpg',
+          MimeType: 'image/jpeg',
+          SortOrder: 1,
+          CreatedAt: new Date('2026-11-10T09:01:00.000Z'),
+        },
+      ],
+    };
+
+    const callOrder: string[] = [];
+    (prisma.report.findUnique as jest.Mock).mockResolvedValue(reportWithTwoImages);
+    (prisma.reportImage.deleteMany as jest.Mock).mockImplementation(async () => {
+      callOrder.push('db.deleteMany');
+      return { count: 1 };
+    });
+    (prisma.reportImage.update as jest.Mock).mockImplementation(async () => {
+      callOrder.push('db.reindexSortOrder');
+      return {};
+    });
+    (prisma.report.update as jest.Mock).mockImplementation(async () => {
+      callOrder.push('db.reportUpdate');
+      return {
+        ...baseReport,
+        Images: [{ ...reportWithTwoImages.Images[1], SortOrder: 0 }],
+      };
+    });
+    (storageService.deleteReportImages as jest.Mock).mockImplementation(async () => {
+      callOrder.push('storage.deleteRemoved');
+    });
+
+    const req: any = {
+      user: { Id: 'user-1', Role: 'STUDENT' },
+      params: { id: 'rep-1' },
+      body: {
+        Title: 'Dompet Hitam',
+        RemoveImageIds: ['img-old-1'],
+        // Frontend spoofed FilePath must be ignored
+        FilePath: 'reports/evil-other-file.jpg',
+      },
+    };
+    const res = createResponseMock();
+    const next = jest.fn();
+
+    await updateReport(req, res, next);
+
+    expect(next).not.toHaveBeenCalled();
+    expect(prisma.reportImage.deleteMany).toHaveBeenCalledWith({
+      where: { Id: { in: ['img-old-1'] }, ReportId: 'rep-1' },
+    });
+    expect(prisma.reportImage.update).toHaveBeenCalledWith({
+      where: { Id: 'img-old-2' },
+      data: { SortOrder: 0 },
+    });
+    expect(storageService.deleteReportImages).toHaveBeenCalledWith([
+      expect.objectContaining({ Id: 'img-old-1', FilePath: 'reports/old-1.jpg' }),
+    ]);
+    expect(callOrder).toEqual([
+      'db.deleteMany',
+      'db.reindexSortOrder',
+      'db.reportUpdate',
+      'storage.deleteRemoved',
+    ]);
+    expect(res.json).toHaveBeenCalledWith(
+      expect.objectContaining({
+        Images: [expect.objectContaining({ Id: 'img-old-2', SortOrder: 0 })],
+      })
+    );
+  });
+
+  it('removes 1 of 3 saved photos and appends 1 new photo atomically with sequential SortOrder (0, 1, 2)', async () => {
+    const reportWithThreeImages = {
+      ...baseReport,
+      Images: [
+        { Id: 'img-1', FileName: 'a.jpg', FilePath: 'reports/a.jpg', MimeType: 'image/jpeg', SortOrder: 0, CreatedAt: new Date() },
+        { Id: 'img-2', FileName: 'b.jpg', FilePath: 'reports/b.jpg', MimeType: 'image/jpeg', SortOrder: 1, CreatedAt: new Date() },
+        { Id: 'img-3', FileName: 'c.jpg', FilePath: 'reports/c.jpg', MimeType: 'image/jpeg', SortOrder: 2, CreatedAt: new Date() },
+      ],
+    };
+
+    (prisma.report.findUnique as jest.Mock).mockResolvedValue(reportWithThreeImages);
+    (storageService.uploadReportImages as jest.Mock).mockResolvedValue([
+      { FileName: 'd.png', FilePath: 'reports/d.png', MimeType: 'image/png' },
+    ]);
+    (prisma.report.update as jest.Mock).mockResolvedValue({
+      ...baseReport,
+      Images: [
+        { ...reportWithThreeImages.Images[0], SortOrder: 0 },
+        { ...reportWithThreeImages.Images[2], SortOrder: 1 },
+        { Id: 'img-4', FileName: 'd.png', FilePath: 'reports/d.png', MimeType: 'image/png', SortOrder: 2, CreatedAt: new Date() },
+      ],
+    });
+
+    const req: any = {
+      user: { Id: 'user-1', Role: 'STUDENT' },
+      params: { id: 'rep-1' },
+      body: {
+        Title: 'Dompet Hitam',
+        RemoveImageIds: JSON.stringify(['img-2']),
+      },
+      files: [makeMulterFile('d.png', 'image/png')],
+    };
+    const res = createResponseMock();
+    const next = jest.fn();
+
+    await updateReport(req, res, next);
+
+    expect(next).not.toHaveBeenCalled();
+    expect(prisma.reportImage.deleteMany).toHaveBeenCalledWith({
+      where: { Id: { in: ['img-2'] }, ReportId: 'rep-1' },
+    });
+    expect(prisma.reportImage.update).toHaveBeenCalledWith({
+      where: { Id: 'img-3' },
+      data: { SortOrder: 1 },
+    });
+    expect(prisma.report.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          Images: {
+            create: [
+              {
+                FileName: 'd.png',
+                FilePath: 'reports/d.png',
+                MimeType: 'image/png',
+                SortOrder: 2,
+              },
+            ],
+          },
+        }),
+      })
+    );
+    expect(storageService.deleteReportImages).toHaveBeenCalledTimes(1);
+    expect(storageService.deleteReportImages).toHaveBeenCalledWith([
+      expect.objectContaining({ Id: 'img-2', FilePath: 'reports/b.jpg' }),
+    ]);
+  });
+
+  it('rejects RemoveImageIds containing an image ID from another report without touching storage or DB', async () => {
+    (prisma.report.findUnique as jest.Mock).mockResolvedValue(baseReport);
+
+    const req: any = {
+      user: { Id: 'user-1', Role: 'STUDENT' },
+      params: { id: 'rep-1' },
+      body: {
+        Title: 'Dompet Hitam',
+        RemoveImageIds: ['img-from-other-report'],
+      },
+      files: [makeMulterFile('new.jpg')],
+    };
+    const res = createResponseMock();
+    const next = jest.fn();
+
+    await updateReport(req, res, next);
+
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.json).toHaveBeenCalledWith({
+      Message: 'ID foto tidak ditemukan pada laporan ini.',
+    });
+    expect(storageService.uploadReportImages).not.toHaveBeenCalled();
+    expect(storageService.deleteReportImages).not.toHaveBeenCalled();
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('rejects duplicate IDs in RemoveImageIds with HTTP 400', async () => {
+    const req: any = {
+      user: { Id: 'user-1', Role: 'STUDENT' },
+      params: { id: 'rep-1' },
+      body: {
+        RemoveImageIds: ['img-old-1', 'img-old-1'],
+      },
+    };
+    const res = createResponseMock();
+    const next = jest.fn();
+
+    await updateReport(req, res, next);
+
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.json).toHaveBeenCalledWith({
+      Message: 'Daftar ID foto yang akan dihapus mengandung duplikat.',
+    });
+    expect(prisma.report.findUnique).not.toHaveBeenCalled();
+  });
+
+  it('keeps old photos intact and cleans up only newly uploaded photos if DB transaction fails during add+remove', async () => {
+    const uploaded = [
+      { FileName: 'new-orphan.jpg', FilePath: 'reports/new-orphan.jpg', MimeType: 'image/jpeg' },
+    ];
+    const txErr = new Error('DB transaction rolled back');
+
+    (prisma.report.findUnique as jest.Mock).mockResolvedValue(baseReport);
+    (storageService.uploadReportImages as jest.Mock).mockResolvedValue(uploaded);
+    (prisma.$transaction as jest.Mock).mockRejectedValue(txErr);
+
+    const req: any = {
+      user: { Id: 'user-1', Role: 'STUDENT' },
+      params: { id: 'rep-1' },
+      body: {
+        Title: 'Dompet Hitam',
+        RemoveImageIds: JSON.stringify(['img-old-1']),
+      },
+      files: [makeMulterFile('new-orphan.jpg')],
+    };
+    const res = createResponseMock();
+    const next = jest.fn();
+
+    await updateReport(req, res, next);
+
+    expect(storageService.deleteReportImages).toHaveBeenCalledTimes(1);
+    expect(storageService.deleteReportImages).toHaveBeenCalledWith(uploaded);
+    expect(next).toHaveBeenCalledWith(txErr);
+  });
+
+  it('logs failure and keeps DB commit consistent if post-commit storage removal fails', async () => {
+    const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const storageErr = new Error('Supabase storage transient error');
+
+    (prisma.report.findUnique as jest.Mock).mockResolvedValue(baseReport);
+    (prisma.report.update as jest.Mock).mockResolvedValue({
+      ...baseReport,
+      Images: [],
+    });
+    (storageService.deleteReportImages as jest.Mock).mockRejectedValue(storageErr);
+
+    const req: any = {
+      user: { Id: 'user-1', Role: 'STUDENT' },
+      params: { id: 'rep-1' },
+      body: {
+        Title: 'Dompet Hitam',
+        RemoveImageIds: ['img-old-1'],
+      },
+    };
+    const res = createResponseMock();
+    const next = jest.fn();
+
+    await updateReport(req, res, next);
+
+    expect(next).not.toHaveBeenCalled();
+    expect(consoleSpy).toHaveBeenCalledWith(
+      expect.stringContaining('Failed to delete removed report images from storage after DB commit'),
+      expect.objectContaining({
+        reportId: 'rep-1',
+        imageIds: ['img-old-1'],
+        filePaths: ['reports/old-photo.jpg'],
+      })
+    );
+    expect(res.json).toHaveBeenCalledWith(
+      expect.objectContaining({
+        Id: 'rep-1',
+        Images: [],
+      })
+    );
+
+    consoleSpy.mockRestore();
   });
 });

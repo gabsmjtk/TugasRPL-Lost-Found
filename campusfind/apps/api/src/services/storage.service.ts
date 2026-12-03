@@ -178,9 +178,19 @@ export class StorageService {
 
     if (client && supabaseKeys.length > 0) {
       try {
-        await client.storage.from(REPORT_IMAGES_BUCKET).remove(supabaseKeys);
-      } catch {
-        // Jangan gagalkan penghapusan laporan yang sudah committed di DB
+        const { error } = await client.storage.from(REPORT_IMAGES_BUCKET).remove(supabaseKeys);
+        if (error) {
+          console.error('[StorageService] Failed to remove Supabase Storage objects:', {
+            keys: supabaseKeys,
+            error,
+          });
+        }
+      } catch (err) {
+        // Jangan gagalkan operasi laporan yang sudah committed di DB, namun catat untuk penanganan ulang
+        console.error('[StorageService] Exception while removing Supabase Storage objects:', {
+          keys: supabaseKeys,
+          error: err,
+        });
       }
     }
 

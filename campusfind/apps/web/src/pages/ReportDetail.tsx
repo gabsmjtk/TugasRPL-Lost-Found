@@ -34,6 +34,19 @@ const ReportDetail: React.FC = () => {
   const [claimError, setClaimError] = useState('');
   const [claimSuccess, setClaimSuccess] = useState(false);
   const [markingFound, setMarkingFound] = useState(false);
+  const [flashSuccess, setFlashSuccess] = useState('');
+
+  useEffect(() => {
+    try {
+      const msg = sessionStorage.getItem('campusfind_flash_success');
+      if (msg) {
+        setFlashSuccess(msg);
+        sessionStorage.removeItem('campusfind_flash_success');
+      }
+    } catch {
+      // Ignore sessionStorage errors
+    }
+  }, [id]);
 
   useEffect(() => {
     if (!id) return;
@@ -132,6 +145,23 @@ const ReportDetail: React.FC = () => {
       <Link to="/reports" className="cf-back-link">
         <ArrowLeft size={15} /> Kembali ke Daftar Laporan
       </Link>
+
+      {flashSuccess && (
+        <div className="cf-flash-success mb-5" role="status" aria-live="polite">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <CheckCircle2 size={18} className="shrink-0 text-[#2B501C]" aria-hidden="true" />
+            <span>{flashSuccess}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setFlashSuccess('')}
+            aria-label="Tutup notifikasi sukses"
+            className="cf-flash-close"
+          >
+            <X size={15} />
+          </button>
+        </div>
+      )}
 
       <div className="cf-detail-grid">
         {/* ── MAIN COLUMN ─────────────────────────────────────────────────── */}
