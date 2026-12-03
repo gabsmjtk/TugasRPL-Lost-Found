@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import api from '../services/api';
-import { Mail, Lock, AlertCircle, ArrowRight, ShieldCheck, Search, HeartHandshake } from 'lucide-react';
+import { Mail, Lock, AlertCircle, ArrowRight, ShieldCheck, HeartHandshake } from 'lucide-react';
 
 const Login: React.FC = () => {
   const [email, setEmail] = useState('');
