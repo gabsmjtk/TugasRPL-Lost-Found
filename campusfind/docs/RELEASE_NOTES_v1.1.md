@@ -50,4 +50,4 @@ Rilis P13 tidak menjalankan migrasi atau perubahan skema database Production.
 
 ## Release metadata
 
-GitHub Actions publishes the `v1.1` tag and GitHub Release from the release merge commit on `P9-Deployment`. The release workflow is gated to the dedicated merge commit title `chore(release): publish CampusFind v1.1`.
+GitHub Actions publishes the `v1.1` tag and GitHub Release only when the dedicated publisher workflow file changes on `P9-Deployment`. It tags that merge commit and skips safely when the release already exists.
