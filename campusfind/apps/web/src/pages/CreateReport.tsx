@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import api from '../services/api';
 import { validateImageFile } from '../utils/fileValidation';
-import { useAuth } from '../contexts/AuthContext';
 import { Upload, AlertTriangle, PackageCheck, Loader2, X, CheckCircle2 } from 'lucide-react';
 
 interface Category { Id: string; Name: string; }
