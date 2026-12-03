@@ -1,0 +1,30 @@
+name: Publish CampusFind v1.1 Release
+
+on:
+  push:
+    branches:
+      - P9-Deployment
+
+permissions:
+  contents: read
+
+jobs:
+  publish-release:
+    name: Publish v1.1 GitHub Release
+    if: startsWith(github.event.head_commit.message, 'chore(release): publish CampusFind v1.1')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout release commit
+        uses: actions/checkout@v4
+
+      - name: Publish GitHub Release and tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v1.1 \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "CampusFind v1.1" \
+            --notes-file campusfind/docs/RELEASE_NOTES_v1.1.md

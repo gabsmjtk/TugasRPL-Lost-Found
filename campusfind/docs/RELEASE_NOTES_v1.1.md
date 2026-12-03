@@ -1,8 +1,9 @@
 # CampusFind v1.1 — Release Notes
 
 **Status aplikasi:** sudah dirilis ke Production melalui Vercel  
-**Production commit:** `1c27ba1625e3a9d5676cd6df13f79b19adef79db`  
-**Pull request:** [#15 — release P13 to P9-Deployment](https://github.com/gabsmjtk/TugasRPL-Lost-Found/pull/15)
+**Production application commit:** `1c27ba1625e3a9d5676cd6df13f79b19adef79db`  
+**Release source branch:** `P9-Deployment`  
+**Feature release PR:** [#15 — release P13 to P9-Deployment](https://github.com/gabsmjtk/TugasRPL-Lost-Found/pull/15)
 
 ## Highlights
 
@@ -47,4 +48,6 @@ Rilis P13 tidak menjalankan migrasi atau perubahan skema database Production.
 - Total: **207/207 lulus**.
 - Build seluruh workspace: berhasil.
 
-> Catatan administrasi: file ini berisi catatan rilis. GitHub Release/tag bernama `v1.1` perlu dibuat sebagai objek release tersendiri.
+## Release metadata
+
+GitHub Actions publishes the `v1.1` tag and GitHub Release from the release merge commit on `P9-Deployment`. The release workflow is gated to the dedicated merge commit title `chore(release): publish CampusFind v1.1`.
