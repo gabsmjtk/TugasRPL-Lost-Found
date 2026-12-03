@@ -354,10 +354,12 @@ body {
   align-items: center;
   gap: 56px;
 }
+.cf-hero-inner > * { min-width: 0; }
 .cf-eyebrow {
   display: inline-flex;
   align-items: center;
   gap: 9px;
+  max-width: 100%;
   padding: 6px 13px;
   border-radius: 999px;
   background: rgba(216, 255, 105, 0.1);
@@ -366,6 +368,7 @@ body {
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.12em;
+  line-height: 1.35;
   text-transform: uppercase;
 }
 .cf-eyebrow-dot {
@@ -1281,15 +1284,16 @@ body {
 }
 .cf-filter-select {
   min-width: 165px;
-  height: 42px;
+  min-height: 42px;
   border: 1px solid var(--cf-line-strong);
   border-radius: 11px;
-  padding: 0 14px;
+  padding: 9px 14px;
   outline: none;
   background: #FFFFFF;
   color: var(--cf-ink);
   font-size: 13px;
   font-weight: 600;
+  line-height: 1.35;
   cursor: pointer;
 }
 
@@ -1742,10 +1746,14 @@ body {
   outline: none;
   transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
 }
-.cf-input,
-.cf-select {
+.cf-input {
   height: 48px;
   padding: 0 15px;
+}
+.cf-select {
+  min-height: 48px;
+  padding: 11px 15px;
+  line-height: 1.35;
 }
 .cf-textarea {
   padding: 13px 15px;
@@ -2422,9 +2430,15 @@ body {
 
   .cf-hero-inner {
     width: calc(100% - 32px);
+    grid-template-columns: minmax(0, 1fr);
     padding: 40px 0 72px;
   }
-  .cf-hero h1 { font-size: clamp(34px, 9.5vw, 48px); }
+  .cf-eyebrow {
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    padding: 6px 11px;
+  }
+  .cf-hero h1 { font-size: clamp(32px, 9.2vw, 48px); }
   .cf-hero-copy { font-size: 15px; }
   .cf-search {
     flex-direction: column;
@@ -2476,8 +2490,8 @@ body {
   .cf-filter-search { flex-basis: 100%; }
   .cf-filter-submit { flex: 1; }
   .cf-filter-bar { flex-direction: column; align-items: stretch; }
-  .cf-type-pills { width: 100%; justify-content: space-between; }
-  .cf-type-pill { flex: 1; text-align: center; padding: 8px 6px; font-size: 12px; }
+  .cf-type-pills { width: 100%; justify-content: space-between; overflow-x: auto; }
+  .cf-type-pill { flex: 1 0 auto; text-align: center; padding: 8px 10px; font-size: 12px; white-space: nowrap; }
   .cf-filter-row { display: grid; grid-template-columns: 1fr; }
   .cf-filter-select { width: 100%; min-width: 0; }
   .cf-results-head { flex-direction: column; gap: 4px; }
