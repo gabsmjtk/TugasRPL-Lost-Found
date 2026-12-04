@@ -154,7 +154,9 @@ export const getPublicActivities = async (req: Request, res: Response, next: Nex
           },
         })
       : [];
-    const reportById = new Map(linkedReports.map((report: any) => [report.Id, report]));
+    const reportById = new Map<string, any>(
+      linkedReports.map((report: any) => [report.Id, report] as [string, any])
+    );
 
     const enriched = sanitized.map((item) => {
       const report = item.ReportId ? reportById.get(item.ReportId) : undefined;
