@@ -12,7 +12,11 @@ CampusFind adalah aplikasi full-stack untuk pelaporan, pencarian, dan pengelolaa
 
 ## Konfigurasi environment
 
-1. Salin `.env.example` menjadi `.env` di folder ini.
+1. Salin `.env.example` menjadi `.env` di folder ini:
+
+   ```bash
+   cp .env.example .env
+   ```
 2. Untuk menjalankan database lokal dari Docker Compose, atur `DATABASE_URL` dan `DIRECT_URL` menjadi:
 
    ```env
