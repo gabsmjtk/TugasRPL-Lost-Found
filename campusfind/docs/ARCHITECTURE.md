@@ -1,72 +1,66 @@
 # Arsitektur Sistem CampusFind
 
-Dokumen ini menjelaskan susunan folder, tanggung jawab setiap bagian, alur komunikasi, dan alasan pemisahan kode pada CampusFind. Struktur yang dijelaskan mengikuti implementasi pada branch `V1.1`.
+Dokumen ini menjelaskan struktur folder dan alasan pemisahan kode yang digunakan pada branch `P9-Deployment`. CampusFind menggunakan monorepo npm workspaces dengan frontend React/Vite, backend Express/Prisma, PostgreSQL, serta Supabase Storage untuk foto laporan.
 
-## 1. Gambaran umum
-
-CampusFind menggunakan pendekatan **monorepo berbasis npm workspaces**. Frontend, backend API, dan kode bersama berada dalam satu repository, tetapi masing-masing memiliki tanggung jawab dan konfigurasi build sendiri.
+## 1. Gambaran struktur
 
 ```text
 campusfind/
 ├── apps/
-│   ├── web/                 # Aplikasi frontend React + Vite
-│   └── api/                 # Backend REST API Express + Prisma
+│   ├── web/                 # Frontend React + Vite
+│   │   ├── api/              # Endpoint proxy serverless Vercel
+│   │   └── src/
+│   │       ├── pages/        # Halaman aplikasi
+│   │       ├── components/   # Komponen UI reusable
+│   │       ├── contexts/     # State lintas halaman, misalnya autentikasi
+│   │       ├── services/     # API client dan komunikasi backend
+│   │       └── utils/        # Validasi dan helper
+│   └── api/                  # Backend REST API Express
+│       ├── api/              # Entry point serverless Vercel
+│       ├── prisma/           # Schema dan migration database
+│       ├── src/
+│       │   ├── routes/       # Definisi endpoint
+│       │   ├── controllers/  # Penanganan HTTP request/response
+│       │   ├── services/     # Logika bisnis dan integrasi
+│       │   ├── middleware/   # Auth, upload, dan error handling
+│       │   └── utils/        # Utilitas infrastruktur
+│       └── test/             # Unit test backend
 ├── packages/
-│   └── shared/              # Tipe, DTO, enum yang dipakai bersama
-├── docs/                    # Dokumentasi teknis proyek
+│   └── shared/              # DTO, enum, dan tipe yang digunakan bersama
+├── docs/                    # Dokumentasi teknis
 ├── scripts/                 # Script pendukung
-├── .env.example             # Contoh konfigurasi backend
-├── package.json             # Workspace dan perintah tingkat root
-└── README.md                # Panduan setup dan penggunaan
+├── docker-compose.yml       # PostgreSQL 17 untuk development lokal
+├── .env.example             # Contoh konfigurasi environment
+└── package.json             # npm workspaces dan script root
 ```
 
-## 2. Penjelasan direktori
+Test frontend ditempatkan dekat modul yang diuji dengan akhiran `.test.ts` atau `.test.tsx`. Struktur aktual dapat bertambah seiring fitur, tetapi pembagian tanggung jawab utamanya tetap sama.
+
+## 2. Tanggung jawab setiap bagian
 
 ### `apps/web` — Frontend
 
-Frontend dibangun menggunakan React, TypeScript, dan Vite.
+Frontend dibangun dengan React, TypeScript, dan Vite. Folder `src/pages` berisi halaman berdasarkan fitur, `components` menyimpan elemen UI yang dapat digunakan ulang, `contexts` menangani state lintas halaman seperti autentikasi, `services` memusatkan komunikasi API, dan `utils` berisi fungsi bantu yang dapat diuji terpisah.
 
-Bagian penting:
-
-- `src/pages/`: halaman berdasarkan fitur, misalnya Home, Login, Register, Reports, ReportDetail, CreateReport, MyReports, dan AdminDashboard.
-- `src/components/`: komponen antarmuka yang dapat digunakan ulang, seperti Navbar dan StatusBadge.
-- `src/contexts/`: state lintas halaman, terutama autentikasi melalui AuthContext.
-- `src/services/`: komunikasi dengan backend, termasuk konfigurasi API client.
-- `src/utils/`: fungsi bantu yang dapat diuji terpisah, seperti validasi file, filter laporan, dan normalisasi URL gambar.
-- `src/App.tsx` dan `src/main.tsx`: konfigurasi aplikasi dan titik masuk frontend.
-
-Pengujian frontend diletakkan dekat dengan modul yang diuji menggunakan file berakhiran `.test.ts` atau `.test.tsx`.
+Folder `apps/web/api` menyediakan endpoint proxy serverless untuk menghubungkan deployment Preview frontend dengan backend Preview yang sesuai.
 
 ### `apps/api` — Backend
 
-Backend menyediakan REST API menggunakan Node.js dan Express.
+Backend menyediakan REST API dengan Node.js dan Express. `routes` memetakan endpoint, `controllers` menangani detail HTTP, `services` menjalankan aturan bisnis, `middleware` menangani kebutuhan lintas endpoint, dan `utils` menyediakan fungsi infrastruktur seperti Prisma serta JWT. Folder `prisma` berisi schema dan migration. `apps/api/api` adalah entry point serverless Vercel.
 
-Bagian penting:
+### `packages/shared` — Kontrak bersama
 
-- `src/routes/`: mendefinisikan endpoint dan menghubungkannya ke controller.
-- `src/controllers/`: menerima request, membaca parameter/body, memanggil service, dan mengirim response.
-- `src/services/`: tempat logika bisnis seperti autentikasi, pengelolaan laporan, pencarian, administrasi, serah terima, dan penyimpanan gambar.
-- `src/middleware/`: proses lintas endpoint seperti autentikasi, penanganan error, dan upload.
-- `src/utils/`: fungsi infrastruktur yang digunakan beberapa modul, termasuk Prisma, JWT, dan error.
-- `src/app.ts`: konfigurasi Express, middleware global, dan pemasangan routes.
-- `src/index.ts`: entry point untuk menjalankan server.
-- `prisma/`: schema, migration, dan konfigurasi database.
-- `test/`: pengujian backend.
+Paket shared menyimpan DTO, enum, dan tipe yang digunakan frontend maupun backend. Satu sumber definisi membantu menjaga konsistensi nama field dan nilai status di kedua sisi aplikasi.
 
-### `packages/shared` — Kode bersama
+## 3. Database dan penyimpanan foto
 
-Paket ini menyimpan definisi yang perlu konsisten antara frontend dan backend, seperti DTO, enum, dan model. Dengan memakai satu sumber definisi, risiko perbedaan nama field atau nilai status antar aplikasi dapat dikurangi.
+Prisma menjadi lapisan akses database. Provider database aktif adalah **PostgreSQL**; Production menggunakan Supabase PostgreSQL. Runtime serverless memakai `DATABASE_URL` melalui transaction pooler, sedangkan Prisma CLI/migrasi memakai `DIRECT_URL`.
 
-Paket shared dibangun terlebih dahulu melalui perintah `npm run build:shared`, kemudian digunakan oleh workspace frontend dan backend.
+File foto laporan disimpan melalui **Supabase Storage**, bukan bergantung pada folder lokal sementara di lingkungan serverless. Backend mengelola upload, referensi objek, dan URL akses gambar.
 
-### `docs` dan `scripts`
+Untuk development lokal, `docker-compose.yml` menyediakan PostgreSQL 17. Nilai `DATABASE_URL` dan `DIRECT_URL` lokal perlu diarahkan ke database Docker tersebut.
 
-- `docs/` menyimpan dokumentasi teknis, termasuk panduan konfigurasi proxy Preview.
-- `scripts/` menyimpan script pendukung yang tidak termasuk logika utama aplikasi.
-
-## 3. Alur request dan tanggung jawab lapisan
-
-Alur umum ketika pengguna membuka atau mengubah data laporan:
+## 4. Alur request dan tanggung jawab lapisan
 
 ```mermaid
 flowchart TD
@@ -77,8 +71,8 @@ flowchart TD
     E --> F[Controller]
     F --> G[Service]
     G --> H[Prisma]
-    H --> I[(Database)]
-    G --> J[Supabase Storage bila menangani gambar]
+    H --> I[(PostgreSQL)]
+    G --> J[Supabase Storage bila menangani foto]
     F --> K[HTTP response]
     K --> B
 ```
@@ -87,47 +81,45 @@ Pembagian tanggung jawab:
 
 1. **Route** menentukan endpoint dan middleware yang digunakan.
 2. **Middleware** memeriksa hal umum seperti autentikasi, hak akses, dan upload.
-3. **Controller** menangani detail HTTP; controller tidak seharusnya menjadi tempat utama logika bisnis.
+3. **Controller** menangani detail HTTP dan meneruskan proses ke service.
 4. **Service** menjalankan aturan bisnis dan mengakses kebutuhan data/infrastruktur.
 5. **Prisma** menjadi lapisan akses database.
-6. **Frontend service/API client** mengirim request ke backend agar konfigurasi komunikasi tidak tersebar di setiap halaman.
+6. **API client frontend** memusatkan konfigurasi dan pengiriman request ke backend.
 
-Untuk gambar laporan, file dikirim melalui endpoint backend dan disimpan pada Supabase Storage. Backend mengelola referensi objek dan URL akses yang diperlukan; data gambar tidak seharusnya bergantung pada penyimpanan lokal sementara serverless.
+## 5. Alur build dan pengujian
 
-## 4. Alur build dan pengujian
-
-Perintah utama dari folder root:
+Perintah utama dijalankan dari folder root `campusfind/`:
 
 | Perintah | Fungsi |
 |---|---|
-| `npm install` | Memasang dependency seluruh workspace |
+| `npm ci` | Memasang dependency sesuai lockfile |
 | `npm run build:shared` | Membangun paket shared |
-| `npm test` | Menjalankan pengujian workspace |
+| `npm test` | Menjalankan unit test workspace |
 | `npm run build` | Membangun shared, frontend, dan backend |
 | `npm run dev` | Menjalankan workspace dalam mode pengembangan |
 
-Backend menggunakan Jest. Frontend menggunakan Vitest dan Testing Library. CI menjalankan instalasi dependency, build shared, seluruh unit test, lalu build seluruh workspace hanya jika tahap test berhasil.
+Backend menggunakan Jest dan frontend menggunakan Vitest serta Testing Library. GitHub Actions menjalankan build shared dan seluruh unit test sebelum build seluruh workspace. Job build memiliki dependency pada job unit test sehingga build tidak dijalankan bila test gagal.
 
-## 5. Alasan struktur ini dipilih
+## 6. Alasan struktur ini dipilih
 
-1. **Pemisahan tanggung jawab:** halaman UI, endpoint HTTP, aturan bisnis, dan akses database tidak dicampur dalam satu file.
-2. **Mudah dirawat:** perubahan pada halaman frontend umumnya dapat dilakukan tanpa mengubah service backend, selama kontrak API tetap sama.
-3. **Mengurangi duplikasi:** tipe dan enum yang dipakai bersama diletakkan di paket shared.
-4. **Mudah diuji:** fungsi utilitas, service, middleware, dan halaman memiliki tempat pengujian yang jelas.
-5. **Build terarah:** setiap workspace dapat memiliki script dan dependency sendiri, sementara perintah root mengoordinasikan proses keseluruhan.
-6. **Siap dikembangkan:** fitur baru dapat ditambahkan pada lapisan yang sesuai tanpa harus merombak seluruh struktur.
+1. **Pemisahan tanggung jawab:** UI, HTTP, aturan bisnis, dan akses database tidak dicampur dalam satu file.
+2. **Mudah dirawat:** perubahan satu lapisan lebih terisolasi selama kontrak API tetap konsisten.
+3. **Mengurangi duplikasi:** tipe dan enum lintas aplikasi dikelola dari paket shared.
+4. **Mudah diuji:** utilitas, service, middleware, dan halaman memiliki tempat test yang jelas.
+5. **Build terarah:** setiap workspace memiliki script sendiri, sementara root mengoordinasikan proses monorepo.
+6. **Mendukung deployment:** entry point serverless dan proxy Preview dipisahkan dari kode fitur utama.
 
-## 6. Pedoman penambahan fitur
+## 7. Pedoman menambahkan fitur
 
-- Tambahkan halaman atau tampilan baru di `apps/web/src/pages`.
-- Pindahkan elemen UI yang digunakan berulang ke `apps/web/src/components`.
-- Letakkan request backend di `apps/web/src/services`, bukan menyebarkan konfigurasi URL di banyak halaman.
+- Tambahkan halaman baru di `apps/web/src/pages`.
+- Pindahkan elemen UI reusable ke `apps/web/src/components`.
+- Letakkan request di `apps/web/src/services`, bukan menyebarkan URL API ke banyak halaman.
 - Tambahkan endpoint di `apps/api/src/routes`, handler HTTP di `controllers`, dan aturan bisnis di `services`.
-- Tambahkan middleware hanya untuk kebutuhan lintas endpoint.
-- Letakkan tipe/DTO/enum yang benar-benar digunakan bersama di `packages/shared`.
-- Tambahkan regression test untuk perilaku baru dan bug yang diperbaiki.
-- Jangan menyimpan credential atau secret di repository; gunakan environment variables.
+- Gunakan middleware untuk kebutuhan lintas endpoint.
+- Letakkan DTO, enum, atau tipe yang benar-benar digunakan bersama di `packages/shared`.
+- Tambahkan regression test untuk perilaku baru atau bug yang diperbaiki.
+- Simpan credential dan secret di environment variables, bukan di repository.
 
-## 7. Kesimpulan
+## 8. Kesimpulan
 
-Struktur CampusFind merupakan monorepo dengan tiga bagian utama: frontend (`apps/web`), backend (`apps/api`), dan kontrak bersama (`packages/shared`). Pemisahan ini membuat alur aplikasi lebih mudah dipahami, diuji, dan dikembangkan. Struktur yang sudah ada cukup jelas untuk kebutuhan proyek; karena itu, tahap ini berfokus pada dokumentasi dan konsistensi, bukan refactor besar yang berisiko mengganggu fitur yang telah berjalan.
+CampusFind menggunakan arsitektur monorepo dengan tiga bagian utama: frontend (`apps/web`), backend (`apps/api`), dan kontrak bersama (`packages/shared`). Lapisan route, controller, service, dan data access dipisahkan supaya alur mudah dipahami, diuji, dan dikembangkan. Struktur yang ada sudah memadai untuk kebutuhan proyek sehingga perubahan berikutnya sebaiknya dilakukan bertahap, bukan melalui refactor besar yang tidak diperlukan.
