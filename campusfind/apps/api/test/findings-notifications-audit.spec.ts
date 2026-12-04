@@ -257,13 +257,14 @@ describe('Finding Submissions ("Saya Menemukan Barang Ini") & Admin Moderation',
       Finder: { Id: 'finder-1', Name: 'Penemu' },
     };
 
-    (prisma.findingReport.findUnique as jest.Mock).mockResolvedValue(pendingFinding);
-    (prisma.findingReport.update as jest.Mock).mockResolvedValue({
-      ...pendingFinding,
-      Status: FindingStatus.APPROVED,
-      DecisionNote: 'Foto dan ciri cocok dengan laporan',
-      Decider: { Name: 'Admin 1' },
-    });
+    (prisma.findingReport.findUnique as jest.Mock)
+      .mockResolvedValueOnce(pendingFinding)
+      .mockResolvedValueOnce({
+        ...pendingFinding,
+        Status: FindingStatus.APPROVED,
+        DecisionNote: 'Foto dan ciri cocok dengan laporan',
+        Decider: { Name: 'Admin 1' },
+      });
 
     const req: any = {
       user: { Id: 'admin-1', Role: Role.ADMIN },
@@ -274,6 +275,14 @@ describe('Finding Submissions ("Saya Menemukan Barang Ini") & Admin Moderation',
 
     await decideFinding(req, res, jest.fn());
 
+    expect(prisma.findingReport.updateMany).toHaveBeenCalledWith({
+      where: { Id: 'find-1', Status: FindingStatus.PENDING },
+      data: expect.objectContaining({
+        Status: FindingStatus.APPROVED,
+        DecidedById: 'admin-1',
+        DecisionNote: 'Foto dan ciri cocok dengan laporan',
+      }),
+    });
     expect(prisma.report.update).toHaveBeenCalledWith({
       where: { Id: 'rep-lost-1' },
       data: { Status: ReportStatus.MATCHED },
@@ -289,6 +298,34 @@ describe('Finding Submissions ("Saya Menemukan Barang Ini") & Admin Moderation',
     );
   });
 
+  it('rejects a conflicting second admin decision when the finding is no longer PENDING', async () => {
+    const pendingFinding = {
+      Id: 'find-1',
+      ReportId: 'rep-lost-1',
+      FinderId: 'finder-1',
+      Status: FindingStatus.PENDING,
+      Report: openLostReport,
+      Finder: { Id: 'finder-1', Name: 'Penemu' },
+    };
+    (prisma.findingReport.findUnique as jest.Mock).mockResolvedValueOnce(pendingFinding);
+    (prisma.findingReport.updateMany as jest.Mock).mockResolvedValueOnce({ count: 0 });
+
+    const req: any = {
+      user: { Id: 'admin-2', Role: Role.ADMIN },
+      params: { id: 'find-1' },
+      body: { Status: 'REJECTED', DecisionNote: 'Tidak cocok' },
+    };
+    const next = jest.fn();
+    const res = createRes();
+
+    await decideFinding(req, res, next);
+
+    expect(next).toHaveBeenCalledWith(expect.any(BadRequestError));
+    expect(prisma.report.update).not.toHaveBeenCalled();
+    expect(prisma.auditLog.create).not.toHaveBeenCalled();
+    expect(prisma.notification.create).not.toHaveBeenCalled();
+    expect(res.json).not.toHaveBeenCalled();
+  });
   it('recordFindingHandover marks report RETURNED and finding COMPLETED only upon actual handover and notifies both parties', async () => {
     const approvedFinding = {
       Id: 'find-1',
