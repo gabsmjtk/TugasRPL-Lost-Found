@@ -4,6 +4,7 @@ import { prisma } from '../utils/prisma';
 import { FindingStatus, ReportStatus, ReportType } from '@campusfind/shared';
 import { storageService } from '../services/storage.service';
 import { notificationService } from '../services/notification.service';
+import { BadRequestError } from '../utils/errors';
 
 const submitFindingSchema = z.object({
   FoundAt: z.string().min(1, 'Tanggal dan waktu penemuan diperlukan'),
@@ -385,6 +386,26 @@ export const recordFindingHandover = async (req: Request, res: Response, next: N
 
     const now = new Date();
     const handover = await prisma.$transaction(async (tx) => {
+      // Claim the approved finding exactly once. A concurrent admin request will
+      // observe count=0 after the first transaction changes the status.
+      const completedFinding = await tx.findingReport.updateMany({
+        where: { Id: finding.Id, Status: FindingStatus.APPROVED },
+        data: { Status: FindingStatus.COMPLETED },
+      });
+      if (completedFinding.count !== 1) {
+        throw new BadRequestError('Pengajuan temuan sudah diproses atau statusnya telah berubah');
+      }
+
+      // Also guard the report transition inside the same transaction so a concurrent
+      // claim/handover cannot be overwritten with RETURNED.
+      const returnedReport = await tx.report.updateMany({
+        where: { Id: finding.ReportId, Status: { in: validStatuses } },
+        data: { Status: ReportStatus.RETURNED },
+      });
+      if (returnedReport.count !== 1) {
+        throw new BadRequestError('Status laporan telah berubah; serah terima perlu ditinjau ulang');
+      }
+
       const createdHandover = await tx.handover.create({
         data: {
           ReportId: finding.ReportId,
@@ -396,16 +417,6 @@ export const recordFindingHandover = async (req: Request, res: Response, next: N
           Note: data.Note ?? null,
         },
         include: { Admin: true },
-      });
-
-      await tx.report.update({
-        where: { Id: finding.ReportId },
-        data: { Status: ReportStatus.RETURNED },
-      });
-
-      await tx.findingReport.update({
-        where: { Id: finding.Id },
-        data: { Status: FindingStatus.COMPLETED },
       });
 
       await tx.auditLog.create({
