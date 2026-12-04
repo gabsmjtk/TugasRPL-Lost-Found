@@ -271,21 +271,20 @@ export const decideFinding = async (req: Request, res: Response, next: NextFunct
 
     const now = new Date();
     const updated = await prisma.$transaction(async (tx) => {
-      const updatedFinding = await tx.findingReport.update({
-        where: { Id: id },
+      // Compare-and-set prevents concurrent admins from overwriting one another's
+      // APPROVED/REJECTED decision after both have read the same PENDING row.
+      const decision = await tx.findingReport.updateMany({
+        where: { Id: id, Status: FindingStatus.PENDING },
         data: {
           Status: Status as FindingStatus,
           DecidedById: admin.Id,
           DecidedAt: now,
           DecisionNote,
         },
-        include: {
-          Report: true,
-          Finder: true,
-          Decider: true,
-          Handovers: { include: { Admin: true }, orderBy: { HandedOverAt: 'desc' } },
-        },
       });
+      if (decision.count !== 1) {
+        throw new BadRequestError('Pengajuan temuan sudah diputuskan oleh admin lain');
+      }
 
       // Approving a finding moves report to MATCHED (never RETURNED before actual handover)
       if (Status === 'APPROVED' && finding.Report?.Status === ReportStatus.OPEN) {
@@ -310,7 +309,15 @@ export const decideFinding = async (req: Request, res: Response, next: NextFunct
         },
       });
 
-      return updatedFinding;
+      return tx.findingReport.findUnique({
+        where: { Id: id },
+        include: {
+          Report: true,
+          Finder: true,
+          Decider: true,
+          Handovers: { include: { Admin: true }, orderBy: { HandedOverAt: 'desc' } },
+        },
+      });
     });
 
     const isApproved = Status === 'APPROVED';
