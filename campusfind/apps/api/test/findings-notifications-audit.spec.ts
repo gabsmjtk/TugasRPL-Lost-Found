@@ -14,13 +14,14 @@ import { handoverService } from '../src/services/handover.service';
 import { prisma } from '../src/utils/prisma';
 import { storageService } from '../src/services/storage.service';
 import { ClaimStatus, FindingStatus, ReportStatus, ReportType, Role } from '@campusfind/shared';
-import { ForbiddenError } from '../src/utils/errors';
+import { BadRequestError, ForbiddenError } from '../src/utils/errors';
 
 jest.mock('../src/utils/prisma', () => {
   const mockPrisma: any = {
     report: {
       findUnique: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn(),
     },
     claim: {
       findUnique: jest.fn(),
@@ -31,6 +32,7 @@ jest.mock('../src/utils/prisma', () => {
       findMany: jest.fn(),
       count: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn(),
     },
     handover: {
       create: jest.fn(),
@@ -95,6 +97,8 @@ describe('Finding Submissions ("Saya Menemukan Barang Ini") & Admin Moderation',
       ...data,
     }));
     (prisma.user.findMany as jest.Mock).mockResolvedValue([{ Id: 'admin-1' }]);
+    (prisma.findingReport.updateMany as jest.Mock).mockResolvedValue({ count: 1 });
+    (prisma.report.updateMany as jest.Mock).mockResolvedValue({ count: 1 });
   });
 
   const openLostReport = {
@@ -322,13 +326,16 @@ describe('Finding Submissions ("Saya Menemukan Barang Ini") & Admin Moderation',
 
     await recordFindingHandover(req, res, jest.fn());
 
-    expect(prisma.report.update).toHaveBeenCalledWith({
-      where: { Id: 'rep-lost-1' },
-      data: { Status: ReportStatus.RETURNED },
-    });
-    expect(prisma.findingReport.update).toHaveBeenCalledWith({
-      where: { Id: 'find-1' },
+    expect(prisma.findingReport.updateMany).toHaveBeenCalledWith({
+      where: { Id: 'find-1', Status: FindingStatus.APPROVED },
       data: { Status: FindingStatus.COMPLETED },
+    });
+    expect(prisma.report.updateMany).toHaveBeenCalledWith({
+      where: {
+        Id: 'rep-lost-1',
+        Status: { in: [ReportStatus.OPEN, ReportStatus.MATCHED, ReportStatus.CLAIMED] },
+      },
+      data: { Status: ReportStatus.RETURNED },
     });
     expect(prisma.auditLog.create).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -337,6 +344,37 @@ describe('Finding Submissions ("Saya Menemukan Barang Ini") & Admin Moderation',
     );
     expect(prisma.notification.create).toHaveBeenCalledTimes(2);
     expect(res.status).toHaveBeenCalledWith(201);
+  });
+
+  it('rejects a concurrent duplicate handover when the finding is no longer APPROVED', async () => {
+    const approvedFinding = {
+      Id: 'find-1',
+      ReportId: 'rep-lost-1',
+      FinderId: 'finder-1',
+      Status: FindingStatus.APPROVED,
+      Report: { ...openLostReport, Status: ReportStatus.MATCHED },
+      Finder: { Id: 'finder-1', Name: 'Penemu' },
+    };
+    (prisma.findingReport.findUnique as jest.Mock).mockResolvedValue(approvedFinding);
+    (prisma.findingReport.updateMany as jest.Mock).mockResolvedValueOnce({ count: 0 });
+
+    const req: any = {
+      user: { Id: 'admin-2', Role: Role.ADMIN },
+      params: { id: 'find-1' },
+      body: {
+        RecipientName: 'Pemilik Asli',
+        HandoverLocation: 'Pos Satpam Utama',
+      },
+    };
+    const next = jest.fn();
+    const res = createRes();
+
+    await recordFindingHandover(req, res, next);
+
+    expect(next).toHaveBeenCalledWith(expect.any(BadRequestError));
+    expect(prisma.handover.create).not.toHaveBeenCalled();
+    expect(prisma.report.updateMany).not.toHaveBeenCalled();
+    expect(res.status).not.toHaveBeenCalled();
   });
 });
 
