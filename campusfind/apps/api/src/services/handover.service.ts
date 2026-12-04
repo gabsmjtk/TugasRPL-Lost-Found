@@ -65,10 +65,14 @@ export class HandoverService {
         }
       }
 
-      return tx.claim.findUnique({
+      const updatedClaim = await tx.claim.findUnique({
         where: { Id: claimId },
         include: { Report: true, Claimant: true },
       });
+      if (!updatedClaim) {
+        throw new NotFoundError('Klaim tidak ditemukan setelah keputusan diproses');
+      }
+      return updatedClaim;
     });
   }
 
