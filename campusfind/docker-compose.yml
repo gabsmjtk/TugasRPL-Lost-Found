@@ -1,22 +1,21 @@
-version: '3.8'
 services:
   db:
-    image: mysql:8
+    image: postgres:17-alpine
     container_name: campusfind_db
-    restart: always
+    restart: unless-stopped
     environment:
-      MYSQL_DATABASE: campusfind
-      MYSQL_USER: campusfind
-      MYSQL_PASSWORD: campusfind
-      MYSQL_ROOT_PASSWORD: rootpassword
+      POSTGRES_DB: campusfind
+      POSTGRES_USER: campusfind
+      POSTGRES_PASSWORD: campusfind
     ports:
-      - '3306:3306'
+      - "5432:5432"
     volumes:
-      - db_data:/var/lib/mysql
+      - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD", "mysqladmin" ,"ping", "-h", "localhost"]
-      timeout: 10s
+      test: ["CMD-SHELL", "pg_isready -U campusfind -d campusfind"]
+      interval: 10s
+      timeout: 5s
       retries: 5
 
 volumes:
-  db_data:
+  postgres_data:

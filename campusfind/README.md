@@ -1,102 +1,68 @@
 # CampusFind
 
-CampusFind is a full-stack campus lost-and-found information system built with React, Vite, Node.js, Express, MySQL 8, and Prisma, using an npm-workspace monorepo structure.
+CampusFind adalah aplikasi full-stack untuk pelaporan, pencarian, dan pengelolaan barang hilang maupun ditemukan di lingkungan kampus.
 
-## Prerequisites
+**Stack utama:** React, TypeScript, Vite, Node.js, Express, Prisma, PostgreSQL, Supabase Storage, dan npm workspaces (monorepo).
 
-- **Node.js** (v20+ recommended) and **npm**
-- **Docker** and **Docker Compose** (for running the MySQL database locally)
+## Prasyarat
 
-## Environment Configuration
+- Node.js 22 dan npm
+- Docker Desktop / Docker Engine untuk database lokal
+- Kredensial Supabase untuk fitur penyimpanan foto
 
-1. Copy `.env.example` to `.env` in the root folder for backend/database configuration:
+## Konfigurasi environment
+
+1. Salin `.env.example` menjadi `.env` di folder ini:
+
    ```bash
    cp .env.example .env
    ```
-2. Copy `apps/web/.env.example` to `apps/web/.env` for the frontend configuration:
-   ```bash
-   cp apps/web/.env.example apps/web/.env
+2. Untuk menjalankan database lokal dari Docker Compose, atur `DATABASE_URL` dan `DIRECT_URL` menjadi:
+
+   ```env
+   DATABASE_URL="postgresql://campusfind:campusfind@localhost:5432/campusfind?schema=public"
+   DIRECT_URL="postgresql://campusfind:campusfind@localhost:5432/campusfind?schema=public"
    ```
 
-## Setup and Installation
+3. Isi `SUPABASE_URL` dan `SUPABASE_SERVICE_ROLE_KEY` dengan kredensial server-side proyek Supabase untuk menggunakan Supabase Storage. Jangan menggunakan prefix `VITE_` untuk service-role key dan jangan commit file `.env`.
 
-Install all workspace dependencies from the root directory:
+Untuk Production, aplikasi memakai Supabase PostgreSQL. `DATABASE_URL` menggunakan transaction pooler untuk runtime serverless, sedangkan `DIRECT_URL` digunakan Prisma CLI/migrasi.
+
+## Instalasi dan menjalankan aplikasi
+
+Jalankan dari folder `campusfind/`:
+
 ```bash
-npm install
-```
-
-## Docker Compose Usage
-
-Start the MySQL 8 database using Docker Compose:
-```bash
+npm ci
 npm run db:start
+npm run db:migrate
+npm run db:seed
+npm run dev
 ```
-To stop the database:
+
+Frontend dan backend akan dijalankan melalui npm workspaces. Untuk menghentikan database lokal:
+
 ```bash
 npm run db:stop
 ```
 
-## Database Migration and Seeding
+## Perintah build dan test
 
-Once the database container is running, execute the following command to apply Prisma migrations and seed the database:
 ```bash
-npm run db:migrate
-npm run db:seed
-```
-
-### Seed Account Credentials
-
-The seeder creates default accounts for testing. All seed accounts use the password: `password123`.
-
-**Admin Account:**
-- Email: `admin@campusfind.ac.id`
-
-**Student Accounts:**
-- Email: `student1@campusfind.ac.id`
-- Email: `student2@campusfind.ac.id`
-- Email: `student3@campusfind.ac.id`
-
-## Startup Instructions (Development)
-
-Run both the frontend and backend in development mode concurrently from the root directory:
-```bash
-npm run dev
-```
-
-Alternatively, you can run them individually:
-- Backend API: `npm run dev --workspace=api`
-- Frontend Web: `npm run dev --workspace=web`
-
-## Production Build Commands
-
-To build all workspaces (frontend, backend, and shared) for production:
-```bash
+npm test
 npm run build
 ```
 
-## Test Commands
+`npm run build` akan membangun paket shared terlebih dahulu, kemudian membangun seluruh workspace. `npm test` menjalankan suite test API dan frontend.
 
-To run tests (if implemented) across all workspaces:
-```bash
-npm test
-```
-To run linter:
-```bash
-npm run lint
-```
+## Struktur dan arsitektur
 
-## Project Architecture
+CampusFind menggunakan monorepo agar frontend, backend API, dan kontrak bersama dikelola dalam satu repository tanpa mencampur tanggung jawabnya.
 
-For the folder structure, responsibilities of each workspace, request flow, build/test process, and architectural rationale, see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+Lihat [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) untuk struktur folder, fungsi setiap lapisan, alur request, database, storage, dan alasan pemisahan kode.
 
+## CI, branch, dan release
 
-## UI/UX Improvements (P13)
+Pipeline GitHub Actions berada di [../.github/workflows/campusfind-ci.yml](../.github/workflows/campusfind-ci.yml). Pipeline menjalankan instalasi dependency, build shared, seluruh unit test, lalu build seluruh workspace. Tahap build bergantung pada keberhasilan unit test.
 
-The `V1.1` development branch includes a first P13 interface and usability pass:
-
-- Student dashboard: clearer activity summary, separate report and claim sections, helpful empty states, and retry when the dashboard request fails.
-- Navigation: responsive desktop/mobile menus, role-aware links, active-route styling, and accessible menu controls.
-- Admin panel: clearer navigation and report-type context in the verification dialog.
-- Report catalog: corrected page navigation so the selected page is retained in the query string, plus accessible pagination labels and synchronized search input.
-
-Regression tests cover dashboard loading/empty/retry states, navigation by role, and report pagination.
+Catatan penyelesaian dan bukti P11/P12 tersedia pada [docs/P11_P12_FINALIZATION.md](docs/P11_P12_FINALIZATION.md).
