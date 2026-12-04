@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { prisma } from '../utils/prisma';
+import { ReportStatus } from '@campusfind/shared';
 import { notificationService } from '../services/notification.service';
 
 export interface PublicActivityItem {
@@ -8,6 +9,10 @@ export interface PublicActivityItem {
   Title: string;
   Message: string;
   ReportId: string | null;
+  ReportTitle?: string | null;
+  CategoryName?: string | null;
+  Location?: string | null;
+  ReportType?: 'LOST' | 'FOUND' | null;
   CreatedAt: string;
 }
 
@@ -121,9 +126,52 @@ export const getPublicActivities = async (req: Request, res: Response, next: Nex
       .filter((item) => (!Category ? true : item.Category === Category))
       .slice(0, limit);
 
+    // Enrich historical public activity records from their linked report. Older audit
+    // entries may not contain ReportTitle, but EntityId / ReportId still identifies it.
+    // Only fetch fields from reports that are currently visible on the public catalogue.
+    const reportIds = Array.from(
+      new Set(sanitized.map((item) => item.ReportId).filter((id): id is string => Boolean(id)))
+    );
+    const linkedReports = reportIds.length
+      ? await prisma.report.findMany({
+          where: {
+            Id: { in: reportIds },
+            Status: {
+              in: [
+                ReportStatus.OPEN,
+                ReportStatus.MATCHED,
+                ReportStatus.CLAIMED,
+                ReportStatus.RETURNED,
+              ],
+            },
+          },
+          select: {
+            Id: true,
+            Title: true,
+            Type: true,
+            Location: true,
+            Category: { select: { Name: true } },
+          },
+        })
+      : [];
+    const reportById = new Map<string, any>(
+      linkedReports.map((report: any) => [report.Id, report] as [string, any])
+    );
+
+    const enriched = sanitized.map((item) => {
+      const report = item.ReportId ? reportById.get(item.ReportId) : undefined;
+      return {
+        ...item,
+        ReportTitle: report?.Title ?? item.ReportTitle ?? null,
+        CategoryName: report?.Category?.Name ?? null,
+        Location: report?.Location ?? null,
+        ReportType: report?.Type ?? null,
+      };
+    });
+
     res.json({
-      Data: sanitized,
-      Total: sanitized.length,
+      Data: enriched,
+      Total: enriched.length,
     });
   } catch (err) {
     next(err);

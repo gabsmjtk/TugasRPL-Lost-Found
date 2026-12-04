@@ -23,6 +23,10 @@ describe('CommunityActivity Page', () => {
             Title: 'Laporan barang hilang telah diverifikasi',
             Message: 'Laporan barang hilang telah diverifikasi: "Laptop ThinkPad".',
             ReportId: 'rep-1',
+            ReportTitle: 'Laptop ThinkPad',
+            CategoryName: 'Elektronik',
+            Location: 'Perpustakaan',
+            ReportType: 'LOST',
             CreatedAt: '2026-12-03T10:00:00.000Z',
           },
           {
@@ -51,6 +55,9 @@ describe('CommunityActivity Page', () => {
 
     await waitFor(() => {
       expect(screen.getByText('Laporan barang hilang telah diverifikasi')).toBeTruthy();
+      expect(screen.getByText('Laptop ThinkPad')).toBeTruthy();
+      expect(screen.getByText('Kategori: Elektronik')).toBeTruthy();
+      expect(screen.getByText('Lokasi: Perpustakaan')).toBeTruthy();
       expect(screen.getByText('Barang berhasil dikembalikan kepada pemiliknya')).toBeTruthy();
     });
 

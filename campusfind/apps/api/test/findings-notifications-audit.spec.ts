@@ -20,6 +20,7 @@ jest.mock('../src/utils/prisma', () => {
   const mockPrisma: any = {
     report: {
       findUnique: jest.fn(),
+      findMany: jest.fn(),
       update: jest.fn(),
       updateMany: jest.fn(),
     },
@@ -615,8 +616,7 @@ describe('Notifications, Audit Log & Public Activity Sanitization', () => {
         EntityId: 'rep-1',
         Details: JSON.stringify({
           Status: 'OPEN',
-          ReportTitle: 'Jaket Biru',
-          ReportType: 'LOST',
+          ReportId: 'rep-1',
           ModeratorNote: 'RAHASIA_ADMIN_NOTE',
         }),
         CreatedAt: new Date('2026-12-03T10:00:00.000Z'),
@@ -649,8 +649,41 @@ describe('Notifications, Audit Log & Public Activity Sanitization', () => {
       },
     ]);
 
+    (prisma.report.findMany as jest.Mock).mockResolvedValue([
+      {
+        Id: 'rep-1',
+        Title: 'Jaket Biru',
+        Type: 'LOST',
+        Location: 'Perpustakaan',
+        Category: { Name: 'Pakaian' },
+      },
+      {
+        Id: 'rep-3',
+        Title: 'Kunci Motor',
+        Type: 'FOUND',
+        Location: 'Kantin',
+        Category: { Name: 'Aksesori' },
+      },
+    ]);
+
     const res = createRes();
     await getPublicActivities({ query: {} } as any, res, jest.fn());
+
+    expect(prisma.report.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          Id: { in: ['rep-1', 'rep-3'] },
+          Status: {
+            in: [
+              ReportStatus.OPEN,
+              ReportStatus.MATCHED,
+              ReportStatus.CLAIMED,
+              ReportStatus.RETURNED,
+            ],
+          },
+        }),
+      })
+    );
 
     const payload = res.json.mock.calls[0][0];
     expect(payload.Data).toHaveLength(2);
@@ -658,6 +691,22 @@ describe('Notifications, Audit Log & Public Activity Sanitization', () => {
     const serialized = JSON.stringify(payload);
     expect(serialized).toContain('Jaket Biru');
     expect(serialized).toContain('Kunci Motor');
+    expect(payload.Data[0]).toEqual(
+      expect.objectContaining({
+        ReportTitle: 'Jaket Biru',
+        CategoryName: 'Pakaian',
+        Location: 'Perpustakaan',
+        ReportType: 'LOST',
+      })
+    );
+    expect(payload.Data[1]).toEqual(
+      expect.objectContaining({
+        ReportTitle: 'Kunci Motor',
+        CategoryName: 'Aksesori',
+        Location: 'Kantin',
+        ReportType: 'FOUND',
+      })
+    );
     // Zero sensitive info allowed in public feed!
     expect(serialized).not.toContain('RAHASIA_ADMIN_NOTE');
     expect(serialized).not.toContain('NAMA_PENERIMA_RAHASIA');
