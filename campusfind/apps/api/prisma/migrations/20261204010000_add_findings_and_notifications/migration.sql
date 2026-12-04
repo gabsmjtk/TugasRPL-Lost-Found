@@ -69,3 +69,11 @@ ALTER TABLE "Handover" ADD CONSTRAINT "Handover_FindingId_fkey" FOREIGN KEY ("Fi
 
 -- AddForeignKey
 ALTER TABLE "Notification" ADD CONSTRAINT "Notification_UserId_fkey" FOREIGN KEY ("UserId") REFERENCES "User"("Id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- Security: these records contain private contact details, evidence, and personal notifications.
+-- Prisma API connects with a trusted backend role that bypasses RLS; the public Supabase
+-- Data API roles must not be able to read or mutate these tables directly.
+ALTER TABLE "FindingReport" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "Notification" ENABLE ROW LEVEL SECURITY;
+REVOKE ALL PRIVILEGES ON TABLE "FindingReport" FROM anon, authenticated;
+REVOKE ALL PRIVILEGES ON TABLE "Notification" FROM anon, authenticated;
