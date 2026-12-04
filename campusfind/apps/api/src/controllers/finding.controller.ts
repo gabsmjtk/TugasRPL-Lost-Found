@@ -309,7 +309,7 @@ export const decideFinding = async (req: Request, res: Response, next: NextFunct
         },
       });
 
-      return tx.findingReport.findUnique({
+      const updatedFinding = await tx.findingReport.findUnique({
         where: { Id: id },
         include: {
           Report: true,
@@ -318,6 +318,10 @@ export const decideFinding = async (req: Request, res: Response, next: NextFunct
           Handovers: { include: { Admin: true }, orderBy: { HandedOverAt: 'desc' } },
         },
       });
+      if (!updatedFinding) {
+        throw new BadRequestError('Pengajuan temuan tidak ditemukan setelah keputusan diproses');
+      }
+      return updatedFinding;
     });
 
     const isApproved = Status === 'APPROVED';
