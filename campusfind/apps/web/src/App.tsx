@@ -12,6 +12,7 @@ import EditReport from './pages/EditReport';
 import MyReports from './pages/MyReports';
 import StudentDashboard from './pages/StudentDashboard';
 import AdminDashboard from './pages/AdminDashboard';
+import CommunityActivity from './pages/CommunityActivity';
 
 // Protected Route Component
 const ProtectedRoute = ({ children, requireAdmin }: { children: React.ReactNode; requireAdmin?: boolean }) => {
@@ -43,6 +44,7 @@ function App() {
             {/* Public report catalog and details */}
             <Route path="/reports" element={<Reports />} />
             <Route path="/reports/:id" element={<ReportDetailPage />} />
+            <Route path="/activities" element={<CommunityActivity />} />
             
             {/* Protected Student & General creation routes */}
             <Route

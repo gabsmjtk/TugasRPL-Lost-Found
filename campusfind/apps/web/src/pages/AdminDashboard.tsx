@@ -6,10 +6,18 @@ import { getImageUrl } from '../utils/imageUrl';
 import StatusBadge from '../components/StatusBadge';
 import HowToUseModal from '../components/HowToUseModal';
 import {
+  AdminReportDetailModal,
+  AdminClaimDetailModal,
+  AdminReportDetailData,
+  AdminClaimDetailData,
+  AdminFindingSubmission,
+} from '../components/AdminDetailModals';
+import {
   LayoutDashboard, FileText, Send, Users, Tag, Loader2,
-  AlertCircle, CheckCircle2, XCircle, ChevronRight,
+  AlertCircle, CheckCircle2, XCircle, ChevronRight, ChevronLeft,
   Shield, AlertTriangle, Package, RefreshCw, Plus, X, Pencil,
-  Handshake, ArrowUpRight, Filter, BookOpen, Info
+  Handshake, ArrowUpRight, Filter, BookOpen, Info, Eye, Trash2,
+  Search, SlidersHorizontal, History
 } from 'lucide-react';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -35,15 +43,38 @@ interface DashboardData {
 }
 interface Category { Id: string; Name: string; Description?: string; IsActive: boolean; }
 interface User { Id: string; Name: string; Email: string; StudentNumber?: string; Role: string; IsActive: boolean; }
+interface AuditLogEntry {
+  Id: string;
+  ActorId: string;
+  ActorName: string;
+  ActorEmail: string;
+  ActorRole: string;
+  EntityType: string;
+  EntityId: string;
+  Action: string;
+  Details: Record<string, any>;
+  CreatedAt: string;
+}
 
-type Tab = 'dashboard' | 'reports' | 'claims' | 'categories' | 'users';
+type Tab = 'dashboard' | 'reports' | 'claims' | 'categories' | 'users' | 'audit-logs';
 
-const VALID_TABS: Tab[] = ['dashboard', 'reports', 'claims', 'categories', 'users'];
+const VALID_TABS: Tab[] = ['dashboard', 'reports', 'claims', 'categories', 'users', 'audit-logs'];
+
+const AUDIT_ENTITY_OPTIONS = [
+  { value: '', label: 'Semua Objek' },
+  { value: 'Report', label: 'Laporan' },
+  { value: 'Claim', label: 'Klaim' },
+  { value: 'FindingReport', label: 'Temuan' },
+  { value: 'Handover', label: 'Serah Terima' },
+  { value: 'User', label: 'Pengguna' },
+];
 
 const REPORT_STATUS_OPTIONS = [
   { value: '', label: 'Semua' },
   { value: 'PENDING', label: 'Menunggu' },
   { value: 'OPEN', label: 'Aktif' },
+  { value: 'MATCHED', label: 'Cocok' },
+  { value: 'CLAIMED', label: 'Diklaim' },
   { value: 'RETURNED', label: 'Dikembalikan' },
   { value: 'REJECTED', label: 'Ditolak' },
 ];
@@ -52,17 +83,46 @@ const CLAIM_STATUS_OPTIONS = [
   { value: '', label: 'Semua' },
   { value: 'PENDING', label: 'Menunggu' },
   { value: 'APPROVED', label: 'Disetujui' },
-  { value: 'COMPLETED', label: 'Selesai' },
   { value: 'REJECTED', label: 'Ditolak' },
+  { value: 'COMPLETED', label: 'Selesai' },
+  { value: 'CANCELLED', label: 'Dibatalkan' },
 ];
+
+const ALLOWED_REPORT_STATUS_TRANSITIONS: Record<string, { value: string; label: string }[]> = {
+  PENDING: [
+    { value: 'OPEN', label: 'Aktif (OPEN)' },
+    { value: 'REJECTED', label: 'Ditolak (REJECTED)' },
+  ],
+  OPEN: [
+    { value: 'MATCHED', label: 'Cocok (MATCHED)' },
+    { value: 'CLAIMED', label: 'Diklaim (CLAIMED)' },
+    { value: 'RETURNED', label: 'Dikembalikan (RETURNED)' },
+    { value: 'REJECTED', label: 'Ditolak (REJECTED)' },
+  ],
+  MATCHED: [
+    { value: 'OPEN', label: 'Aktif (OPEN)' },
+    { value: 'CLAIMED', label: 'Diklaim (CLAIMED)' },
+    { value: 'RETURNED', label: 'Dikembalikan (RETURNED)' },
+  ],
+  CLAIMED: [
+    { value: 'OPEN', label: 'Aktif (OPEN)' },
+    { value: 'RETURNED', label: 'Dikembalikan (RETURNED)' },
+  ],
+  REJECTED: [{ value: 'OPEN', label: 'Aktifkan Kembali (OPEN)' }],
+  RETURNED: [],
+  ARCHIVED: [{ value: 'OPEN', label: 'Aktifkan Kembali (OPEN)' }],
+};
 
 const STATUS_LABEL_MAP: Record<string, string> = {
   PENDING: 'Menunggu (PENDING)',
   OPEN: 'Aktif (OPEN)',
+  MATCHED: 'Cocok (MATCHED)',
+  CLAIMED: 'Diklaim (CLAIMED)',
   RETURNED: 'Dikembalikan (RETURNED)',
   REJECTED: 'Ditolak (REJECTED)',
   APPROVED: 'Disetujui (APPROVED)',
   COMPLETED: 'Selesai (COMPLETED)',
+  CANCELLED: 'Dibatalkan (CANCELLED)',
 };
 
 // ─── Admin Dashboard ──────────────────────────────────────────────────────────
@@ -74,34 +134,84 @@ const AdminDashboard: React.FC = () => {
   const rawTab = searchParams.get('tab') as Tab | null;
   const tab: Tab = rawTab && VALID_TABS.includes(rawTab) ? rawTab : 'dashboard';
   const statusFilter = searchParams.get('status') || '';
+  const searchQuery = searchParams.get('search') || '';
+  const currentPage = Math.max(1, parseInt(searchParams.get('page') || '1', 10) || 1);
 
+  const [searchInput, setSearchInput] = useState(searchQuery);
   const [dashData, setDashData] = useState<DashboardData | null>(null);
-  const [reports, setReports] = useState<{ Data: Report[]; Total: number; TotalPages: number; } | null>(null);
-  const [claims, setClaims] = useState<{ Data: Claim[]; Total: number; TotalPages: number; } | null>(null);
+  const [reports, setReports] = useState<{ Data: Report[]; Total: number; Page?: number; TotalPages: number; } | null>(null);
+  const [claims, setClaims] = useState<{ Data: Claim[]; Total: number; Page?: number; TotalPages: number; } | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
   const [users, setUsers] = useState<{ Data: User[]; Total: number; } | null>(null);
+  const [auditLogs, setAuditLogs] = useState<{
+    Data: AuditLogEntry[];
+    Total: number;
+    Page?: number;
+    TotalPages: number;
+  } | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [actionFeedback, setActionFeedback] = useState<{
+    type: 'success' | 'error';
+    message: string;
+  } | null>(null);
 
   // Modals state
   const [guideOpen, setGuideOpen] = useState(false);
   const guideTriggerRef = useRef<HTMLButtonElement>(null);
   const [verifyModal, setVerifyModal] = useState<{ report: Report; } | null>(null);
+  const [statusModal, setStatusModal] = useState<{ report: Report; } | null>(null);
+  const [statusForm, setStatusForm] = useState({ Status: '', ModeratorNote: '' });
+  const [deleteReportModal, setDeleteReportModal] = useState<{ report: Report; } | null>(null);
+  const [findingDecisionModal, setFindingDecisionModal] = useState<{
+    finding: AdminFindingSubmission;
+  } | null>(null);
+  const [findingDecisionForm, setFindingDecisionForm] = useState({
+    Status: 'APPROVED',
+    DecisionNote: '',
+  });
+  const [findingHandoverModal, setFindingHandoverModal] = useState<{
+    finding: AdminFindingSubmission;
+  } | null>(null);
+  const [findingHandoverForm, setFindingHandoverForm] = useState({
+    RecipientName: '',
+    HandoverLocation: '',
+    Note: '',
+  });
+  const [reportDetailState, setReportDetailState] = useState<{
+    open: boolean;
+    loading: boolean;
+    error: string;
+    data: AdminReportDetailData | null;
+  }>({ open: false, loading: false, error: '', data: null });
+  const [claimDetailState, setClaimDetailState] = useState<{
+    open: boolean;
+    loading: boolean;
+    error: string;
+    data: AdminClaimDetailData | null;
+  }>({ open: false, loading: false, error: '', data: null });
   const [claimModal, setClaimModal] = useState<{ claim: Claim; } | null>(null);
   const [handoverModal, setHandoverModal] = useState<{ claim: Claim; } | null>(null);
   const [catModal, setCatModal] = useState<{ cat?: Category; } | null>(null);
   const [modalLoading, setModalLoading] = useState(false);
   const [modalError, setModalError] = useState('');
 
+  useEffect(() => {
+    setSearchInput(searchQuery);
+  }, [searchQuery, tab]);
+
   const navigateAdmin = useCallback(
-    (nextTab: Tab, nextStatus = '') => {
+    (nextTab: Tab, nextStatus = '', nextSearch = '', nextPage = 1) => {
       const next = new URLSearchParams();
       if (nextTab !== 'dashboard') {
         next.set('tab', nextTab);
       }
-      if (nextStatus && (nextTab === 'reports' || nextTab === 'claims')) {
-        next.set('status', nextStatus);
+      if (nextTab === 'reports' || nextTab === 'claims' || nextTab === 'audit-logs') {
+        if (nextStatus) next.set('status', nextStatus);
+        if (nextSearch.trim()) next.set('search', nextSearch.trim());
+        if (nextPage > 1) next.set('page', String(nextPage));
       }
+      setActionFeedback(null);
       setSearchParams(next);
     },
     [setSearchParams]
@@ -120,22 +230,26 @@ const AdminDashboard: React.FC = () => {
     finally { setLoading(false); }
   }, []);
 
-  const fetchReports = useCallback(async (status = '') => {
+  const fetchReports = useCallback(async (status = '', search = '', page = 1) => {
     setLoading(true); setError('');
     try {
       const params = new URLSearchParams({ PageSize: '20' });
       if (status) params.set('Status', status);
+      if (search.trim()) params.set('Search', search.trim());
+      if (page > 1) params.set('Page', String(page));
       const res = await api.get(`/admin/reports?${params.toString()}`);
       setReports(res.data);
     } catch { setError('Gagal memuat laporan'); }
     finally { setLoading(false); }
   }, []);
 
-  const fetchClaims = useCallback(async (status = '') => {
+  const fetchClaims = useCallback(async (status = '', search = '', page = 1) => {
     setLoading(true); setError('');
     try {
       const params = new URLSearchParams({ PageSize: '20' });
       if (status) params.set('Status', status);
+      if (search.trim()) params.set('Search', search.trim());
+      if (page > 1) params.set('Page', String(page));
       const res = await api.get(`/admin/claims?${params.toString()}`);
       setClaims(res.data);
     } catch { setError('Gagal memuat klaim'); }
@@ -160,21 +274,184 @@ const AdminDashboard: React.FC = () => {
     finally { setLoading(false); }
   }, []);
 
+  const fetchAuditLogs = useCallback(async (entityType = '', search = '', page = 1) => {
+    setLoading(true); setError('');
+    try {
+      const params = new URLSearchParams({ PageSize: '20' });
+      if (entityType) params.set('EntityType', entityType);
+      if (search.trim()) params.set('Search', search.trim());
+      if (page > 1) params.set('Page', String(page));
+      const res = await api.get(`/admin/audit-logs?${params.toString()}`);
+      setAuditLogs(res.data);
+    } catch { setError('Gagal memuat audit log'); }
+    finally { setLoading(false); }
+  }, []);
+
   useEffect(() => {
     if (!user || user.Role !== 'ADMIN') return;
     if (tab === 'dashboard') void fetchDashboard();
-    else if (tab === 'reports') void fetchReports(statusFilter);
-    else if (tab === 'claims') void fetchClaims(statusFilter);
+    else if (tab === 'reports') void fetchReports(statusFilter, searchQuery, currentPage);
+    else if (tab === 'claims') void fetchClaims(statusFilter, searchQuery, currentPage);
     else if (tab === 'categories') void fetchCategories();
     else if (tab === 'users') void fetchUsers();
-  }, [tab, statusFilter, user, fetchDashboard, fetchReports, fetchClaims, fetchCategories, fetchUsers]);
+    else if (tab === 'audit-logs') void fetchAuditLogs(statusFilter, searchQuery, currentPage);
+  }, [tab, statusFilter, searchQuery, currentPage, user, fetchDashboard, fetchReports, fetchClaims, fetchCategories, fetchUsers, fetchAuditLogs]);
 
   const refreshCurrentTab = () => {
     if (tab === 'dashboard') void fetchDashboard();
-    else if (tab === 'reports') void fetchReports(statusFilter);
-    else if (tab === 'claims') void fetchClaims(statusFilter);
+    else if (tab === 'reports') void fetchReports(statusFilter, searchQuery, currentPage);
+    else if (tab === 'claims') void fetchClaims(statusFilter, searchQuery, currentPage);
     else if (tab === 'categories') void fetchCategories();
     else if (tab === 'users') void fetchUsers();
+    else if (tab === 'audit-logs') void fetchAuditLogs(statusFilter, searchQuery, currentPage);
+  };
+
+  const openReportDetail = async (reportId: string) => {
+    setReportDetailState({ open: true, loading: true, error: '', data: null });
+    try {
+      const res = await api.get(`/admin/reports/${reportId}`);
+      setReportDetailState({ open: true, loading: false, error: '', data: res.data });
+    } catch (e: any) {
+      setReportDetailState({
+        open: true,
+        loading: false,
+        error: e.response?.data?.Message || 'Gagal memuat detail laporan',
+        data: null,
+      });
+    }
+  };
+
+  const openClaimDetail = async (claimId: string) => {
+    setClaimDetailState({ open: true, loading: true, error: '', data: null });
+    try {
+      const res = await api.get(`/admin/claims/${claimId}`);
+      setClaimDetailState({ open: true, loading: false, error: '', data: res.data });
+    } catch (e: any) {
+      setClaimDetailState({
+        open: true,
+        loading: false,
+        error: e.response?.data?.Message || 'Gagal memuat detail klaim',
+        data: null,
+      });
+    }
+  };
+
+  const openChangeStatusModal = (report: Report) => {
+    const allowed = ALLOWED_REPORT_STATUS_TRANSITIONS[report.Status] ?? [];
+    if (allowed.length === 0) return;
+    setStatusModal({ report });
+    setStatusForm({
+      Status: allowed[0].value,
+      ModeratorNote: report.ModeratorNote || '',
+    });
+    setModalError('');
+  };
+
+  const submitChangeStatus = async () => {
+    if (!statusModal || !statusForm.Status) return;
+    setModalLoading(true);
+    setModalError('');
+    try {
+      await api.patch(`/admin/reports/${statusModal.report.Id}/status`, {
+        Status: statusForm.Status,
+        ModeratorNote: statusForm.ModeratorNote,
+      });
+      setStatusModal(null);
+      setActionFeedback({
+        type: 'success',
+        message: `Status laporan "${statusModal.report.Title}" berhasil diperbarui ke ${statusForm.Status}.`,
+      });
+      if (tab === 'reports') void fetchReports(statusFilter, searchQuery, currentPage);
+      else void fetchDashboard();
+    } catch (e: any) {
+      setModalError(e.response?.data?.Message || 'Gagal mengubah status laporan');
+    } finally {
+      setModalLoading(false);
+    }
+  };
+
+  const confirmDeleteReport = async () => {
+    if (!deleteReportModal) return;
+    setModalLoading(true);
+    setModalError('');
+    try {
+      const res = await api.delete(`/admin/reports/${deleteReportModal.report.Id}`);
+      setDeleteReportModal(null);
+      setActionFeedback({
+        type: 'success',
+        message: res.data?.Message || 'Laporan berhasil dihapus.',
+      });
+      if (tab === 'reports') void fetchReports(statusFilter, searchQuery, currentPage);
+      else void fetchDashboard();
+    } catch (e: any) {
+      const msg = e.response?.data?.Message || 'Gagal menghapus laporan.';
+      setModalError(msg);
+      setActionFeedback({ type: 'error', message: msg });
+    } finally {
+      setModalLoading(false);
+    }
+  };
+
+  const submitFindingDecision = async () => {
+    if (!findingDecisionModal) return;
+    setModalLoading(true);
+    setModalError('');
+    try {
+      await api.patch(
+        `/admin/findings/${findingDecisionModal.finding.Id}/decision`,
+        findingDecisionForm
+      );
+      const reportId = findingDecisionModal.finding.ReportId;
+      setFindingDecisionModal(null);
+      setActionFeedback({
+        type: 'success',
+        message: 'Keputusan pengajuan temuan berhasil disimpan.',
+      });
+      if (reportDetailState.open) {
+        void openReportDetail(reportId);
+      }
+      if (tab === 'reports') void fetchReports(statusFilter, searchQuery, currentPage);
+      else void fetchDashboard();
+    } catch (e: any) {
+      setModalError(e.response?.data?.Message || 'Gagal memproses pengajuan temuan');
+    } finally {
+      setModalLoading(false);
+    }
+  };
+
+  const submitFindingHandover = async () => {
+    if (!findingHandoverModal) return;
+    setModalLoading(true);
+    setModalError('');
+    try {
+      await api.post(
+        `/admin/findings/${findingHandoverModal.finding.Id}/handover`,
+        findingHandoverForm
+      );
+      const reportId = findingHandoverModal.finding.ReportId;
+      setFindingHandoverModal(null);
+      setActionFeedback({
+        type: 'success',
+        message: 'Serah terima pengajuan temuan berhasil dicatat.',
+      });
+      if (reportDetailState.open) {
+        void openReportDetail(reportId);
+      }
+      if (tab === 'reports') void fetchReports(statusFilter, searchQuery, currentPage);
+      else void fetchDashboard();
+    } catch (e: any) {
+      setModalError(e.response?.data?.Message || 'Gagal mencatat serah terima');
+    } finally {
+      setModalLoading(false);
+    }
+  };
+
+  const handleAdminSearchSubmit = (
+    e: React.FormEvent,
+    targetTab: 'reports' | 'claims' | 'audit-logs'
+  ) => {
+    e.preventDefault();
+    navigateAdmin(targetTab, statusFilter, searchInput, 1);
   };
 
   // ─── Verify report ─────────────────────────────────────────────────────────
@@ -185,7 +462,11 @@ const AdminDashboard: React.FC = () => {
     try {
       await api.patch(`/admin/reports/${verifyModal.report.Id}/verify`, verifyForm);
       setVerifyModal(null);
-      if (tab === 'reports') void fetchReports(statusFilter);
+      setActionFeedback({
+        type: 'success',
+        message: 'Keputusan verifikasi laporan berhasil disimpan.',
+      });
+      if (tab === 'reports') void fetchReports(statusFilter, searchQuery, currentPage);
       else void fetchDashboard();
     } catch (e: any) { setModalError(e.response?.data?.Message || 'Gagal'); }
     finally { setModalLoading(false); }
@@ -199,7 +480,11 @@ const AdminDashboard: React.FC = () => {
     try {
       await api.patch(`/admin/claims/${claimModal.claim.Id}/decision`, claimForm);
       setClaimModal(null);
-      if (tab === 'claims') void fetchClaims(statusFilter);
+      setActionFeedback({
+        type: 'success',
+        message: 'Keputusan klaim berhasil disimpan.',
+      });
+      if (tab === 'claims') void fetchClaims(statusFilter, searchQuery, currentPage);
       else void fetchDashboard();
     } catch (e: any) { setModalError(e.response?.data?.Message || 'Gagal'); }
     finally { setModalLoading(false); }
@@ -217,7 +502,11 @@ const AdminDashboard: React.FC = () => {
         ...handoverForm,
       });
       setHandoverModal(null);
-      if (tab === 'claims') void fetchClaims(statusFilter);
+      setActionFeedback({
+        type: 'success',
+        message: 'Serah terima barang berhasil dicatat.',
+      });
+      if (tab === 'claims') void fetchClaims(statusFilter, searchQuery, currentPage);
       else void fetchDashboard();
     } catch (e: any) { setModalError(e.response?.data?.Message || 'Gagal'); }
     finally { setModalLoading(false); }
@@ -260,6 +549,7 @@ const AdminDashboard: React.FC = () => {
     { key: 'claims', label: 'Klaim', icon: Send, badge: dashData?.Summary.PendingClaimsCount },
     { key: 'categories', label: 'Kategori', icon: Tag },
     { key: 'users', label: 'Pengguna', icon: Users },
+    { key: 'audit-logs', label: 'Audit Log', icon: History },
   ];
 
   const kpiCards = dashData
@@ -498,36 +788,82 @@ const AdminDashboard: React.FC = () => {
           {/* ── REPORTS TABLE TAB ─────────────────────────────────────────── */}
           {tab === 'reports' && reports && (
             <section className="cf-panel">
-              <div className="cf-panel-head flex-wrap">
+              <div className="cf-panel-head flex-wrap gap-4">
                 <div>
                   <span className="cf-kicker">Manajemen Data</span>
                   <h2 className="cf-panel-title">Semua Laporan ({reports.Total})</h2>
                 </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <div className="cf-type-pills" role="group" aria-label="Filter status laporan">
-                    {REPORT_STATUS_OPTIONS.map((opt) => (
+                <form
+                  onSubmit={(e) => handleAdminSearchSubmit(e, 'reports')}
+                  className="flex flex-wrap items-center gap-2 w-full md:w-auto"
+                  role="search"
+                  aria-label="Cari laporan admin"
+                >
+                  <div className="relative flex-1 md:w-72">
+                    <Search
+                      size={15}
+                      className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#7B8880] pointer-events-none"
+                    />
+                    <input
+                      type="text"
+                      value={searchInput}
+                      onChange={(e) => setSearchInput(e.target.value)}
+                      placeholder="Cari judul, lokasi, kategori, pelapor..."
+                      aria-label="Kata kunci pencarian laporan"
+                      className="cf-input !h-10 !pl-9 !pr-8 !text-xs"
+                    />
+                    {searchInput && (
                       <button
-                        key={opt.value || 'ALL'}
                         type="button"
-                        onClick={() => navigateAdmin('reports', opt.value)}
-                        className={`cf-type-pill ${statusFilter === opt.value ? 'active' : ''}`}
+                        onClick={() => {
+                          setSearchInput('');
+                          if (searchQuery) navigateAdmin('reports', statusFilter, '', 1);
+                        }}
+                        aria-label="Hapus pencarian laporan"
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#7B8880] hover:text-[#102820] bg-transparent border-0 cursor-pointer p-0.5"
                       >
-                        {opt.label}
+                        <X size={14} />
                       </button>
-                    ))}
+                    )}
                   </div>
+                  <button
+                    type="submit"
+                    className="cf-button cf-button-dark !min-h-[40px] !px-4 !text-xs"
+                  >
+                    Cari
+                  </button>
+                </form>
+              </div>
+
+              <div className="px-6 py-3.5 border-b border-[#152C27]/10 bg-[#FAFBF8] flex flex-wrap items-center justify-between gap-3">
+                <div className="cf-type-pills" role="group" aria-label="Filter status laporan">
+                  {REPORT_STATUS_OPTIONS.map((opt) => (
+                    <button
+                      key={opt.value || 'ALL'}
+                      type="button"
+                      onClick={() => navigateAdmin('reports', opt.value, searchQuery, 1)}
+                      className={`cf-type-pill ${statusFilter === opt.value ? 'active' : ''}`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
                 </div>
               </div>
 
-              {statusFilter && (
+              {(statusFilter || searchQuery) && (
                 <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-3 bg-[#F6F5EF] border-b border-[#152C27]/10">
-                  <div className="flex items-center gap-2 text-xs font-bold text-[#102820]">
+                  <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-[#102820]">
                     <Filter size={13} className="text-[#486E34]" />
-                    <span>Filter aktif: Status {STATUS_LABEL_MAP[statusFilter] || statusFilter}</span>
+                    <span>
+                      Filter aktif:
+                      {statusFilter ? ` Status ${STATUS_LABEL_MAP[statusFilter] || statusFilter}` : ''}
+                      {statusFilter && searchQuery ? ' · ' : ''}
+                      {searchQuery ? ` Kata kunci "${searchQuery}"` : ''}
+                    </span>
                   </div>
                   <button
                     type="button"
-                    onClick={() => navigateAdmin('reports', '')}
+                    onClick={() => navigateAdmin('reports', '', '', 1)}
                     className="inline-flex items-center gap-1.5 text-xs font-bold text-[#B84330] hover:underline bg-transparent border-0 cursor-pointer"
                   >
                     <X size={13} /> Tampilkan Semua
@@ -535,75 +871,158 @@ const AdminDashboard: React.FC = () => {
                 </div>
               )}
 
+              {actionFeedback && (
+                <div className="px-6 pt-4">
+                  {actionFeedback.type === 'success' ? (
+                    <div className="cf-flash-success" role="status">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <CheckCircle2 size={16} className="shrink-0 text-[#2B501C]" />
+                        <span className="text-xs">{actionFeedback.message}</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setActionFeedback(null)}
+                        aria-label="Tutup pesan status"
+                        className="cf-flash-close"
+                      >
+                        <X size={14} />
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="cf-auth-error" role="alert">
+                      <AlertCircle size={16} className="shrink-0 mt-0.5" />
+                      <span>{actionFeedback.message}</span>
+                    </div>
+                  )}
+                </div>
+              )}
+
               {reports.Data.length === 0 ? (
                 <div className="p-12 text-center text-sm text-[#7B8880]">
-                  Tidak ada laporan untuk filter status ini.
+                  Tidak ada laporan yang cocok dengan filter atau pencarian ini.
                 </div>
               ) : (
-                <div className="overflow-x-auto">
-                  <table className="cf-table">
-                    <thead>
-                      <tr>
-                        <th>Laporan</th>
-                        <th>Tipe</th>
-                        <th>Status</th>
-                        <th>Pelapor</th>
-                        <th>Tanggal</th>
-                        <th>Aksi</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {reports.Data.map(r => (
-                        <tr key={r.Id}>
-                          <td className="max-w-xs">
-                            <div className="flex items-center gap-3">
-                              {r.ImageUrl && (
-                                <img
-                                  src={getImageUrl(r.ImageUrl)}
-                                  alt={r.Title}
-                                  className="w-10 h-10 rounded-lg object-cover bg-[#E6EAE0] shrink-0"
-                                />
-                              )}
-                              <div className="min-w-0">
-                                <p className="m-0 font-bold text-[#102820] line-clamp-1">{r.Title}</p>
-                                <p className="m-0 text-xs text-[#7B8880] truncate">{r.Location}</p>
-                              </div>
-                            </div>
-                          </td>
-                          <td>
-                            <span
-                              className={`text-[11px] font-extrabold uppercase px-2.5 py-1 rounded-full border ${
-                                r.Type === 'LOST'
-                                  ? 'bg-[#FFF0EC] text-[#B84330] border-[#F5C6BF]'
-                                  : 'bg-[#EEF6DC] text-[#2B501C] border-[#D5E6B1]'
-                              }`}
-                            >
-                              {r.Type === 'LOST' ? 'Hilang' : 'Temuan'}
-                            </span>
-                          </td>
-                          <td><StatusBadge status={r.Status} size="sm" /></td>
-                          <td className="text-xs font-medium text-[#5C6B63]">{r.ReporterName}</td>
-                          <td className="text-xs font-medium text-[#7B8880] whitespace-nowrap">
-                            {new Date(r.CreatedAt).toLocaleDateString('id-ID')}
-                          </td>
-                          <td>
-                            {r.Status === 'PENDING' ? (
-                              <button
-                                type="button"
-                                onClick={() => { setVerifyModal({ report: r }); setVerifyForm({ Status: 'OPEN', ModeratorNote: '' }); setModalError(''); }}
-                                className="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-[#102820] text-[#D8FF69] hover:bg-[#1C4236] border-0 cursor-pointer transition-colors"
-                              >
-                                Verifikasi
-                              </button>
-                            ) : (
-                              <span className="text-xs text-[#7B8880]">—</span>
-                            )}
-                          </td>
+                <>
+                  <div className="overflow-x-auto">
+                    <table className="cf-table">
+                      <thead>
+                        <tr>
+                          <th>Laporan</th>
+                          <th>Tipe</th>
+                          <th>Status</th>
+                          <th>Pelapor</th>
+                          <th>Tanggal</th>
+                          <th>Aksi</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                      </thead>
+                      <tbody>
+                        {reports.Data.map(r => {
+                          const canChangeStatus =
+                            (ALLOWED_REPORT_STATUS_TRANSITIONS[r.Status] ?? []).length > 0;
+                          return (
+                            <tr key={r.Id}>
+                              <td className="max-w-xs">
+                                <div className="flex items-center gap-3">
+                                  {r.ImageUrl && (
+                                    <img
+                                      src={getImageUrl(r.ImageUrl)}
+                                      alt={r.Title}
+                                      className="w-10 h-10 rounded-lg object-cover bg-[#E6EAE0] shrink-0"
+                                    />
+                                  )}
+                                  <div className="min-w-0">
+                                    <p className="m-0 font-bold text-[#102820] line-clamp-1">{r.Title}</p>
+                                    <p className="m-0 text-xs text-[#7B8880] truncate">{r.Location}</p>
+                                  </div>
+                                </div>
+                              </td>
+                              <td>
+                                <span
+                                  className={`text-[11px] font-extrabold uppercase px-2.5 py-1 rounded-full border ${
+                                    r.Type === 'LOST'
+                                      ? 'bg-[#FFF0EC] text-[#B84330] border-[#F5C6BF]'
+                                      : 'bg-[#EEF6DC] text-[#2B501C] border-[#D5E6B1]'
+                                  }`}
+                                >
+                                  {r.Type === 'LOST' ? 'Hilang' : 'Temuan'}
+                                </span>
+                              </td>
+                              <td><StatusBadge status={r.Status} size="sm" /></td>
+                              <td className="text-xs font-medium text-[#5C6B63]">{r.ReporterName}</td>
+                              <td className="text-xs font-medium text-[#7B8880] whitespace-nowrap">
+                                {new Date(r.CreatedAt).toLocaleDateString('id-ID')}
+                              </td>
+                              <td>
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <button
+                                    type="button"
+                                    onClick={() => void openReportDetail(r.Id)}
+                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[#F6F5EF] text-[#102820] border border-[#152C27]/15 hover:bg-[#E9EDE3] cursor-pointer transition-colors"
+                                  >
+                                    <Eye size={13} /> Detail
+                                  </button>
+                                  {r.Status === 'PENDING' && (
+                                    <button
+                                      type="button"
+                                      onClick={() => { setVerifyModal({ report: r }); setVerifyForm({ Status: 'OPEN', ModeratorNote: '' }); setModalError(''); }}
+                                      className="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#102820] text-[#D8FF69] hover:bg-[#1C4236] border-0 cursor-pointer transition-colors"
+                                    >
+                                      Verifikasi
+                                    </button>
+                                  )}
+                                  {canChangeStatus && (
+                                    <button
+                                      type="button"
+                                      onClick={() => openChangeStatusModal(r)}
+                                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[#EEF6DC] text-[#2B501C] border border-[#2B501C]/20 hover:bg-[#E1F0C1] cursor-pointer transition-colors"
+                                    >
+                                      <SlidersHorizontal size={12} /> Ubah Status
+                                    </button>
+                                  )}
+                                  <button
+                                    type="button"
+                                    onClick={() => { setDeleteReportModal({ report: r }); setModalError(''); }}
+                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[#FFF4F1] text-[#B84330] border border-[#FF785F]/35 hover:bg-[#FFE6E0] cursor-pointer transition-colors"
+                                  >
+                                    <Trash2 size={12} /> Hapus
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  {reports.TotalPages > 1 && (
+                    <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4 border-t border-[#152C27]/10 bg-[#FAFBF8]">
+                      <span className="text-xs font-semibold text-[#5C6B63]">
+                        Halaman {currentPage} dari {reports.TotalPages} · {reports.Total} laporan
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={currentPage <= 1}
+                          onClick={() => navigateAdmin('reports', statusFilter, searchQuery, currentPage - 1)}
+                          aria-label="Halaman laporan sebelumnya"
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-[#102820] border border-[#152C27]/18 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                        >
+                          <ChevronLeft size={14} /> Sebelumnya
+                        </button>
+                        <button
+                          type="button"
+                          disabled={currentPage >= reports.TotalPages}
+                          onClick={() => navigateAdmin('reports', statusFilter, searchQuery, currentPage + 1)}
+                          aria-label="Halaman laporan berikutnya"
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-[#102820] border border-[#152C27]/18 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                        >
+                          Berikutnya <ChevronRight size={14} />
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </>
               )}
             </section>
           )}
@@ -611,36 +1030,82 @@ const AdminDashboard: React.FC = () => {
           {/* ── CLAIMS TABLE TAB ──────────────────────────────────────────── */}
           {tab === 'claims' && claims && (
             <section className="cf-panel">
-              <div className="cf-panel-head flex-wrap">
+              <div className="cf-panel-head flex-wrap gap-4">
                 <div>
                   <span className="cf-kicker">Verifikasi &amp; Serah Terima</span>
                   <h2 className="cf-panel-title">Semua Klaim ({claims.Total})</h2>
                 </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <div className="cf-type-pills" role="group" aria-label="Filter status klaim">
-                    {CLAIM_STATUS_OPTIONS.map((opt) => (
+                <form
+                  onSubmit={(e) => handleAdminSearchSubmit(e, 'claims')}
+                  className="flex flex-wrap items-center gap-2 w-full md:w-auto"
+                  role="search"
+                  aria-label="Cari klaim admin"
+                >
+                  <div className="relative flex-1 md:w-72">
+                    <Search
+                      size={15}
+                      className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#7B8880] pointer-events-none"
+                    />
+                    <input
+                      type="text"
+                      value={searchInput}
+                      onChange={(e) => setSearchInput(e.target.value)}
+                      placeholder="Cari judul barang atau nama pemohon..."
+                      aria-label="Kata kunci pencarian klaim"
+                      className="cf-input !h-10 !pl-9 !pr-8 !text-xs"
+                    />
+                    {searchInput && (
                       <button
-                        key={opt.value || 'ALL'}
                         type="button"
-                        onClick={() => navigateAdmin('claims', opt.value)}
-                        className={`cf-type-pill ${statusFilter === opt.value ? 'active' : ''}`}
+                        onClick={() => {
+                          setSearchInput('');
+                          if (searchQuery) navigateAdmin('claims', statusFilter, '', 1);
+                        }}
+                        aria-label="Hapus pencarian klaim"
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#7B8880] hover:text-[#102820] bg-transparent border-0 cursor-pointer p-0.5"
                       >
-                        {opt.label}
+                        <X size={14} />
                       </button>
-                    ))}
+                    )}
                   </div>
+                  <button
+                    type="submit"
+                    className="cf-button cf-button-dark !min-h-[40px] !px-4 !text-xs"
+                  >
+                    Cari
+                  </button>
+                </form>
+              </div>
+
+              <div className="px-6 py-3.5 border-b border-[#152C27]/10 bg-[#FAFBF8] flex flex-wrap items-center justify-between gap-3">
+                <div className="cf-type-pills" role="group" aria-label="Filter status klaim">
+                  {CLAIM_STATUS_OPTIONS.map((opt) => (
+                    <button
+                      key={opt.value || 'ALL'}
+                      type="button"
+                      onClick={() => navigateAdmin('claims', opt.value, searchQuery, 1)}
+                      className={`cf-type-pill ${statusFilter === opt.value ? 'active' : ''}`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
                 </div>
               </div>
 
-              {statusFilter && (
+              {(statusFilter || searchQuery) && (
                 <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-3 bg-[#F6F5EF] border-b border-[#152C27]/10">
-                  <div className="flex items-center gap-2 text-xs font-bold text-[#102820]">
+                  <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-[#102820]">
                     <Filter size={13} className="text-[#486E34]" />
-                    <span>Filter aktif: Status {STATUS_LABEL_MAP[statusFilter] || statusFilter}</span>
+                    <span>
+                      Filter aktif:
+                      {statusFilter ? ` Status ${STATUS_LABEL_MAP[statusFilter] || statusFilter}` : ''}
+                      {statusFilter && searchQuery ? ' · ' : ''}
+                      {searchQuery ? ` Kata kunci "${searchQuery}"` : ''}
+                    </span>
                   </div>
                   <button
                     type="button"
-                    onClick={() => navigateAdmin('claims', '')}
+                    onClick={() => navigateAdmin('claims', '', '', 1)}
                     className="inline-flex items-center gap-1.5 text-xs font-bold text-[#B84330] hover:underline bg-transparent border-0 cursor-pointer"
                   >
                     <X size={13} /> Tampilkan Semua
@@ -648,66 +1113,126 @@ const AdminDashboard: React.FC = () => {
                 </div>
               )}
 
+              {actionFeedback && (
+                <div className="px-6 pt-4">
+                  {actionFeedback.type === 'success' ? (
+                    <div className="cf-flash-success" role="status">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <CheckCircle2 size={16} className="shrink-0 text-[#2B501C]" />
+                        <span className="text-xs">{actionFeedback.message}</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setActionFeedback(null)}
+                        aria-label="Tutup pesan status klaim"
+                        className="cf-flash-close"
+                      >
+                        <X size={14} />
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="cf-auth-error" role="alert">
+                      <AlertCircle size={16} className="shrink-0 mt-0.5" />
+                      <span>{actionFeedback.message}</span>
+                    </div>
+                  )}
+                </div>
+              )}
+
               {claims.Data.length === 0 ? (
                 <div className="p-12 text-center text-sm text-[#7B8880]">
-                  Tidak ada klaim untuk filter status ini.
+                  Tidak ada klaim yang cocok dengan filter atau pencarian ini.
                 </div>
               ) : (
-                <div className="overflow-x-auto">
-                  <table className="cf-table">
-                    <thead>
-                      <tr>
-                        <th>Laporan</th>
-                        <th>Pemohon</th>
-                        <th>Status</th>
-                        <th>Tanggal</th>
-                        <th>Aksi</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {claims.Data.map(c => (
-                        <tr key={c.Id}>
-                          <td className="max-w-xs">
-                            <p className="m-0 font-bold text-[#102820] line-clamp-1">{c.ReportTitle}</p>
-                          </td>
-                          <td className="text-xs text-[#5C6B63]">
-                            <div className="font-bold text-[#102820]">{c.ClaimantName}</div>
-                            <div className="text-[#7B8880]">{c.ContactPhone}</div>
-                          </td>
-                          <td><StatusBadge status={c.Status} size="sm" /></td>
-                          <td className="text-xs text-[#7B8880] whitespace-nowrap">
-                            {new Date(c.CreatedAt).toLocaleDateString('id-ID')}
-                          </td>
-                          <td>
-                            <div className="flex items-center gap-2">
-                              {c.Status === 'PENDING' && (
-                                <button
-                                  type="button"
-                                  onClick={() => { setClaimModal({ claim: c }); setClaimForm({ Status: 'APPROVED', DecisionNote: '' }); setModalError(''); }}
-                                  className="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-[#FF785F] text-white hover:bg-[#F0644A] border-0 cursor-pointer transition-colors"
-                                >
-                                  Putuskan
-                                </button>
-                              )}
-                              {c.Status === 'APPROVED' && (
-                                <button
-                                  type="button"
-                                  onClick={() => { setHandoverModal({ claim: c }); setHandoverForm({ RecipientName: '', HandoverLocation: '', Note: '' }); setModalError(''); }}
-                                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold bg-[#102820] text-[#D8FF69] hover:bg-[#1C4236] border-0 cursor-pointer transition-colors"
-                                >
-                                  <Handshake size={13} /> Handover
-                                </button>
-                              )}
-                              {c.Status !== 'PENDING' && c.Status !== 'APPROVED' && (
-                                <span className="text-xs text-[#7B8880]">—</span>
-                              )}
-                            </div>
-                          </td>
+                <>
+                  <div className="overflow-x-auto">
+                    <table className="cf-table">
+                      <thead>
+                        <tr>
+                          <th>Laporan</th>
+                          <th>Pemohon</th>
+                          <th>Status</th>
+                          <th>Tanggal</th>
+                          <th>Aksi</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                      </thead>
+                      <tbody>
+                        {claims.Data.map(c => (
+                          <tr key={c.Id}>
+                            <td className="max-w-xs">
+                              <p className="m-0 font-bold text-[#102820] line-clamp-1">{c.ReportTitle}</p>
+                            </td>
+                            <td className="text-xs text-[#5C6B63]">
+                              <div className="font-bold text-[#102820]">{c.ClaimantName}</div>
+                              <div className="text-[#7B8880]">{c.ContactPhone}</div>
+                            </td>
+                            <td><StatusBadge status={c.Status} size="sm" /></td>
+                            <td className="text-xs text-[#7B8880] whitespace-nowrap">
+                              {new Date(c.CreatedAt).toLocaleDateString('id-ID')}
+                            </td>
+                            <td>
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => void openClaimDetail(c.Id)}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[#F6F5EF] text-[#102820] border border-[#152C27]/15 hover:bg-[#E9EDE3] cursor-pointer transition-colors"
+                                >
+                                  <Eye size={13} /> Detail
+                                </button>
+                                {c.Status === 'PENDING' && (
+                                  <button
+                                    type="button"
+                                    onClick={() => { setClaimModal({ claim: c }); setClaimForm({ Status: 'APPROVED', DecisionNote: '' }); setModalError(''); }}
+                                    className="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#FF785F] text-white hover:bg-[#F0644A] border-0 cursor-pointer transition-colors"
+                                  >
+                                    Putuskan
+                                  </button>
+                                )}
+                                {c.Status === 'APPROVED' && (
+                                  <button
+                                    type="button"
+                                    onClick={() => { setHandoverModal({ claim: c }); setHandoverForm({ RecipientName: '', HandoverLocation: '', Note: '' }); setModalError(''); }}
+                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-[#102820] text-[#D8FF69] hover:bg-[#1C4236] border-0 cursor-pointer transition-colors"
+                                  >
+                                    <Handshake size={13} /> Handover
+                                  </button>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  {claims.TotalPages > 1 && (
+                    <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4 border-t border-[#152C27]/10 bg-[#FAFBF8]">
+                      <span className="text-xs font-semibold text-[#5C6B63]">
+                        Halaman {currentPage} dari {claims.TotalPages} · {claims.Total} klaim
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={currentPage <= 1}
+                          onClick={() => navigateAdmin('claims', statusFilter, searchQuery, currentPage - 1)}
+                          aria-label="Halaman klaim sebelumnya"
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-[#102820] border border-[#152C27]/18 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                        >
+                          <ChevronLeft size={14} /> Sebelumnya
+                        </button>
+                        <button
+                          type="button"
+                          disabled={currentPage >= claims.TotalPages}
+                          onClick={() => navigateAdmin('claims', statusFilter, searchQuery, currentPage + 1)}
+                          aria-label="Halaman klaim berikutnya"
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-[#102820] border border-[#152C27]/18 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                        >
+                          Berikutnya <ChevronRight size={14} />
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </>
               )}
             </section>
           )}
@@ -840,6 +1365,174 @@ const AdminDashboard: React.FC = () => {
                   </tbody>
                 </table>
               </div>
+            </section>
+          )}
+
+          {/* ── AUDIT LOG TAB ─────────────────────────────────────────────── */}
+          {tab === 'audit-logs' && auditLogs && (
+            <section className="cf-panel">
+              <div className="cf-panel-head flex-wrap gap-4">
+                <div>
+                  <span className="cf-kicker">Riwayat Administratif</span>
+                  <h2 className="cf-panel-title">Audit Log Administrator ({auditLogs.Total})</h2>
+                </div>
+                <form
+                  onSubmit={(e) => handleAdminSearchSubmit(e, 'audit-logs')}
+                  className="flex flex-wrap items-center gap-2 w-full md:w-auto"
+                  role="search"
+                  aria-label="Cari audit log"
+                >
+                  <div className="relative flex-1 md:w-72">
+                    <Search
+                      size={15}
+                      className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#7B8880] pointer-events-none"
+                    />
+                    <input
+                      type="text"
+                      value={searchInput}
+                      onChange={(e) => setSearchInput(e.target.value)}
+                      placeholder="Cari pelaku, tindakan, atau detail..."
+                      aria-label="Kata kunci pencarian audit log"
+                      className="cf-input !h-10 !pl-9 !pr-8 !text-xs"
+                    />
+                    {searchInput && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSearchInput('');
+                          if (searchQuery) navigateAdmin('audit-logs', statusFilter, '', 1);
+                        }}
+                        aria-label="Hapus pencarian audit log"
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#7B8880] hover:text-[#102820] bg-transparent border-0 cursor-pointer p-0.5"
+                      >
+                        <X size={14} />
+                      </button>
+                    )}
+                  </div>
+                  <button
+                    type="submit"
+                    className="cf-button cf-button-dark !min-h-[40px] !px-4 !text-xs"
+                  >
+                    Cari
+                  </button>
+                </form>
+              </div>
+
+              <div className="px-6 py-3.5 border-b border-[#152C27]/10 bg-[#FAFBF8] flex flex-wrap items-center justify-between gap-3">
+                <div className="cf-type-pills" role="group" aria-label="Filter objek audit log">
+                  {AUDIT_ENTITY_OPTIONS.map((opt) => (
+                    <button
+                      key={opt.value || 'ALL'}
+                      type="button"
+                      onClick={() => navigateAdmin('audit-logs', opt.value, searchQuery, 1)}
+                      className={`cf-type-pill ${statusFilter === opt.value ? 'active' : ''}`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {auditLogs.Data.length === 0 ? (
+                <div className="p-12 text-center text-sm text-[#7B8880]">
+                  Belum ada catatan audit log yang sesuai dengan filter ini.
+                </div>
+              ) : (
+                <>
+                  <div className="overflow-x-auto">
+                    <table className="cf-table">
+                      <thead>
+                        <tr>
+                          <th>Waktu</th>
+                          <th>Pelaku</th>
+                          <th>Tindakan</th>
+                          <th>Objek</th>
+                          <th>Detail</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {auditLogs.Data.map((log) => (
+                          <tr key={log.Id}>
+                            <td className="text-xs font-medium text-[#7B8880] whitespace-nowrap">
+                              {new Date(log.CreatedAt).toLocaleString('id-ID', {
+                                day: '2-digit',
+                                month: 'short',
+                                year: 'numeric',
+                                hour: '2-digit',
+                                minute: '2-digit',
+                              })}
+                            </td>
+                            <td className="text-xs">
+                              <div className="font-bold text-[#102820]">{log.ActorName || '—'}</div>
+                              <div className="text-[#7B8880]">{log.ActorRole}</div>
+                            </td>
+                            <td>
+                              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-[#F6F5EF] border border-[#152C27]/15 text-[#102820]">
+                                {log.Action}
+                              </span>
+                            </td>
+                            <td className="text-xs font-semibold text-[#3D4E47]">
+                              <div>{log.EntityType}</div>
+                              <div className="text-[11px] text-[#7B8880] font-mono">
+                                {log.EntityId.slice(0, 12)}
+                              </div>
+                            </td>
+                            <td className="text-xs text-[#3D4E47] max-w-sm">
+                              {log.Details && Object.keys(log.Details).length > 0 ? (
+                                <div className="space-y-0.5">
+                                  {Object.entries(log.Details)
+                                    .filter(([, v]) => v !== null && v !== undefined && v !== '')
+                                    .slice(0, 4)
+                                    .map(([k, v]) => (
+                                      <div key={k} className="truncate">
+                                        <span className="font-bold text-[#102820]">{k}:</span>{' '}
+                                        <span>{String(v)}</span>
+                                      </div>
+                                    ))}
+                                </div>
+                              ) : (
+                                <span className="text-[#7B8880]">—</span>
+                              )}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  {auditLogs.TotalPages > 1 && (
+                    <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4 border-t border-[#152C27]/10 bg-[#FAFBF8]">
+                      <span className="text-xs font-semibold text-[#5C6B63]">
+                        Halaman {currentPage} dari {auditLogs.TotalPages} · {auditLogs.Total} catatan
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={currentPage <= 1}
+                          onClick={() =>
+                            navigateAdmin('audit-logs', statusFilter, searchQuery, currentPage - 1)
+                          }
+                          aria-label="Halaman audit log sebelumnya"
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-[#102820] border border-[#152C27]/18 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                        >
+                          <ChevronLeft size={14} /> Sebelumnya
+                        </button>
+                        <button
+                          type="button"
+                          disabled={currentPage >= auditLogs.TotalPages}
+                          onClick={() =>
+                            navigateAdmin('audit-logs', statusFilter, searchQuery, currentPage + 1)
+                          }
+                          aria-label="Halaman audit log berikutnya"
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-[#102820] border border-[#152C27]/18 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                        >
+                          Berikutnya <ChevronRight size={14} />
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </>
+              )}
             </section>
           )}
         </>
@@ -1172,6 +1865,439 @@ const AdminDashboard: React.FC = () => {
         onClose={() => setGuideOpen(false)}
         role="admin"
         triggerRef={guideTriggerRef}
+      />
+
+      {/* Change Report Status Modal */}
+      {statusModal && (
+        <div
+          className="cf-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Ubah Status Laporan"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !modalLoading) setStatusModal(null);
+          }}
+        >
+          <div className="cf-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="cf-modal-head">
+              <div className="min-w-0">
+                <span className="cf-kicker">Perubahan Status</span>
+                <h3>Ubah Status Laporan</h3>
+                <p className="text-sm text-[#5C6B63] m-0 mt-1 line-clamp-1">
+                  {statusModal.report.Title}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setStatusModal(null)}
+                className="cf-modal-close"
+                aria-label="Tutup modal ubah status"
+              >
+                <X size={17} />
+              </button>
+            </div>
+
+            {modalError && (
+              <div className="cf-auth-error mb-4" role="alert">
+                <AlertCircle size={16} className="shrink-0 mt-0.5" />
+                <span>{modalError}</span>
+              </div>
+            )}
+
+            <div className="space-y-4">
+              <div>
+                <span className="cf-field-label">Status Saat Ini</span>
+                <div>
+                  <StatusBadge status={statusModal.report.Status} size="sm" />
+                </div>
+              </div>
+              <div>
+                <label htmlFor="admin-change-status-select" className="cf-field-label">
+                  Status Baru
+                </label>
+                <select
+                  id="admin-change-status-select"
+                  value={statusForm.Status}
+                  onChange={(e) => setStatusForm((p) => ({ ...p, Status: e.target.value }))}
+                  className="cf-select"
+                >
+                  {(ALLOWED_REPORT_STATUS_TRANSITIONS[statusModal.report.Status] ?? []).map(
+                    (opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    )
+                  )}
+                </select>
+              </div>
+              <div>
+                <label htmlFor="admin-change-status-note" className="cf-field-label">
+                  Catatan Moderator (opsional)
+                </label>
+                <textarea
+                  id="admin-change-status-note"
+                  value={statusForm.ModeratorNote}
+                  onChange={(e) => setStatusForm((p) => ({ ...p, ModeratorNote: e.target.value }))}
+                  placeholder="Catatan perubahan status..."
+                  className="cf-textarea h-24 !resize-none"
+                />
+              </div>
+            </div>
+
+            <div className="flex gap-3 mt-6">
+              <button
+                type="button"
+                onClick={() => setStatusModal(null)}
+                className="cf-button cf-button-light flex-1"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                onClick={() => void submitChangeStatus()}
+                disabled={modalLoading || !statusForm.Status}
+                className="cf-button cf-button-dark flex-1 disabled:opacity-50"
+              >
+                {modalLoading ? <Loader2 size={16} className="animate-spin" /> : 'Simpan Status'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Report Confirmation Modal */}
+      {deleteReportModal && (
+        <div
+          className="cf-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Konfirmasi Hapus Laporan"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !modalLoading) setDeleteReportModal(null);
+          }}
+        >
+          <div className="cf-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="cf-modal-head">
+              <div className="min-w-0">
+                <span className="cf-kicker !text-[#B84330]">Konfirmasi Penghapusan</span>
+                <h3>Hapus Laporan Ini?</h3>
+                <p className="text-sm text-[#5C6B63] m-0 mt-1 line-clamp-1">
+                  {deleteReportModal.report.Title}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDeleteReportModal(null)}
+                className="cf-modal-close"
+                aria-label="Tutup konfirmasi hapus laporan"
+              >
+                <X size={17} />
+              </button>
+            </div>
+
+            {modalError && (
+              <div className="cf-auth-error mb-4" role="alert">
+                <AlertCircle size={16} className="shrink-0 mt-0.5" />
+                <span>{modalError}</span>
+              </div>
+            )}
+
+            <div className="cf-modal-helper tone-warning !mt-0">
+              <AlertTriangle size={16} aria-hidden="true" />
+              <p className="m-0">
+                Laporan yang tidak memiliki klaim atau riwayat serah terima akan dihapus permanen
+                beserta foto terkaitnya. Laporan yang sudah memiliki klaim atau serah terima tidak
+                akan dihapus paksa.
+              </p>
+            </div>
+
+            <div className="flex flex-col-reverse sm:flex-row gap-3 mt-6">
+              <button
+                type="button"
+                disabled={modalLoading}
+                onClick={() => setDeleteReportModal(null)}
+                className="cf-button cf-button-light flex-1"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                disabled={modalLoading}
+                onClick={() => void confirmDeleteReport()}
+                className="cf-button cf-button-coral flex-1 disabled:opacity-50"
+              >
+                {modalLoading ? (
+                  <Loader2 size={16} className="animate-spin" />
+                ) : (
+                  <Trash2 size={15} />
+                )}
+                Ya, Hapus Laporan
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Admin Report Detail Modal */}
+      <AdminReportDetailModal
+        open={reportDetailState.open}
+        loading={reportDetailState.loading}
+        error={reportDetailState.error}
+        report={reportDetailState.data}
+        onClose={() => setReportDetailState({ open: false, loading: false, error: '', data: null })}
+        onDecideFinding={(finding) => {
+          setFindingDecisionModal({ finding });
+          setFindingDecisionForm({ Status: 'APPROVED', DecisionNote: '' });
+          setModalError('');
+        }}
+        onHandoverFinding={(finding) => {
+          setFindingHandoverModal({ finding });
+          setFindingHandoverForm({ RecipientName: '', HandoverLocation: '', Note: '' });
+          setModalError('');
+        }}
+      />
+
+      {/* Finding Decision Modal */}
+      {findingDecisionModal && (
+        <div
+          className="cf-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Proses Pengajuan Temuan"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !modalLoading) setFindingDecisionModal(null);
+          }}
+        >
+          <div className="cf-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="cf-modal-head">
+              <div className="min-w-0">
+                <span className="cf-kicker !text-[#B84330]">Verifikasi Temuan</span>
+                <h3>Proses Pengajuan Temuan</h3>
+                <p className="text-sm text-[#5C6B63] m-0 mt-1 line-clamp-1">
+                  Penemu: {findingDecisionModal.finding.FinderName} ·{' '}
+                  {findingDecisionModal.finding.FoundLocation}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setFindingDecisionModal(null)}
+                className="cf-modal-close"
+                aria-label="Tutup modal proses temuan"
+              >
+                <X size={17} />
+              </button>
+            </div>
+
+            {modalError && (
+              <div className="cf-auth-error mb-4" role="alert">
+                <AlertCircle size={16} className="shrink-0 mt-0.5" />
+                <span>{modalError}</span>
+              </div>
+            )}
+
+            <div className="space-y-4">
+              <div>
+                <label className="cf-field-label">Keputusan</label>
+                <div className="grid grid-cols-2 gap-3">
+                  {[
+                    { value: 'APPROVED', label: 'Setujui', icon: CheckCircle2, activeClass: 'active-found' },
+                    { value: 'REJECTED', label: 'Tolak', icon: XCircle, activeClass: 'active-lost' },
+                  ].map(({ value, label, icon: Icon, activeClass }) => (
+                    <label
+                      key={value}
+                      className={`cf-type-choice !p-3.5 !items-center justify-center ${
+                        findingDecisionForm.Status === value ? activeClass : ''
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="findingStatus"
+                        value={value}
+                        checked={findingDecisionForm.Status === value}
+                        onChange={(e) =>
+                          setFindingDecisionForm((p) => ({ ...p, Status: e.target.value }))
+                        }
+                        className="sr-only"
+                      />
+                      <Icon size={17} />
+                      <span className="text-sm font-bold text-[#102820]">{label}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <label htmlFor="finding-decision-note" className="cf-field-label">
+                  Catatan Keputusan *
+                </label>
+                <textarea
+                  id="finding-decision-note"
+                  required
+                  value={findingDecisionForm.DecisionNote}
+                  onChange={(e) =>
+                    setFindingDecisionForm((p) => ({ ...p, DecisionNote: e.target.value }))
+                  }
+                  placeholder="Berikan catatan atau alasan keputusan..."
+                  className="cf-textarea h-24 !resize-none"
+                />
+              </div>
+            </div>
+
+            <div className="cf-modal-helper">
+              <Info size={16} aria-hidden="true" />
+              <p className="m-0">
+                Menyetujui pengajuan temuan mengubah status laporan menjadi MATCHED. Status baru
+                menjadi RETURNED setelah serah terima benar-benar dicatat.
+              </p>
+            </div>
+
+            <div className="flex gap-3 mt-5">
+              <button
+                type="button"
+                onClick={() => setFindingDecisionModal(null)}
+                className="cf-button cf-button-light flex-1"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                onClick={() => void submitFindingDecision()}
+                disabled={modalLoading || !findingDecisionForm.DecisionNote.trim()}
+                className="cf-button cf-button-dark flex-1 disabled:opacity-50"
+              >
+                {modalLoading ? <Loader2 size={16} className="animate-spin" /> : 'Simpan Keputusan'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Finding Handover Modal */}
+      {findingHandoverModal && (
+        <div
+          className="cf-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Catat Serah Terima Temuan"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !modalLoading) setFindingHandoverModal(null);
+          }}
+        >
+          <div className="cf-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="cf-modal-head">
+              <div className="min-w-0">
+                <span className="cf-kicker">Penyelesaian Pengembalian</span>
+                <h3>Catat Serah Terima Temuan</h3>
+                <p className="text-sm text-[#5C6B63] m-0 mt-1 line-clamp-1">
+                  Penemu: {findingHandoverModal.finding.FinderName}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setFindingHandoverModal(null)}
+                className="cf-modal-close"
+                aria-label="Tutup modal serah terima temuan"
+              >
+                <X size={17} />
+              </button>
+            </div>
+
+            {modalError && (
+              <div className="cf-auth-error mb-4" role="alert">
+                <AlertCircle size={16} className="shrink-0 mt-0.5" />
+                <span>{modalError}</span>
+              </div>
+            )}
+
+            <div className="space-y-4">
+              <div>
+                <label htmlFor="fh-recipient" className="cf-field-label">
+                  Nama Penerima *
+                </label>
+                <input
+                  id="fh-recipient"
+                  type="text"
+                  value={findingHandoverForm.RecipientName}
+                  onChange={(e) =>
+                    setFindingHandoverForm((p) => ({ ...p, RecipientName: e.target.value }))
+                  }
+                  placeholder="Nama lengkap pemilik/penerima barang"
+                  className="cf-input"
+                />
+              </div>
+              <div>
+                <label htmlFor="fh-location" className="cf-field-label">
+                  Lokasi Serah Terima *
+                </label>
+                <input
+                  id="fh-location"
+                  type="text"
+                  value={findingHandoverForm.HandoverLocation}
+                  onChange={(e) =>
+                    setFindingHandoverForm((p) => ({ ...p, HandoverLocation: e.target.value }))
+                  }
+                  placeholder="cth. Ruang Satpam Gedung Utama"
+                  className="cf-input"
+                />
+              </div>
+              <div>
+                <label htmlFor="fh-note" className="cf-field-label">
+                  Catatan (opsional)
+                </label>
+                <input
+                  id="fh-note"
+                  type="text"
+                  value={findingHandoverForm.Note}
+                  onChange={(e) => setFindingHandoverForm((p) => ({ ...p, Note: e.target.value }))}
+                  placeholder="Catatan tambahan berita acara..."
+                  className="cf-input"
+                />
+              </div>
+            </div>
+
+            <div className="cf-modal-helper tone-warning">
+              <AlertTriangle size={16} aria-hidden="true" />
+              <p className="m-0">
+                Catat serah terima hanya setelah barang benar-benar diserahkan kepada pemiliknya.
+                Status laporan akan berubah menjadi RETURNED dan temuan menjadi COMPLETED.
+              </p>
+            </div>
+
+            <div className="flex gap-3 mt-5">
+              <button
+                type="button"
+                onClick={() => setFindingHandoverModal(null)}
+                className="cf-button cf-button-light flex-1"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                onClick={() => void submitFindingHandover()}
+                disabled={
+                  modalLoading ||
+                  !findingHandoverForm.RecipientName.trim() ||
+                  !findingHandoverForm.HandoverLocation.trim()
+                }
+                className="cf-button cf-button-dark flex-1 disabled:opacity-50"
+              >
+                {modalLoading ? (
+                  <Loader2 size={16} className="animate-spin" />
+                ) : (
+                  'Simpan Serah Terima'
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Admin Claim Detail & History Modal */}
+      <AdminClaimDetailModal
+        open={claimDetailState.open}
+        loading={claimDetailState.loading}
+        error={claimDetailState.error}
+        claim={claimDetailState.data}
+        onClose={() => setClaimDetailState({ open: false, loading: false, error: '', data: null })}
       />
     </div>
   );

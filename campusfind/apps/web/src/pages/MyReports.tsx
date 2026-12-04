@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../services/api';
-import { getImageUrl } from '../utils/imageUrl';
 import StatusBadge from '../components/StatusBadge';
+import ReportMedia from '../components/ReportMedia';
 import { ArrowLeft, Plus, FileText, Calendar, MapPin, Tag, AlertCircle } from 'lucide-react';
 
 interface ReportSummaryItem {
@@ -101,15 +101,14 @@ const MyReports: React.FC = () => {
           {reports.map((r) => (
             <article key={r.Id} className="cf-my-report-card">
               <div className="cf-my-report-main">
-                {r.ImageUrl ? (
-                  <div className="cf-my-report-thumb">
-                    <img src={getImageUrl(r.ImageUrl)} alt={r.Title} />
-                  </div>
-                ) : (
-                  <div className="cf-my-report-thumb cf-my-report-empty">
-                    <FileText size={28} strokeWidth={1.3} />
-                  </div>
-                )}
+                <div className="cf-my-report-thumb">
+                  <ReportMedia
+                    imageUrl={r.ImageUrl}
+                    title={r.Title}
+                    categoryName={r.CategoryName}
+                    variant="thumb"
+                  />
+                </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 mb-2 flex-wrap">
                     <span

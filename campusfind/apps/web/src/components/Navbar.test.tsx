@@ -8,6 +8,13 @@ vi.mock('../contexts/AuthContext', () => ({
   useAuth: vi.fn(),
 }));
 
+vi.mock('../services/api', () => ({
+  default: {
+    get: vi.fn().mockResolvedValue({ data: { Data: [], UnreadCount: 0 } }),
+    patch: vi.fn().mockResolvedValue({ data: {} }),
+  },
+}));
+
 const renderNavbar = () => render(
   <MemoryRouter>
     <Navbar />

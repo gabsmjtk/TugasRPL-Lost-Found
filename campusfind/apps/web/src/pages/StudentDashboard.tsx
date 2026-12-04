@@ -2,13 +2,14 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import api from '../services/api';
-import { getImageUrl } from '../utils/imageUrl';
 import StatusBadge from '../components/StatusBadge';
 import HowToUseModal from '../components/HowToUseModal';
+import ReportMedia from '../components/ReportMedia';
 import {
   FileText, Send, RotateCcw, Plus, AlertCircle, ChevronRight,
   MapPin, Calendar, AlertTriangle, PackageCheck, RefreshCw, Search,
-  ArrowUpRight, ClipboardList, ShieldCheck, BookOpen
+  ArrowUpRight, ClipboardList, ShieldCheck, BookOpen, XCircle, X,
+  Loader2, CheckCircle2
 } from 'lucide-react';
 
 interface Report {
@@ -33,7 +34,36 @@ const StudentDashboard: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [guideOpen, setGuideOpen] = useState(false);
+  const [cancelTarget, setCancelTarget] = useState<Claim | null>(null);
+  const [cancelling, setCancelling] = useState(false);
+  const [claimFeedback, setClaimFeedback] = useState<{
+    type: 'success' | 'error';
+    message: string;
+  } | null>(null);
   const guideTriggerRef = useRef<HTMLButtonElement>(null);
+
+  const confirmCancelClaim = async () => {
+    if (!cancelTarget) return;
+    setCancelling(true);
+    setClaimFeedback(null);
+    try {
+      await api.post(`/me/claims/${cancelTarget.Id}/cancel`);
+      setCancelTarget(null);
+      setClaimFeedback({
+        type: 'success',
+        message: 'Klaim berhasil dibatalkan. Riwayat klaim tetap tersimpan.',
+      });
+      await fetchDashboard();
+    } catch (err: any) {
+      setCancelTarget(null);
+      setClaimFeedback({
+        type: 'error',
+        message: err.response?.data?.Message || 'Gagal membatalkan klaim.',
+      });
+    } finally {
+      setCancelling(false);
+    }
+  };
 
   const fetchDashboard = useCallback(async () => {
     setLoading(true);
@@ -194,25 +224,14 @@ const StudentDashboard: React.FC = () => {
                   to={`/reports/${report.Id}`}
                   className="group flex items-center gap-4 px-5 py-4 sm:px-6 transition hover:bg-[#FAFBF8] no-underline"
                 >
-                  {report.ImageUrl ? (
-                    <div className="w-12 h-12 rounded-xl overflow-hidden bg-[#E6EAE0] shrink-0">
-                      <img
-                        src={getImageUrl(report.ImageUrl)}
-                        alt={report.Title}
-                        className="w-full h-full object-cover"
-                      />
-                    </div>
-                  ) : (
-                    <span
-                      className={`w-10 h-10 rounded-xl grid place-items-center shrink-0 ${
-                        report.Type === 'LOST'
-                          ? 'bg-[#FFF0EC] text-[#B84330]'
-                          : 'bg-[#EEF6DC] text-[#2B501C]'
-                      }`}
-                    >
-                      {report.Type === 'LOST' ? <AlertTriangle size={17} /> : <PackageCheck size={17} />}
-                    </span>
-                  )}
+                  <div className="w-12 h-12 rounded-xl overflow-hidden bg-[#E6EAE0] shrink-0">
+                    <ReportMedia
+                      imageUrl={report.ImageUrl}
+                      title={report.Title}
+                      categoryName={report.CategoryName}
+                      variant="mini"
+                    />
+                  </div>
 
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
@@ -260,6 +279,32 @@ const StudentDashboard: React.FC = () => {
               </div>
             </div>
 
+            {claimFeedback && (
+              <div className="px-5 pt-4 sm:px-6">
+                {claimFeedback.type === 'success' ? (
+                  <div className="cf-flash-success" role="status">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <CheckCircle2 size={16} className="shrink-0 text-[#2B501C]" />
+                      <span className="text-xs">{claimFeedback.message}</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setClaimFeedback(null)}
+                      aria-label="Tutup notifikasi klaim"
+                      className="cf-flash-close"
+                    >
+                      <X size={14} />
+                    </button>
+                  </div>
+                ) : (
+                  <div className="cf-auth-error" role="alert">
+                    <AlertCircle size={16} className="shrink-0 mt-0.5" />
+                    <span>{claimFeedback.message}</span>
+                  </div>
+                )}
+              </div>
+            )}
+
             {data?.MyClaims?.length === 0 ? (
               <div className="px-6 py-10 text-center">
                 <div className="cf-catalog-empty-icon !w-13 !h-13 !mb-3 !bg-[#FFF0EC] !text-[#B84330]">
@@ -278,7 +323,7 @@ const StudentDashboard: React.FC = () => {
               </div>
             ) : (
               <div className="divide-y divide-[#152C27]/10">
-                {data?.MyClaims?.slice(0, 5).map((claim) => (
+                {data?.MyClaims?.map((claim) => (
                   <div key={claim.Id} className="px-5 py-4 sm:px-6">
                     <div className="flex items-start justify-between gap-3">
                       <p className="m-0 min-w-0 text-sm font-bold text-[#102820]">{claim.ReportTitle}</p>
@@ -289,9 +334,20 @@ const StudentDashboard: React.FC = () => {
                         <span className="font-bold text-[#102820]">Catatan:</span> {claim.DecisionNote}
                       </p>
                     )}
-                    <p className="mt-2 mb-0 text-xs font-medium text-[#7B8880]">
-                      {new Date(claim.UpdatedAt || claim.CreatedAt).toLocaleDateString('id-ID')}
-                    </p>
+                    <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+                      <p className="m-0 text-xs font-medium text-[#7B8880]">
+                        {new Date(claim.UpdatedAt || claim.CreatedAt).toLocaleDateString('id-ID')}
+                      </p>
+                      {claim.Status === 'PENDING' && (
+                        <button
+                          type="button"
+                          onClick={() => setCancelTarget(claim)}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-[#B84330] bg-[#FFF4F1] border border-[#FF785F]/35 hover:bg-[#FFE6E0] cursor-pointer transition-colors"
+                        >
+                          <XCircle size={13} /> Batalkan Klaim
+                        </button>
+                      )}
+                    </div>
                   </div>
                 ))}
               </div>
@@ -328,6 +384,71 @@ const StudentDashboard: React.FC = () => {
         role="student"
         triggerRef={guideTriggerRef}
       />
+
+      {cancelTarget && (
+        <div
+          className="cf-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Konfirmasi pembatalan klaim"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !cancelling) setCancelTarget(null);
+          }}
+        >
+          <div className="cf-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="cf-modal-head">
+              <div className="min-w-0">
+                <span className="cf-kicker !text-[#B84330]">Konfirmasi Pembatalan</span>
+                <h3>Batalkan Klaim Ini?</h3>
+                <p className="text-sm text-[#5C6B63] m-0 mt-1 line-clamp-1">
+                  {cancelTarget.ReportTitle}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCancelTarget(null)}
+                className="cf-modal-close"
+                aria-label="Tutup konfirmasi pembatalan klaim"
+              >
+                <X size={17} />
+              </button>
+            </div>
+
+            <div className="cf-modal-helper tone-warning !mt-0">
+              <AlertTriangle size={16} aria-hidden="true" />
+              <p className="m-0">
+                Status klaim ini akan berubah menjadi <strong>Dibatalkan (CANCELLED)</strong>.
+                Riwayat klaim Anda tetap tersimpan dan Anda dapat mengajukan klaim ulang selama
+                laporan masih terbuka.
+              </p>
+            </div>
+
+            <div className="flex flex-col-reverse sm:flex-row gap-3 mt-6">
+              <button
+                type="button"
+                disabled={cancelling}
+                onClick={() => setCancelTarget(null)}
+                className="cf-button cf-button-light flex-1"
+              >
+                Kembali
+              </button>
+              <button
+                type="button"
+                disabled={cancelling}
+                onClick={() => void confirmCancelClaim()}
+                className="cf-button cf-button-coral flex-1 disabled:opacity-50"
+              >
+                {cancelling ? (
+                  <Loader2 size={16} className="animate-spin" />
+                ) : (
+                  <XCircle size={16} />
+                )}
+                Ya, Batalkan Klaim
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

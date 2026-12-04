@@ -174,4 +174,59 @@ describe('Reports Page Status Filter Chip & AnimatedSelect', () => {
       expect(api.get).toHaveBeenCalledWith('/reports?Sort=oldest&Page=1&PageSize=9');
     });
   });
+
+  it('renders item illustration with "Ilustrasi" badge for reports without photos and real photo when available', async () => {
+    vi.mocked(api.get).mockImplementation((url: string) => {
+      if (url === '/categories') {
+        return Promise.resolve({
+          data: [
+            { Id: 'cat-1', Name: 'Elektronik' },
+            { Id: 'cat-2', Name: 'Kunci' },
+          ],
+        });
+      }
+      if (url.startsWith('/reports?')) {
+        return Promise.resolve({
+          data: {
+            Data: [
+              {
+                ...iphoneReport,
+                Id: 'rep-with-photo',
+                Title: 'ASUS Zenbook DUO',
+                ImageUrl: 'https://cdn.example.com/asus.jpg',
+              },
+              {
+                ...iphoneReport,
+                Id: 'rep-no-photo',
+                Title: 'Kunci Motor Hilang',
+                CategoryName: 'Kunci',
+                ImageUrl: null,
+              },
+            ],
+            Total: 2,
+            Page: 1,
+            PageSize: 9,
+            TotalPages: 1,
+          },
+        });
+      }
+      return Promise.reject(new Error(`Unexpected url: ${url}`));
+    });
+
+    renderReports('/reports');
+
+    await waitFor(() => {
+      expect(screen.getByText('ASUS Zenbook DUO')).toBeTruthy();
+      expect(screen.getByText('Kunci Motor Hilang')).toBeTruthy();
+    });
+
+    const realPhoto = screen.getByRole('img', { name: 'ASUS Zenbook DUO' });
+    expect(realPhoto.getAttribute('src')).toBe('https://cdn.example.com/asus.jpg');
+    expect(realPhoto.getAttribute('data-media-kind')).toBe('photo');
+
+    const illustration = screen.getByRole('img', { name: /Ilustrasi Kunci — Kunci Motor Hilang/i });
+    expect(illustration.getAttribute('data-media-kind')).toBe('illustration');
+    expect(illustration.getAttribute('data-illustration-key')).toBe('keys');
+    expect(screen.getAllByText('Ilustrasi').length).toBe(1);
+  });
 });

@@ -8,18 +8,19 @@ jest.mock('../src/utils/prisma', () => ({
     claim: {
       findUnique: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn(),
     },
     report: {
       findUnique: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn(),
     },
     handover: {
       create: jest.fn(),
     },
     $transaction: jest.fn(async (ops: any) => {
-      if (Array.isArray(ops)) {
-        return Promise.all(ops);
-      }
+      if (typeof ops === 'function') return ops(prisma);
+      if (Array.isArray(ops)) return Promise.all(ops);
       return ops;
     }),
   },
@@ -28,6 +29,8 @@ jest.mock('../src/utils/prisma', () => ({
 describe('US-04: Proses Handover / Klaim Barang (HandoverService)', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    (prisma.claim.updateMany as jest.Mock).mockResolvedValue({ count: 1 });
+    (prisma.report.updateMany as jest.Mock).mockResolvedValue({ count: 1 });
   });
 
   describe('AC 1: Status barang berubah menjadi RESOLVED atau CLAIMED saat proses klaim berhasil', () => {
@@ -47,8 +50,9 @@ describe('US-04: Proses Handover / Klaim Barang (HandoverService)', () => {
         DecidedById: 'adm-01',
       };
 
-      (prisma.claim.findUnique as jest.Mock).mockResolvedValue(mockClaim);
-      (prisma.claim.update as jest.Mock).mockResolvedValue(updatedClaim);
+      (prisma.claim.findUnique as jest.Mock)
+        .mockResolvedValueOnce(mockClaim)
+        .mockResolvedValueOnce(updatedClaim);
       (prisma.report.update as jest.Mock).mockResolvedValue({
         Id: 'rep-found-01',
         Status: ReportStatus.CLAIMED,
@@ -60,9 +64,9 @@ describe('US-04: Proses Handover / Klaim Barang (HandoverService)', () => {
       });
 
       // Klaim diupdate menjadi APPROVED
-      expect(prisma.claim.update).toHaveBeenCalledWith(
+      expect(prisma.claim.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { Id: 'clm-001' },
+          where: { Id: 'clm-001', Status: ClaimStatus.PENDING },
           data: expect.objectContaining({
             Status: ClaimStatus.APPROVED,
             DecisionNote: 'Bukti kepemilikan sangat meyakinkan dan cocok',
@@ -71,8 +75,8 @@ describe('US-04: Proses Handover / Klaim Barang (HandoverService)', () => {
       );
 
       // US-04 AC 1: Status laporan barang berubah menjadi CLAIMED
-      expect(prisma.report.update).toHaveBeenCalledWith({
-        where: { Id: 'rep-found-01' },
+      expect(prisma.report.updateMany).toHaveBeenCalledWith({
+        where: { Id: 'rep-found-01', Status: ReportStatus.OPEN },
         data: { Status: ReportStatus.CLAIMED },
       });
 
@@ -86,23 +90,41 @@ describe('US-04: Proses Handover / Klaim Barang (HandoverService)', () => {
         Status: ClaimStatus.PENDING,
       };
 
-      (prisma.claim.findUnique as jest.Mock).mockResolvedValue(mockClaim);
-      (prisma.claim.update as jest.Mock).mockResolvedValue({
-        ...mockClaim,
-        Status: ClaimStatus.REJECTED,
-      });
+      (prisma.claim.findUnique as jest.Mock)
+        .mockResolvedValueOnce(mockClaim)
+        .mockResolvedValueOnce({ ...mockClaim, Status: ClaimStatus.REJECTED });
 
       await handoverService.decideClaim('adm-01', 'clm-002', {
         Status: 'REJECTED',
         DecisionNote: 'Bukti tidak cocok',
       });
 
-      expect(prisma.claim.update).toHaveBeenCalledWith(
+      expect(prisma.claim.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
+          where: { Id: 'clm-002', Status: ClaimStatus.PENDING },
           data: expect.objectContaining({ Status: ClaimStatus.REJECTED }),
         })
       );
-      expect(prisma.report.update).not.toHaveBeenCalled();
+      expect(prisma.report.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('must reject a concurrent second admin decision after the claim leaves PENDING', async () => {
+      const pendingClaim = {
+        Id: 'clm-race',
+        ReportId: 'rep-race',
+        Status: ClaimStatus.PENDING,
+      };
+      (prisma.claim.findUnique as jest.Mock).mockResolvedValueOnce(pendingClaim);
+      (prisma.claim.updateMany as jest.Mock).mockResolvedValueOnce({ count: 0 });
+
+      await expect(
+        handoverService.decideClaim('adm-02', 'clm-race', {
+          Status: 'REJECTED',
+          DecisionNote: 'Keputusan kedua',
+        })
+      ).rejects.toThrow(BadRequestError);
+
+      expect(prisma.report.updateMany).not.toHaveBeenCalled();
     });
 
     it('harus menolak keputusan jika klaim tidak berstatus PENDING', async () => {
@@ -153,10 +175,8 @@ describe('US-04: Proses Handover / Klaim Barang (HandoverService)', () => {
         ...mockValidReport,
         Status: ReportStatus.RETURNED,
       });
-      (prisma.claim.update as jest.Mock).mockResolvedValue({
-        ...mockApprovedClaim,
-        Status: ClaimStatus.COMPLETED,
-      });
+      (prisma.claim.updateMany as jest.Mock).mockResolvedValue({ count: 1 });
+      (prisma.report.updateMany as jest.Mock).mockResolvedValue({ count: 1 });
 
       const result = await handoverService.recordHandover('adm-01', {
         ReportId: 'rep-valid-01',
@@ -175,16 +195,43 @@ describe('US-04: Proses Handover / Klaim Barang (HandoverService)', () => {
           }),
         })
       );
-      expect(prisma.report.update).toHaveBeenCalledWith({
-        where: { Id: 'rep-valid-01' },
-        data: { Status: ReportStatus.RETURNED },
-      });
-      expect(prisma.claim.update).toHaveBeenCalledWith({
-        where: { Id: 'clm-valid-01' },
+      expect(prisma.claim.updateMany).toHaveBeenCalledWith({
+        where: { Id: 'clm-valid-01', Status: ClaimStatus.APPROVED },
         data: { Status: ClaimStatus.COMPLETED },
+      });
+      expect(prisma.report.updateMany).toHaveBeenCalledWith({
+        where: {
+          Id: 'rep-valid-01',
+          Status: { in: [ReportStatus.CLAIMED, ReportStatus.OPEN, ReportStatus.MATCHED] },
+        },
+        data: { Status: ReportStatus.RETURNED },
       });
       expect(prisma.$transaction).toHaveBeenCalled();
       expect(result.Id).toBe('hnd-001');
+    });
+
+    it('must reject a concurrent duplicate handover after the claim has left APPROVED', async () => {
+      const approvedClaim = {
+        Id: 'clm-race',
+        ReportId: 'rep-race',
+        Status: ClaimStatus.APPROVED,
+      };
+      const validReport = { Id: 'rep-race', Status: ReportStatus.CLAIMED };
+      (prisma.claim.findUnique as jest.Mock).mockResolvedValueOnce(approvedClaim);
+      (prisma.report.findUnique as jest.Mock).mockResolvedValueOnce(validReport);
+      (prisma.claim.updateMany as jest.Mock).mockResolvedValueOnce({ count: 0 });
+
+      await expect(
+        handoverService.recordHandover('adm-02', {
+          ReportId: 'rep-race',
+          ClaimId: 'clm-race',
+          RecipientName: 'Penerima',
+          HandoverLocation: 'Lokasi',
+        })
+      ).rejects.toThrow(BadRequestError);
+
+      expect(prisma.handover.create).not.toHaveBeenCalled();
+      expect(prisma.report.updateMany).not.toHaveBeenCalled();
     });
 
     it('harus menolak handover jika ClaimId bukan milik ReportId yang dikirim', async () => {

@@ -1,9 +1,9 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import api from '../services/api';
-import { getImageUrl } from '../utils/imageUrl';
 import StatusBadge from '../components/StatusBadge';
 import AnimatedSelect from '../components/AnimatedSelect';
+import ReportMedia from '../components/ReportMedia';
 import {
   Search, MapPin, X, ChevronLeft, ChevronRight, Calendar,
   FileText, AlertCircle, SlidersHorizontal, ArrowUpRight, RotateCcw
@@ -22,7 +22,8 @@ interface Category { Id: string; Name: string; }
 interface Report {
   Id: string; Type: string; Status: string; Title: string;
   CategoryName: string; Location: string; EventAt: string;
-  CreatedAt: string; ImageUrl?: string; ReporterName: string;
+  CreatedAt: string; ImageUrl?: string | null; ReporterName: string;
+  Description?: string | null; Brand?: string | null;
 }
 interface Paginated { Data: Report[]; Total: number; Page: number; PageSize: number; TotalPages: number; }
 
@@ -313,13 +314,14 @@ const Reports: React.FC = () => {
               {reports?.Data.map((report) => (
                 <Link key={report.Id} to={`/reports/${report.Id}`} className="cf-report-card">
                   <div className="cf-report-image">
-                    {report.ImageUrl ? (
-                      <img src={getImageUrl(report.ImageUrl)} alt={report.Title} />
-                    ) : (
-                      <div className="cf-report-image-placeholder">
-                        <FileText size={42} strokeWidth={1.25} />
-                      </div>
-                    )}
+                    <ReportMedia
+                      imageUrl={report.ImageUrl}
+                      title={report.Title}
+                      categoryName={report.CategoryName}
+                      description={report.Description}
+                      brand={report.Brand}
+                      variant="card"
+                    />
                     <span className={`cf-report-type ${report.Type === 'LOST' ? 'lost' : 'found'}`}>
                       {report.Type === 'LOST' ? 'Barang hilang' : 'Barang ditemukan'}
                     </span>

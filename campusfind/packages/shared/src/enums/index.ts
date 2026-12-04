@@ -25,3 +25,10 @@ export enum ClaimStatus {
   COMPLETED = 'COMPLETED',
   CANCELLED = 'CANCELLED'
 }
+
+export enum FindingStatus {
+  PENDING = 'PENDING',
+  APPROVED = 'APPROVED',
+  REJECTED = 'REJECTED',
+  COMPLETED = 'COMPLETED'
+}

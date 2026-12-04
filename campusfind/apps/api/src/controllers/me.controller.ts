@@ -385,21 +385,42 @@ export const submitClaim = async (req: Request, res: Response, next: NextFunctio
     if (report.Type !== ReportType.FOUND || report.Status !== ReportStatus.OPEN)
       return res.status(400).json({ Message: 'Hanya laporan barang ditemukan yang terbuka yang dapat diklaim' });
 
-    const existing = await prisma.claim.findFirst({
-      where: { ReportId: reportId, ClaimantId: user.Id, Status: { in: [ClaimStatus.PENDING, ClaimStatus.APPROVED] } },
-    });
-    if (existing) return res.status(400).json({ Message: 'Anda sudah memiliki klaim aktif untuk laporan ini' });
-
-    const claim = await prisma.claim.create({
-      data: {
+    const blockingClaim = await prisma.claim.findFirst({
+      where: {
         ReportId: reportId,
         ClaimantId: user.Id,
-        ProofAnswer: data.ProofAnswer,
-        OwnershipDescription: data.OwnershipDescription,
-        ContactPhone: data.ContactPhone,
+        Status: { in: [ClaimStatus.PENDING, ClaimStatus.APPROVED, ClaimStatus.COMPLETED] },
       },
-      include: { Report: true, Claimant: true },
     });
+    if (blockingClaim) {
+      if (blockingClaim.Status === ClaimStatus.COMPLETED) {
+        return res.status(400).json({
+          Message: 'Klaim untuk laporan ini sudah selesai dan tidak dapat diajukan ulang',
+        });
+      }
+      return res.status(400).json({ Message: 'Anda sudah memiliki klaim aktif untuk laporan ini' });
+    }
+
+    let claim;
+    try {
+      claim = await prisma.claim.create({
+        data: {
+          ReportId: reportId,
+          ClaimantId: user.Id,
+          ProofAnswer: data.ProofAnswer,
+          OwnershipDescription: data.OwnershipDescription,
+          ContactPhone: data.ContactPhone,
+        },
+        include: { Report: true, Claimant: true },
+      });
+    } catch (createErr: any) {
+      if (createErr?.code === 'P2002') {
+        return res.status(400).json({
+          Message: 'Anda sudah memiliki klaim aktif untuk laporan ini',
+        });
+      }
+      throw createErr;
+    }
 
     res.status(201).json(toClaimSummary(claim));
   } catch (err) {

@@ -2,8 +2,11 @@ import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import api from '../services/api';
-import { getImageUrl } from '../utils/imageUrl';
 import StatusBadge from '../components/StatusBadge';
+import ReportMedia from '../components/ReportMedia';
+import CommunitySpotlight, {
+  filterEligibleSpotlightReports,
+} from '../components/CommunitySpotlight';
 import {
   Search, MapPin, AlertTriangle, CheckCircle2, PackageCheck,
   ArrowRight, FileText, ShieldCheck, ArrowUpRight, Calendar,
@@ -25,7 +28,9 @@ interface Report {
   Location: string;
   EventAt: string;
   CreatedAt: string;
-  ImageUrl?: string;
+  ImageUrl?: string | null;
+  Description?: string | null;
+  Brand?: string | null;
   ReporterName: string;
 }
 
@@ -41,11 +46,12 @@ const Home: React.FC = () => {
     let active = true;
     Promise.all([
       api.get('/reports/stats'),
-      api.get('/reports?PageSize=6'),
+      api.get('/reports?PageSize=20'),
     ]).then(([statsRes, reportsRes]) => {
       if (!active) return;
       setStats(statsRes.data);
-      setRecentReports(reportsRes.data.Data || []);
+      const list = Array.isArray(reportsRes.data?.Data) ? reportsRes.data.Data : [];
+      setRecentReports(filterEligibleSpotlightReports(list));
     }).catch(console.error).finally(() => {
       if (active) setLoading(false);
     });
@@ -65,8 +71,7 @@ const Home: React.FC = () => {
     navigate(`/reports/create?type=${type}`);
   };
 
-  const featuredReport = recentReports.find((r) => Boolean(r.ImageUrl)) || recentReports[0];
-  const secondaryReport = recentReports.find((r) => r.Id !== featuredReport?.Id);
+  const visibleRecentReports = recentReports.slice(0, 6);
 
   return (
     <div className="cf-home">
@@ -118,65 +123,8 @@ const Home: React.FC = () => {
             </div>
           </div>
 
-          {/* Right column: Real-data Editorial Showcase */}
-          <div className="cf-hero-showcase" aria-label="Sorotan laporan terbaru">
-            <Link
-              to={featuredReport ? `/reports/${featuredReport.Id}` : '/reports'}
-              className="cf-featured-card"
-            >
-              <div className="cf-featured-top">
-                <span className="cf-featured-kicker">Sorotan Komunitas</span>
-                <span className="cf-featured-pill">
-                  {featuredReport?.CategoryName || 'Katalog Aktif'}
-                </span>
-              </div>
-              <div className="cf-featured-photo">
-                {featuredReport?.ImageUrl ? (
-                  <img src={getImageUrl(featuredReport.ImageUrl)} alt={featuredReport.Title} />
-                ) : (
-                  <div className="cf-featured-placeholder">
-                    <PackageCheck size={58} strokeWidth={1.3} />
-                  </div>
-                )}
-                <span className={`cf-featured-tag ${featuredReport?.Type === 'LOST' ? 'lost' : ''}`}>
-                  {featuredReport
-                    ? (featuredReport.Type === 'LOST' ? 'Barang Hilang' : 'Barang Ditemukan')
-                    : 'Saling Bantu di Kampus'}
-                </span>
-              </div>
-              <div className="cf-featured-body">
-                <div className="min-w-0">
-                  <h3 className="line-clamp-1">{featuredReport?.Title || 'Setiap barang punya cerita.'}</h3>
-                  <div className="cf-featured-meta">
-                    <MapPin size={14} className="shrink-0" />
-                    <span className="truncate">{featuredReport?.Location || 'Mulai dari satu laporan sederhana.'}</span>
-                  </div>
-                </div>
-                <span className="cf-featured-arrow" aria-hidden="true">
-                  <ArrowUpRight size={19} />
-                </span>
-              </div>
-            </Link>
-
-            {secondaryReport && (
-              <Link to={`/reports/${secondaryReport.Id}`} className="cf-mini-strip">
-                <div className="cf-mini-thumb">
-                  {secondaryReport.ImageUrl ? (
-                    <img src={getImageUrl(secondaryReport.ImageUrl)} alt={secondaryReport.Title} />
-                  ) : (
-                    <FileText size={20} />
-                  )}
-                </div>
-                <div className="cf-mini-info">
-                  <strong>{secondaryReport.Title}</strong>
-                  <span>
-                    {secondaryReport.Type === 'LOST' ? 'Hilang' : 'Ditemukan'} · {secondaryReport.Location}
-                  </span>
-                </div>
-                <ArrowUpRight size={16} className="shrink-0 text-[#D8FF69]" />
-              </Link>
-            )}
-          </div>
+          {/* Right column: Auto-rotating Community Spotlight from real verified reports */}
+          <CommunitySpotlight reports={recentReports} loading={loading} />
         </div>
       </section>
 
@@ -244,7 +192,7 @@ const Home: React.FC = () => {
               </div>
             ))}
           </div>
-        ) : recentReports.length === 0 ? (
+        ) : visibleRecentReports.length === 0 ? (
           <div className="cf-catalog-empty">
             <div className="cf-catalog-empty-icon">
               <FileText size={28} />
@@ -254,16 +202,17 @@ const Home: React.FC = () => {
           </div>
         ) : (
           <div className="cf-report-grid">
-            {recentReports.map((report) => (
+            {visibleRecentReports.map((report) => (
               <Link key={report.Id} to={`/reports/${report.Id}`} className="cf-report-card">
                 <div className="cf-report-image">
-                  {report.ImageUrl ? (
-                    <img src={getImageUrl(report.ImageUrl)} alt={report.Title} />
-                  ) : (
-                    <div className="cf-report-image-placeholder">
-                      <FileText size={42} strokeWidth={1.25} />
-                    </div>
-                  )}
+                  <ReportMedia
+                    imageUrl={report.ImageUrl}
+                    title={report.Title}
+                    categoryName={report.CategoryName}
+                    description={report.Description}
+                    brand={report.Brand}
+                    variant="card"
+                  />
                   <span className={`cf-report-type ${report.Type === 'LOST' ? 'lost' : 'found'}`}>
                     {report.Type === 'LOST' ? 'Barang hilang' : 'Barang ditemukan'}
                   </span>

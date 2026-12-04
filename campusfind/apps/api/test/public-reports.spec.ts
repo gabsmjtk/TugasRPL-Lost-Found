@@ -105,4 +105,24 @@ describe('Public Reports Visibility Control', () => {
 
     expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ Id: 'rep-pending-01' }));
   });
+
+  it('harus mengembalikan 404 jika publik mengakses laporan berstatus REJECTED', async () => {
+    const rejectedReport = { ...mockReport, Id: 'rep-rejected-01', Status: ReportStatus.REJECTED };
+    (prisma.report.findFirst as jest.Mock).mockResolvedValue(rejectedReport);
+
+    const req: any = {
+      params: { id: 'rep-rejected-01' },
+      user: undefined,
+    };
+    const res: any = {
+      status: jest.fn().mockReturnThis(),
+      json: jest.fn(),
+    };
+    const next = jest.fn();
+
+    await getReportById(req, res, next);
+
+    expect(res.status).toHaveBeenCalledWith(404);
+    expect(res.json).toHaveBeenCalledWith({ Message: 'Laporan tidak ditemukan' });
+  });
 });

@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import NotificationBell from './NotificationBell';
 import {
-  Menu, X, Search, LogOut, Shield, LayoutDashboard, Plus, ArrowUpRight, Home as HomeIcon
+  Menu, X, Search, LogOut, Shield, LayoutDashboard, Plus, ArrowUpRight, Home as HomeIcon, Activity
 } from 'lucide-react';
 
 const Navbar: React.FC = () => {
@@ -44,6 +45,9 @@ const Navbar: React.FC = () => {
           <NavLink to="/reports" className={navLinkClass}>
             <Search size={15} /> Cari barang
           </NavLink>
+          <NavLink to="/activities" className={navLinkClass}>
+            <Activity size={15} /> Aktivitas
+          </NavLink>
           {user && (user.Role === 'ADMIN' ? (
             <NavLink to="/admin" className={navLinkClass}>
               <Shield size={15} /> Panel admin
@@ -63,6 +67,7 @@ const Navbar: React.FC = () => {
                   <Plus size={15} /> Buat laporan
                 </Link>
               )}
+              <NotificationBell />
               <div className="cf-user-pill">
                 <span className="cf-user-avatar">{initials}</span>
                 <span>
@@ -110,6 +115,9 @@ const Navbar: React.FC = () => {
             </NavLink>
             <NavLink to="/reports" onClick={() => setMobileOpen(false)} className={navLinkClass}>
               <Search size={16} /> Cari barang
+            </NavLink>
+            <NavLink to="/activities" onClick={() => setMobileOpen(false)} className={navLinkClass}>
+              <Activity size={16} /> Aktivitas
             </NavLink>
             {user && (user.Role === 'ADMIN' ? (
               <NavLink to="/admin" onClick={() => setMobileOpen(false)} className={navLinkClass}>

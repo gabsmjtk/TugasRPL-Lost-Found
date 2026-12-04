@@ -12,6 +12,11 @@ import {
 } from '../controllers/me.controller';
 import { authenticate } from '../middleware/auth.middleware';
 import { upload } from '../middleware/upload.middleware';
+import {
+  listMyNotifications,
+  markNotificationRead,
+  markAllNotificationsRead,
+} from '../controllers/activity.controller';
 
 const router = Router();
 
@@ -28,5 +33,9 @@ router.post('/claims/:id/cancel', cancelClaim);
 router.get('/reports', myReports);
 router.get('/claims', myClaims);
 router.get('/dashboard', myDashboard);
+
+router.get('/notifications', listMyNotifications);
+router.patch('/notifications/read-all', markAllNotificationsRead);
+router.patch('/notifications/:id/read', markNotificationRead);
 
 export default router;
