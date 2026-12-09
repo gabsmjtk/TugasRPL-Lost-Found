@@ -412,15 +412,15 @@ describe('Preview Static Proxy Handler (/api/proxy-handler + _preview-proxy)', (
     ).toBeNull();
   });
 
-  it('17. Routes design/campus-wayfinding-radar Preview to its dedicated backend for /reports/stats and /reports/activities', async () => {
-    const wayfindingOrigin = PREVIEW_BACKEND_BY_BRANCH['design/campus-wayfinding-radar'];
+  it('17. Routes integration/campus-wayfinding-radar Preview to its dedicated backend for /reports/stats and /reports/activities', async () => {
+    const wayfindingOrigin = PREVIEW_BACKEND_BY_BRANCH['integration/campus-wayfinding-radar'];
     expect(wayfindingOrigin).toBe(
-      'https://campusfind-api-git-design-campus-wayfinding-radar-ariel-f746.vercel.app'
+      'https://campusfind-api-git-integration-campus-wayfind-cc7111-ariel-f746.vercel.app'
     );
 
     const wayfindingEnv: NodeJS.ProcessEnv = {
       VERCEL_ENV: 'preview',
-      VERCEL_GIT_COMMIT_REF: 'design/campus-wayfinding-radar',
+      VERCEL_GIT_COMMIT_REF: 'integration/campus-wayfinding-radar',
       CAMPUSFIND_BACKEND_PREVIEW_BYPASS_SECRET: TEST_SECRET,
     };
 
@@ -446,7 +446,7 @@ describe('Preview Static Proxy Handler (/api/proxy-handler + _preview-proxy)', (
       url: '/api/proxy-handler?proxyPath=reports/stats',
       query: { proxyPath: 'reports/stats' },
       headers: {
-        host: 'tugas-rpl-lost-found-git-design-campus-wayfinding-ariel-f746.vercel.app',
+        host: 'tugas-rpl-lost-found-git-integration-campus-w-a2b13a-ariel-f746.vercel.app',
       },
     });
     const statsRes = createMockRes();
