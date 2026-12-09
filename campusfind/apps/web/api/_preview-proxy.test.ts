@@ -411,4 +411,75 @@ describe('Preview Static Proxy Handler (/api/proxy-handler + _preview-proxy)', (
       })
     ).toBeNull();
   });
+
+  it('17. Routes integration/campus-wayfinding-radar Preview to its dedicated backend for /reports/stats and /reports/activities', async () => {
+    const wayfindingOrigin = PREVIEW_BACKEND_BY_BRANCH['integration/campus-wayfinding-radar'];
+    expect(wayfindingOrigin).toBe(
+      'https://campusfind-api-git-integration-campus-wayfind-cc7111-ariel-f746.vercel.app'
+    );
+
+    const wayfindingEnv: NodeJS.ProcessEnv = {
+      VERCEL_ENV: 'preview',
+      VERCEL_GIT_COMMIT_REF: 'integration/campus-wayfinding-radar',
+      CAMPUSFIND_BACKEND_PREVIEW_BYPASS_SECRET: TEST_SECRET,
+    };
+
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ OpenLostReports: 3, OpenFoundReports: 2, CompletedHandovers: 1 }),
+          { status: 200, headers: { 'content-type': 'application/json' } }
+        )
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            Data: [{ Id: 'act-1', Category: 'REPORT_VERIFIED', Title: 'Laporan diverifikasi' }],
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } }
+        )
+      );
+
+    const statsReq = createMockReq({
+      method: 'GET',
+      url: '/api/proxy-handler?proxyPath=reports/stats',
+      query: { proxyPath: 'reports/stats' },
+      headers: {
+        host: 'tugas-rpl-lost-found-git-integration-campus-w-a2b13a-ariel-f746.vercel.app',
+      },
+    });
+    const statsRes = createMockRes();
+    await handleProxyRequest(statsReq, statsRes.res, {
+      fetchImpl: fetchMock,
+      env: wayfindingEnv,
+    });
+
+    expect(fetchMock.mock.calls[0][0]).toBe(`${wayfindingOrigin}/api/reports/stats`);
+    expect(fetchMock.mock.calls[0][1].headers['x-vercel-protection-bypass']).toBe(TEST_SECRET);
+    expect(statsRes.res.statusCode).toBe(200);
+    expect(statsRes.getJson()).toEqual({
+      OpenLostReports: 3,
+      OpenFoundReports: 2,
+      CompletedHandovers: 1,
+    });
+
+    const actReq = createMockReq({
+      method: 'GET',
+      url: '/api/proxy-handler?proxyPath=reports/activities&Limit=30',
+      query: { proxyPath: 'reports/activities', Limit: '30' },
+      headers: {
+        host: 'tugas-rpl-lost-found-abc123def-ariel-f746.vercel.app',
+      },
+    });
+    const actRes = createMockRes();
+    await handleProxyRequest(actReq, actRes.res, {
+      fetchImpl: fetchMock,
+      env: wayfindingEnv,
+    });
+
+    expect(fetchMock.mock.calls[1][0]).toBe(`${wayfindingOrigin}/api/reports/activities?Limit=30`);
+    expect(actRes.res.statusCode).toBe(200);
+    expect(actRes.getJson().Data).toHaveLength(1);
+  });
 });

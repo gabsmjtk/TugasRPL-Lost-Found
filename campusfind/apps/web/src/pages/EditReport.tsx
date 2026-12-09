@@ -1,9 +1,10 @@
-import React, { useEffect, useRef, useState } from 'react';
+﻿import React, { useEffect, useRef, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import api from '../services/api';
 import { useAuth } from '../contexts/AuthContext';
 import { validateImageFile } from '../utils/fileValidation';
 import { getImageUrl } from '../utils/imageUrl';
+import CampusRadarCanvas from '../components/CampusRadarCanvas';
 import {
   ArrowLeft,
   Loader2,
@@ -335,6 +336,7 @@ const EditReport: React.FC = () => {
       </Link>
 
       <header className="cf-form-banner">
+        <CampusRadarCanvas variant="banner" />
         <div className="cf-eyebrow">
           <span className="cf-eyebrow-dot" />
           Perbarui Informasi
@@ -474,8 +476,8 @@ const EditReport: React.FC = () => {
             {/* A. Foto saat ini */}
             <div className="space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-sm font-bold text-[#102820] m-0">Foto saat ini</h3>
-                <span className="text-xs font-medium text-[#5C6B63]">
+                <h3 className="text-sm font-bold text-[#111622] m-0">Foto saat ini</h3>
+                <span className="text-xs font-medium text-[#4B566B]">
                   Foto yang ditandai akan dihapus setelah Anda menyimpan perubahan
                 </span>
               </div>
@@ -531,7 +533,7 @@ const EditReport: React.FC = () => {
                 </div>
               ) : (
                 <div className="cf-photo-empty-note">
-                  <ImageIcon size={16} className="shrink-0 text-[#7B8880]" />
+                  <ImageIcon size={16} className="shrink-0 text-[#647087]" />
                   <span>Belum ada foto pada laporan ini.</span>
                 </div>
               )}
@@ -540,8 +542,8 @@ const EditReport: React.FC = () => {
             {/* B. Tambah foto baru */}
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <h3 className="text-sm font-bold text-[#102820] m-0">Tambah foto baru</h3>
-                <span className="text-xs font-semibold text-[#5C6B63]">
+                <h3 className="text-sm font-bold text-[#111622] m-0">Tambah foto baru</h3>
+                <span className="text-xs font-semibold text-[#4B566B]">
                   {remainingSlots > 0
                     ? `Sisa ${remainingSlots} slot foto`
                     : 'Batas maksimum 3 foto tercapai'}
@@ -589,12 +591,12 @@ const EditReport: React.FC = () => {
                   <Upload size={20} />
                 </div>
                 <div className="cf-dropzone-copy">
-                  <p className="text-sm font-bold text-[#102820] m-0">
+                  <p className="text-sm font-bold text-[#111622] m-0">
                     {remainingSlots > 0
                       ? 'Seret & lepaskan foto di sini, atau pilih dari perangkat'
                       : 'Slot foto sudah penuh (maksimal 3 foto)'}
                   </p>
-                  <p className="text-xs font-medium text-[#7B8880] mt-1 mb-0">
+                  <p className="text-xs font-medium text-[#647087] mt-1 mb-0">
                     Format JPEG, PNG, atau WebP · Maksimal 5 MB per foto
                   </p>
                 </div>
@@ -620,13 +622,13 @@ const EditReport: React.FC = () => {
                       />
                       <div className="min-w-0 flex-1">
                         <p
-                          className="text-xs font-bold text-[#102820] truncate m-0"
+                          className="text-xs font-bold text-[#111622] truncate m-0"
                           title={item.file.name}
                         >
                           {item.file.name}
                         </p>
                         <div className="flex items-center gap-2 mt-1">
-                          <span className="text-[11px] font-semibold text-[#5C6B63]">
+                          <span className="text-[11px] font-semibold text-[#4B566B]">
                             {formatFileSize(item.file.size)}
                           </span>
                           <span className="cf-photo-new-badge">Foto baru</span>
@@ -688,7 +690,7 @@ const EditReport: React.FC = () => {
           <div className="cf-modal" onClick={(e) => e.stopPropagation()}>
             <div className="cf-modal-head">
               <div className="min-w-0">
-                <span className="cf-kicker !text-[#B84330]">Konfirmasi Perubahan Foto</span>
+                <span className="cf-kicker !text-[#E84E1B]">Konfirmasi Perubahan Foto</span>
                 <h3>Hapus {markedForRemovalIds.length} Foto Tersimpan?</h3>
               </div>
               <button

@@ -13,6 +13,8 @@ vi.mock('../services/api', () => ({
 describe('CommunityActivity Page', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    // jsdom does not implement CanvasRenderingContext2D; this page test is not a canvas test.
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null as any);
     vi.mocked(api.get).mockResolvedValue({
       data: {
         Total: 2,
@@ -44,6 +46,7 @@ describe('CommunityActivity Page', () => {
 
   afterEach(() => {
     cleanup();
+    vi.restoreAllMocks();
   });
 
   it('renders sanitized public community activities and filters by category', async () => {
@@ -59,6 +62,8 @@ describe('CommunityActivity Page', () => {
       expect(screen.getByText('Kategori: Elektronik')).toBeTruthy();
       expect(screen.getByText('Lokasi: Perpustakaan')).toBeTruthy();
       expect(screen.getByText('Barang berhasil dikembalikan kepada pemiliknya')).toBeTruthy();
+      expect(screen.getByText('Barang "Kunci Motor" telah tercatat dikembalikan kepada pemiliknya.')).toBeTruthy();
+      expect(screen.getAllByRole('link', { name: 'Lihat Laporan' })).toHaveLength(2);
     });
 
     fireEvent.click(screen.getByRole('button', { name: 'Barang Dikembalikan' }));

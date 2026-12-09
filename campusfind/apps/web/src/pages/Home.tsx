@@ -1,10 +1,12 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import api from '../services/api';
 import StatusBadge from '../components/StatusBadge';
 import ReportMedia from '../components/ReportMedia';
+import CampusRadarCanvas, { CampusRadarMode } from '../components/CampusRadarCanvas';
 import CommunitySpotlight, {
+  SpotlightReport,
   filterEligibleSpotlightReports,
 } from '../components/CommunitySpotlight';
 import {
@@ -41,6 +43,24 @@ const Home: React.FC = () => {
   const [recentReports, setRecentReports] = useState<Report[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
+  const [spotlightRadarMode, setSpotlightRadarMode] = useState<CampusRadarMode>('ALL');
+  const [hoverRadarMode, setHoverRadarMode] = useState<CampusRadarMode | null>(null);
+
+  const handleActiveSpotlight = useCallback((report: SpotlightReport | null) => {
+    if (!report) {
+      setSpotlightRadarMode('ALL');
+      return;
+    }
+    if (report.Status === 'RETURNED') {
+      setSpotlightRadarMode('RETURNED');
+    } else if (report.Type === 'LOST') {
+      setSpotlightRadarMode('LOST');
+    } else {
+      setSpotlightRadarMode('FOUND');
+    }
+  }, []);
+
+  const activeRadarMode: CampusRadarMode = hoverRadarMode ?? spotlightRadarMode;
 
   useEffect(() => {
     let active = true;
@@ -75,17 +95,19 @@ const Home: React.FC = () => {
 
   return (
     <div className="cf-home">
-      {/* ── EDITORIAL HERO ────────────────────────────────────────────────── */}
+      {/* ── CAMPUS WAYFINDING & RADAR HERO ────────────────────────────────── */}
       <section className="cf-hero">
+        <CampusRadarCanvas activeMode={activeRadarMode} />
         <div className="cf-hero-inner">
           <div>
-            <div className="cf-eyebrow">
-              <span className="cf-eyebrow-dot" />
-              Platform Kehilangan &amp; Temuan Kampus
-            </div>
             <h1>
               Barang hilang di kampus?<br />
-              Bantu temukan <em>pulangnya.</em>
+              Bantu temukan <em>pulangnya</em>
+              <span className="cw-title-signals" aria-hidden="true">
+                <span className="cw-sig-dot lost" />
+                <span className="cw-sig-dot found" />
+                <span className="cw-sig-dot verified" />
+              </span>
             </h1>
             <p className="cf-hero-copy">
               Satu ruang terverifikasi bagi sivitas akademika untuk melaporkan, mencari,
@@ -124,47 +146,76 @@ const Home: React.FC = () => {
           </div>
 
           {/* Right column: Auto-rotating Community Spotlight from real verified reports */}
-          <CommunitySpotlight reports={recentReports} loading={loading} />
+          <CommunitySpotlight
+            reports={recentReports}
+            loading={loading}
+            onActiveReportChange={handleActiveSpotlight}
+          />
         </div>
       </section>
 
       {/* ── STATISTICS STRIP ──────────────────────────────────────────────── */}
       <section className="cf-stat-strip" aria-label="Statistik laporan CampusFind">
-        <Link to="/reports?Type=LOST&Status=OPEN" className="cf-stat">
+        <Link
+          to="/reports?Type=LOST&Status=OPEN"
+          className="cf-stat cf-stat--lost"
+          onMouseEnter={() => setHoverRadarMode('LOST')}
+          onMouseLeave={() => setHoverRadarMode(null)}
+          onFocus={() => setHoverRadarMode('LOST')}
+          onBlur={() => setHoverRadarMode(null)}
+        >
           <span className="cf-stat-icon lost" aria-hidden="true">
             <AlertTriangle size={22} />
           </span>
           <div className="cf-stat-content">
             <strong>{loading ? '—' : (stats?.OpenLostReports ?? 0)}</strong>
             <span className="cf-stat-label">Laporan hilang aktif</span>
+            <span className="cf-stat-sub">Menunggu ditemukan kembali</span>
           </div>
           <ArrowUpRight size={17} className="cf-stat-arrow" aria-hidden="true" />
         </Link>
 
-        <Link to="/reports?Type=FOUND&Status=OPEN" className="cf-stat">
+        <Link
+          to="/reports?Type=FOUND&Status=OPEN"
+          className="cf-stat cf-stat--found"
+          onMouseEnter={() => setHoverRadarMode('FOUND')}
+          onMouseLeave={() => setHoverRadarMode(null)}
+          onFocus={() => setHoverRadarMode('FOUND')}
+          onBlur={() => setHoverRadarMode(null)}
+        >
           <span className="cf-stat-icon found" aria-hidden="true">
             <PackageCheck size={22} />
           </span>
           <div className="cf-stat-content">
             <strong>{loading ? '—' : (stats?.OpenFoundReports ?? 0)}</strong>
             <span className="cf-stat-label">Barang ditemukan</span>
+            <span className="cf-stat-sub">Siap diklaim pemiliknya</span>
           </div>
           <ArrowUpRight size={17} className="cf-stat-arrow" aria-hidden="true" />
         </Link>
 
-        <Link to="/reports?Status=RETURNED" className="cf-stat">
+        <Link
+          to="/reports?Status=RETURNED"
+          className="cf-stat cf-stat--returned"
+          onMouseEnter={() => setHoverRadarMode('RETURNED')}
+          onMouseLeave={() => setHoverRadarMode(null)}
+          onFocus={() => setHoverRadarMode('RETURNED')}
+          onBlur={() => setHoverRadarMode(null)}
+        >
           <span className="cf-stat-icon returned" aria-hidden="true">
             <CheckCircle2 size={22} />
           </span>
           <div className="cf-stat-content">
             <strong>{loading ? '—' : (stats?.CompletedHandovers ?? 0)}</strong>
             <span className="cf-stat-label">Barang kembali ke pemilik</span>
+            <span className="cf-stat-sub">Serah terima terverifikasi</span>
           </div>
           <ArrowUpRight size={17} className="cf-stat-arrow" aria-hidden="true" />
         </Link>
       </section>
 
       {/* ── RECENT REPORTS GALLERY ────────────────────────────────────────── */}
+      <div className="cw-recent-band">
       <section className="cf-section cf-section-pad">
         <div className="cf-section-head">
           <div>
@@ -202,8 +253,15 @@ const Home: React.FC = () => {
           </div>
         ) : (
           <div className="cf-report-grid">
-            {visibleRecentReports.map((report) => (
-              <Link key={report.Id} to={`/reports/${report.Id}`} className="cf-report-card">
+            {visibleRecentReports.map((report, index) => (
+              <Link
+                key={report.Id}
+                to={`/reports/${report.Id}`}
+                className={`cf-report-card grg-card-reveal ${
+                  report.Type === 'LOST' ? 'grg-tone-lost' : 'grg-tone-found'
+                }`}
+                style={{ '--grg-stagger': `${Math.min(index * 45, 225)}ms` } as React.CSSProperties}
+              >
                 <div className="cf-report-image">
                   <ReportMedia
                     imageUrl={report.ImageUrl}
@@ -252,6 +310,7 @@ const Home: React.FC = () => {
           </p>
         </div>
       </section>
+      </div>
 
       {/* ── HOW IT WORKS ──────────────────────────────────────────────────── */}
       <section className="cf-how">
@@ -302,6 +361,7 @@ const Home: React.FC = () => {
       {/* ── BOTTOM CTA ────────────────────────────────────────────────────── */}
       <section className="cf-section cf-section-pad">
         <div className="cf-bottom-cta">
+          <CampusRadarCanvas variant="banner" />
           <div>
             <h2>Ada barang yang perlu <em>segera dicari?</em></h2>
             <p>

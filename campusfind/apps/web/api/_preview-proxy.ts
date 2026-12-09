@@ -10,6 +10,8 @@ export const PREVIEW_BACKEND_BY_BRANCH: Readonly<Record<string, string>> = Objec
   'p10-bugfix': 'https://campusfind-api-git-p10-bugfix-ariel-f746.vercel.app',
   'design/campusfind-visual-refresh':
     'https://campusfind-api-git-design-campusfind-visual-refresh-ariel-f746.vercel.app',
+  'integration/campus-wayfinding-radar':
+    'https://campusfind-api-git-integration-campus-wayfind-cc7111-ariel-f746.vercel.app',
   'fix/preview-proxy-routing':
     'https://campusfind-api-git-fix-preview-proxy-routing-ariel-f746.vercel.app',
 });

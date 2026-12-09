@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import api from '../services/api';
+import CampusRadarCanvas from '../components/CampusRadarCanvas';
 import {
   Mail, Lock, AlertCircle, ArrowRight, ShieldCheck,
   HeartHandshake, CheckCircle2, Loader2
@@ -37,6 +38,7 @@ const Login: React.FC = () => {
     <div className="cf-auth">
       <div className="cf-auth-layout">
         <aside className="cf-auth-aside">
+          <CampusRadarCanvas variant="banner" />
           <div className="cf-auth-aside-top">
             <div className="cf-eyebrow">
               <span className="cf-eyebrow-dot" />
@@ -130,8 +132,8 @@ const Login: React.FC = () => {
           <div className="cf-auth-bottom">
             Belum punya akun? <Link to="/register">Daftar sekarang</Link>
           </div>
-          <div className="mt-5 flex items-center justify-center gap-2 text-xs font-medium text-[#7B8880]">
-            <ShieldCheck size={14} className="text-[#3D6E29]" />
+          <div className="mt-5 flex items-center justify-center gap-2 text-xs font-medium text-[#647087]">
+            <ShieldCheck size={14} className="text-[#1438B8]" />
             Akun dan data laporan dikelola dengan aman
           </div>
         </section>

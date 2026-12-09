@@ -1,6 +1,7 @@
 import React from 'react';
 import { Routes, Route, Navigate, Link } from 'react-router-dom';
 import Navbar from './components/Navbar';
+import CampusRadarSplash from './components/CampusRadarSplash';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import Home from './pages/Home';
 import Login from './pages/Login';
@@ -20,7 +21,7 @@ const ProtectedRoute = ({ children, requireAdmin }: { children: React.ReactNode;
   if (isLoading) {
     return (
       <div className="flex justify-center items-center py-24">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-emerald-500"></div>
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#1438B8]"></div>
       </div>
     );
   }
@@ -32,6 +33,7 @@ const ProtectedRoute = ({ children, requireAdmin }: { children: React.ReactNode;
 function App() {
   return (
     <AuthProvider>
+      <CampusRadarSplash />
       <div className="cf-app-shell min-h-screen flex flex-col">
         <Navbar />
         
@@ -100,7 +102,13 @@ function App() {
             <div className="cf-footer-grid">
               <div className="cf-footer-brand-col">
                 <Link to="/" className="cf-footer-brand">
-                  <span className="cf-footer-mark">C.</span>
+                  <span className="cf-footer-mark" aria-hidden="true">
+                    <svg width="24" height="24" viewBox="0 0 36 36" fill="none">
+                      <circle cx="18" cy="18" r="13" stroke="#FFFFFF" strokeWidth="2.2" />
+                      <circle cx="18" cy="18" r="6.5" stroke="#F4C430" strokeWidth="2" strokeDasharray="3 3" />
+                      <circle cx="18" cy="18" r="2.8" fill="#F4C430" />
+                    </svg>
+                  </span>
                   <span className="cf-footer-wordmark">Campus<span>Find</span></span>
                 </Link>
                 <p className="cf-footer-tagline">
@@ -114,6 +122,7 @@ function App() {
                 <ul>
                   <li><Link to="/">Beranda</Link></li>
                   <li><Link to="/reports">Katalog Laporan</Link></li>
+                  <li><Link to="/activities">Aktivitas Komunitas</Link></li>
                   <li><Link to="/reports?Type=LOST">Barang Hilang</Link></li>
                   <li><Link to="/reports?Type=FOUND">Barang Ditemukan</Link></li>
                 </ul>
@@ -134,7 +143,16 @@ function App() {
               <p className="cf-footer-copy">
                 &copy; {new Date().getFullYear()} CampusFind. Sistem Informasi Kehilangan &amp; Temuan Kampus.
               </p>
-              <span className="cf-footer-badge">Moderasi Terverifikasi · Privasi Terjaga</span>
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => window.dispatchEvent(new Event('campusfind:replay-welcome'))}
+                  className="cw-replay-btn"
+                >
+                  Putar sambutan
+                </button>
+                <span className="cf-footer-badge">Moderasi Terverifikasi · Privasi Terjaga</span>
+              </div>
             </div>
           </div>
         </footer>

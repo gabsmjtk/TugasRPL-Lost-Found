@@ -1,4 +1,5 @@
 @import './visual-refresh.css';
+@import './campus-wayfinding.css';
 
 @tailwind base;
 @tailwind components;
@@ -8,25 +9,46 @@
   * { @apply box-border; }
   html {
     scroll-behavior: smooth;
-    background-color: #F6F5EF;
+    background-color: #F4F6FA;
+    color-scheme: light;
   }
   body {
     @apply antialiased;
-    background-color: #F6F5EF;
-    color: #152C27;
-    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: #F4F6FA;
+    color: #111622;
+    font-family: 'Archivo', -apple-system, BlinkMacSystemFont, sans-serif;
     overflow-x: hidden;
+    caret-color: #1438B8;
+  }
+  ::selection {
+    background-color: rgba(20, 56, 184, 0.16);
+    color: #0E288A;
+  }
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #EAEFF7;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #B8C4D8;
+    border-radius: 999px;
+    border: 2px solid #EAEFF7;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #8B9BB8;
   }
   button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
   button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
-    outline: 2px solid #152C27;
+    outline: 2px solid #1438B8;
     outline-offset: 2px;
   }
 }
 
 @layer utilities {
   .font-editorial {
-    font-family: 'Instrument Serif', Georgia, serif;
+    font-family: 'Bricolage Grotesque', 'Archivo', sans-serif;
   }
   .line-clamp-1 {
     overflow: hidden;

@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "name": "CampusFind",
+  "direction": "campus-wayfinding",
+  "seedReference": "seed:136630d35559ae27",
+  "tokens": {
+    "colors": {
+      "ground": "#F4F6FA",
+      "groundAlt": "#EAEFF7",
+      "surface": "#FFFFFF",
+      "ink": "#111622",
+      "muted": "#4B566B",
+      "cobalt": "#1438B8",
+      "cobaltDeep": "#0E288A",
+      "orange": "#E84E1B",
+      "emerald": "#0D8A65",
+      "gold": "#F4C430",
+      "line": "#D5DCE8",
+      "lineStrong": "#B9C5D9"
+    },
+    "typography": {
+      "display": "Bricolage Grotesque, Archivo, sans-serif",
+      "body": "Archivo, -apple-system, BlinkMacSystemFont, sans-serif",
+      "data": "JetBrains Mono, monospace"
+    },
+    "focusRing": "2px solid #1438B8",
+    "motion": {
+      "splashDurationMs": 2100,
+      "spotlightIntervalMs": 10000
+    }
+  },
+  "stylesheets": [
+    "src/index.css",
+    "src/visual-refresh.css",
+    "src/campus-wayfinding.css"
+  ]
+}

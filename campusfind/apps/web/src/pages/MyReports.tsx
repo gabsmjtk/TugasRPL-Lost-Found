@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from 'react';
+﻿import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../services/api';
 import StatusBadge from '../components/StatusBadge';
 import ReportMedia from '../components/ReportMedia';
+import CampusRadarCanvas from '../components/CampusRadarCanvas';
 import { ArrowLeft, Plus, FileText, Calendar, MapPin, Tag, AlertCircle } from 'lucide-react';
 
 interface ReportSummaryItem {
@@ -37,6 +38,7 @@ const MyReports: React.FC = () => {
       </Link>
 
       <header className="cf-catalog-hero mb-8">
+        <CampusRadarCanvas variant="banner" />
         <div className="cf-catalog-hero-copy">
           <div className="cf-eyebrow">
             <span className="cf-eyebrow-dot" />
@@ -51,10 +53,10 @@ const MyReports: React.FC = () => {
         </div>
         <div className="relative z-10 flex flex-col items-start sm:items-end gap-3">
           <div className="text-left sm:text-right">
-            <strong className="block text-3xl font-extrabold text-[#D8FF69] leading-none">
+            <strong className="block text-3xl font-extrabold text-[#F4C430] leading-none">
               {loading ? '—' : reports.length}
             </strong>
-            <span className="block text-[11px] font-bold uppercase tracking-widest text-white/65 mt-1">
+            <span className="block text-[11px] font-bold uppercase tracking-widest text-white/80 mt-1">
               Total Laporan
             </span>
           </div>
@@ -79,7 +81,7 @@ const MyReports: React.FC = () => {
         </div>
       ) : error ? (
         <div className="cf-catalog-empty">
-          <div className="cf-catalog-empty-icon !bg-[#FFF0EC] !text-[#C84332]">
+          <div className="cf-catalog-empty-icon !bg-[#FFF1EC] !text-[#E84E1B]">
             <AlertCircle size={28} />
           </div>
           <h3>Terjadi Kesalahan</h3>
@@ -114,28 +116,28 @@ const MyReports: React.FC = () => {
                     <span
                       className={`text-[11px] font-extrabold uppercase tracking-wide px-2.5 py-0.5 rounded-full border ${
                         r.Type === 'LOST'
-                          ? 'bg-[#FFF0EC] text-[#B84330] border-[#F5C6BF]'
-                          : 'bg-[#EEF6DC] text-[#2B501C] border-[#D5E6B1]'
+                          ? 'bg-[#FFF1EC] text-[#E84E1B] border-[#F9CFC0]'
+                          : 'bg-[#E8EFFD] text-[#1438B8] border-[#C5D6FA]'
                       }`}
                     >
                       {r.Type === 'LOST' ? 'Hilang' : 'Ditemukan'}
                     </span>
                     <StatusBadge status={r.Status} size="sm" />
                   </div>
-                  <h3 className="font-extrabold text-[#102820] text-[17px] leading-snug line-clamp-1 mb-2.5 tracking-tight">
+                  <h3 className="font-extrabold text-[#111622] text-[17px] leading-snug line-clamp-1 mb-2.5 tracking-tight">
                     {r.Title}
                   </h3>
-                  <div className="space-y-1.5 text-xs font-medium text-[#5C6B63]">
+                  <div className="space-y-1.5 text-xs font-medium text-[#4B566B]">
                     <div className="flex items-center gap-1.5">
-                      <Tag size={13} className="shrink-0 text-[#486E34]" />
+                      <Tag size={13} className="shrink-0 text-[#0D8A65]" />
                       <span className="truncate">{r.CategoryName}</span>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <MapPin size={13} className="shrink-0 text-[#486E34]" />
+                      <MapPin size={13} className="shrink-0 text-[#0D8A65]" />
                       <span className="truncate">{r.Location}</span>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <Calendar size={13} className="shrink-0 text-[#7B8880]" />
+                      <Calendar size={13} className="shrink-0 text-[#647087]" />
                       <span>{new Date(r.EventAt).toLocaleDateString('id-ID')}</span>
                     </div>
                   </div>
