@@ -1,27 +1,27 @@
 ﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" fill="none">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="400" y2="300" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#242F2C"/>
-      <stop offset="100%" stop-color="#161E1C"/>
+      <stop offset="0%" stop-color="#EDF2FC"/>
+      <stop offset="100%" stop-color="#DCE6F9"/>
     </linearGradient>
     <linearGradient id="disp" x1="108" y1="74" x2="292" y2="196" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#2B3835"/>
-      <stop offset="100%" stop-color="#0F1113"/>
+      <stop offset="0%" stop-color="#1B44CE"/>
+      <stop offset="100%" stop-color="#1438B8"/>
     </linearGradient>
   </defs>
   <rect width="400" height="300" fill="url(#bg)"/>
-  <circle cx="316" cy="70" r="54" fill="#6AA7FF" fill-opacity="0.24"/>
-  <circle cx="82" cy="230" r="60" fill="#0F1113" fill-opacity="0.06"/>
-  <ellipse cx="200" cy="240" rx="132" ry="12" fill="#0F1113" fill-opacity="0.12"/>
-  <rect x="94" y="64" width="212" height="142" rx="14" fill="#0F1113"/>
+  <circle cx="316" cy="70" r="54" fill="#F4C430" fill-opacity="0.24"/>
+  <circle cx="82" cy="230" r="60" fill="#1438B8" fill-opacity="0.06"/>
+  <ellipse cx="200" cy="240" rx="132" ry="12" fill="#1438B8" fill-opacity="0.12"/>
+  <rect x="94" y="64" width="212" height="142" rx="14" fill="#1438B8"/>
   <rect x="104" y="74" width="192" height="120" rx="8" fill="url(#disp)"/>
-  <circle cx="200" cy="69" r="2.2" fill="#6AA7FF"/>
-  <rect x="122" y="92" width="76" height="10" rx="5" fill="#6AA7FF"/>
-  <rect x="122" y="110" width="118" height="7" rx="3.5" fill="#E7E8E2" fill-opacity="0.72"/>
-  <rect x="122" y="124" width="94" height="7" rx="3.5" fill="#E7E8E2" fill-opacity="0.45"/>
-  <rect x="122" y="144" width="68" height="32" rx="8" fill="#E7E8E2" fill-opacity="0.14"/>
-  <rect x="200" y="144" width="78" height="32" rx="8" fill="#FF6B6B" fill-opacity="0.9"/>
-  <path d="M68 206H332C336.418 206 340 209.582 340 214V216C340 223.732 333.732 230 326 230H74C66.268 230 60 223.732 60 216V214C60 209.582 63.5817 206 68 206Z" fill="#2D3A36"/>
-  <path d="M64 214H336" stroke="#0F1113" stroke-width="2" stroke-opacity="0.35"/>
-  <rect x="172" y="206" width="56" height="8" rx="4" fill="#6AA7FF" fill-opacity="0.85"/>
+  <circle cx="200" cy="69" r="2.2" fill="#F4C430"/>
+  <rect x="122" y="92" width="76" height="10" rx="5" fill="#F4C430"/>
+  <rect x="122" y="110" width="118" height="7" rx="3.5" fill="#F8FAFD" fill-opacity="0.72"/>
+  <rect x="122" y="124" width="94" height="7" rx="3.5" fill="#F8FAFD" fill-opacity="0.45"/>
+  <rect x="122" y="144" width="68" height="32" rx="8" fill="#F8FAFD" fill-opacity="0.14"/>
+  <rect x="200" y="144" width="78" height="32" rx="8" fill="#E84E1B" fill-opacity="0.9"/>
+  <path d="M68 206H332C336.418 206 340 209.582 340 214V216C340 223.732 333.732 230 326 230H74C66.268 230 60 223.732 60 216V214C60 209.582 63.5817 206 68 206Z" fill="#224BD6"/>
+  <path d="M64 214H336" stroke="#1438B8" stroke-width="2" stroke-opacity="0.35"/>
+  <rect x="172" y="206" width="56" height="8" rx="4" fill="#F4C430" fill-opacity="0.85"/>
 </svg>

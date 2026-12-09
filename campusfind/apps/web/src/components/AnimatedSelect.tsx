@@ -195,7 +195,7 @@ const AnimatedSelect: React.FC<AnimatedSelectProps> = ({
               }`}
             >
               <span className="truncate">{opt.label}</span>
-              {isSelected && <Check size={15} className="shrink-0 text-[#8CC0FF]" aria-hidden="true" />}
+              {isSelected && <Check size={15} className="shrink-0 text-[#1438B8]" aria-hidden="true" />}
             </li>
           );
         })}

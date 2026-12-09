@@ -107,10 +107,10 @@ const StudentDashboard: React.FC = () => {
     return (
       <div className="cf-workspace cf-section">
         <div className="cf-catalog-empty max-w-xl mx-auto my-8">
-          <div className="cf-catalog-empty-icon !bg-[#FF6B6B]/15 !text-[#FF8B8B]">
+          <div className="cf-catalog-empty-icon !bg-[#FFF1EC] !text-[#E84E1B]">
             <AlertCircle size={28} />
           </div>
-          <h1 className="text-xl font-extrabold text-[#E7E8E2] m-0 mb-2">Terjadi kendala</h1>
+          <h1 className="text-xl font-extrabold text-[#111622] m-0 mb-2">Terjadi kendala</h1>
           <p>{error}</p>
           <button
             type="button"
@@ -208,8 +208,8 @@ const StudentDashboard: React.FC = () => {
               <div className="cf-catalog-empty-icon !w-14 !h-14 !mb-3">
                 <FileText size={24} />
               </div>
-              <h3 className="text-base font-extrabold text-[#E7E8E2] m-0">Belum ada laporan</h3>
-              <p className="mt-1.5 text-sm text-[#B6BBB7]">
+              <h3 className="text-base font-extrabold text-[#111622] m-0">Belum ada laporan</h3>
+              <p className="mt-1.5 text-sm text-[#4B566B]">
                 Laporan yang Anda buat akan muncul di bagian ini.
               </p>
               <Link to="/reports/create" className="cf-button cf-button-dark mt-5 !min-h-[42px]">
@@ -217,14 +217,14 @@ const StudentDashboard: React.FC = () => {
               </Link>
             </div>
           ) : (
-            <div className="divide-y divide-[#E7E8E2]/10">
+            <div className="divide-y divide-[#D5DCE8]">
               {data?.MyReports?.slice(0, 5).map((report) => (
                 <Link
                   key={report.Id}
                   to={`/reports/${report.Id}`}
-                  className="group flex items-center gap-4 px-5 py-4 sm:px-6 transition hover:bg-[#2D3935] no-underline"
+                  className="group flex items-center gap-4 px-5 py-4 sm:px-6 transition hover:bg-[#EAEFF7] no-underline"
                 >
-                  <div className="w-12 h-12 rounded-xl overflow-hidden bg-[#151C1A] shrink-0">
+                  <div className="w-12 h-12 rounded-xl overflow-hidden bg-[#F4F6FA] shrink-0">
                     <ReportMedia
                       imageUrl={report.ImageUrl}
                       title={report.Title}
@@ -235,32 +235,32 @@ const StudentDashboard: React.FC = () => {
 
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <p className="m-0 truncate text-[15px] font-bold text-[#E7E8E2] group-hover:text-[#6AA7FF] transition-colors">
+                      <p className="m-0 truncate text-[15px] font-bold text-[#111622] group-hover:text-[#1438B8] transition-colors">
                         {report.Title}
                       </p>
                       <StatusBadge status={report.Status} size="sm" />
                     </div>
-                    <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs font-medium text-[#B6BBB7]">
+                    <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs font-medium text-[#4B566B]">
                       <span className="inline-flex items-center gap-1">
-                        <MapPin size={12} className="text-[#8DA38D]" />
+                        <MapPin size={12} className="text-[#0D8A65]" />
                         {report.Location}
                       </span>
-                      <span className="inline-flex items-center gap-1 text-[#96A39B]">
+                      <span className="inline-flex items-center gap-1 text-[#647087]">
                         <Calendar size={12} />
                         {new Date(report.UpdatedAt || report.CreatedAt).toLocaleDateString('id-ID')}
                       </span>
                     </div>
                   </div>
-                  <ArrowUpRight className="shrink-0 text-[#96A39B] group-hover:text-[#E7E8E2] transition-colors" size={17} />
+                  <ArrowUpRight className="shrink-0 text-[#647087] group-hover:text-[#111622] transition-colors" size={17} />
                 </Link>
               ))}
             </div>
           )}
 
-          <div className="border-t border-[#E7E8E2]/12 bg-[#151C1A] px-5 py-3.5 sm:px-6">
+          <div className="border-t border-[#D5DCE8] bg-[#F4F6FA] px-5 py-3.5 sm:px-6">
             <Link
               to="/reports/create"
-              className="inline-flex items-center gap-2 text-sm font-bold text-[#E7E8E2] hover:text-[#6AA7FF] no-underline"
+              className="inline-flex items-center gap-2 text-sm font-bold text-[#111622] hover:text-[#1438B8] no-underline"
             >
               <Plus size={16} /> Tambah laporan baru
             </Link>
@@ -272,7 +272,7 @@ const StudentDashboard: React.FC = () => {
           <section className="cf-panel">
             <div className="cf-panel-head">
               <div>
-                <span className="cf-kicker inline-flex items-center gap-1.5 !text-[#FF8B8B]">
+                <span className="cf-kicker inline-flex items-center gap-1.5 !text-[#E84E1B]">
                   <Send size={13} /> Pemantauan
                 </span>
                 <h2 className="cf-panel-title">Klaim saya</h2>
@@ -284,7 +284,7 @@ const StudentDashboard: React.FC = () => {
                 {claimFeedback.type === 'success' ? (
                   <div className="cf-flash-success" role="status">
                     <div className="flex items-center gap-2 min-w-0">
-                      <CheckCircle2 size={16} className="shrink-0 text-[#8CC0FF]" />
+                      <CheckCircle2 size={16} className="shrink-0 text-[#1438B8]" />
                       <span className="text-xs">{claimFeedback.message}</span>
                     </div>
                     <button
@@ -307,42 +307,42 @@ const StudentDashboard: React.FC = () => {
 
             {data?.MyClaims?.length === 0 ? (
               <div className="px-6 py-10 text-center">
-                <div className="cf-catalog-empty-icon !w-13 !h-13 !mb-3 !bg-[#FF6B6B]/15 !text-[#FF8B8B]">
+                <div className="cf-catalog-empty-icon !w-13 !h-13 !mb-3 !bg-[#FFF1EC] !text-[#E84E1B]">
                   <Send size={21} />
                 </div>
-                <p className="text-sm font-extrabold text-[#E7E8E2] m-0">Belum ada klaim</p>
-                <p className="mt-1.5 text-xs leading-5 text-[#B6BBB7] max-w-xs mx-auto">
+                <p className="text-sm font-extrabold text-[#111622] m-0">Belum ada klaim</p>
+                <p className="mt-1.5 text-xs leading-5 text-[#4B566B] max-w-xs mx-auto">
                   Temukan laporan barang temuan yang sesuai untuk mengajukan klaim kepemilikan.
                 </p>
                 <Link
                   to="/reports?Type=FOUND"
-                  className="mt-4 inline-flex items-center gap-1.5 text-sm font-bold text-[#E7E8E2] underline decoration-[#6AA7FF] decoration-2 underline-offset-4"
+                  className="mt-4 inline-flex items-center gap-1.5 text-sm font-bold text-[#111622] underline decoration-[#1438B8] decoration-2 underline-offset-4"
                 >
                   <Search size={15} /> Cari barang temuan
                 </Link>
               </div>
             ) : (
-              <div className="divide-y divide-[#E7E8E2]/10">
+              <div className="divide-y divide-[#D5DCE8]">
                 {data?.MyClaims?.map((claim) => (
                   <div key={claim.Id} className="px-5 py-4 sm:px-6">
                     <div className="flex items-start justify-between gap-3">
-                      <p className="m-0 min-w-0 text-sm font-bold text-[#E7E8E2]">{claim.ReportTitle}</p>
+                      <p className="m-0 min-w-0 text-sm font-bold text-[#111622]">{claim.ReportTitle}</p>
                       <StatusBadge status={claim.Status} size="sm" />
                     </div>
                     {claim.DecisionNote && (
-                      <p className="mt-2.5 mb-0 rounded-xl bg-[#151C1A] border border-[#E7E8E2]/12 px-3.5 py-2.5 text-xs leading-5 text-[#B6BBB7]">
-                        <span className="font-bold text-[#E7E8E2]">Catatan:</span> {claim.DecisionNote}
+                      <p className="mt-2.5 mb-0 rounded-xl bg-[#F4F6FA] border border-[#D5DCE8] px-3.5 py-2.5 text-xs leading-5 text-[#4B566B]">
+                        <span className="font-bold text-[#111622]">Catatan:</span> {claim.DecisionNote}
                       </p>
                     )}
                     <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
-                      <p className="m-0 text-xs font-medium text-[#96A39B]">
+                      <p className="m-0 text-xs font-medium text-[#647087]">
                         {new Date(claim.UpdatedAt || claim.CreatedAt).toLocaleDateString('id-ID')}
                       </p>
                       {claim.Status === 'PENDING' && (
                         <button
                           type="button"
                           onClick={() => setCancelTarget(claim)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-[#FF8B8B] bg-[#FF6B6B]/14 border border-[#FF6B6B]/40 hover:bg-[#FF6B6B]/22 cursor-pointer transition-colors"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-[#E84E1B] bg-[#FFF1EC] border border-[#F9CFC0] hover:bg-[#FFE3D9] cursor-pointer transition-colors"
                         >
                           <XCircle size={13} /> Batalkan Klaim
                         </button>
@@ -354,9 +354,9 @@ const StudentDashboard: React.FC = () => {
             )}
           </section>
 
-          <section className="rounded-[22px] bg-[#0F1113] text-white p-6 border border-white/10">
+          <section className="rounded-[22px] bg-[#1438B8] text-white p-6 border border-white/10">
             <div className="flex items-start gap-3.5">
-              <div className="w-11 h-11 rounded-xl bg-[#6AA7FF] text-[#E7E8E2] grid place-items-center shrink-0">
+              <div className="w-11 h-11 rounded-xl bg-[#F4C430] text-[#111622] grid place-items-center shrink-0">
                 <ShieldCheck size={20} />
               </div>
               <div>
@@ -368,7 +368,7 @@ const StudentDashboard: React.FC = () => {
                 </p>
                 <Link
                   to="/reports"
-                  className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold text-[#6AA7FF] no-underline hover:underline"
+                  className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold text-[#1438B8] no-underline hover:underline"
                 >
                   Telusuri semua laporan <ArrowUpRight size={14} />
                 </Link>
@@ -398,9 +398,9 @@ const StudentDashboard: React.FC = () => {
           <div className="cf-modal" onClick={(e) => e.stopPropagation()}>
             <div className="cf-modal-head">
               <div className="min-w-0">
-                <span className="cf-kicker !text-[#FF8B8B]">Konfirmasi Pembatalan</span>
+                <span className="cf-kicker !text-[#E84E1B]">Konfirmasi Pembatalan</span>
                 <h3>Batalkan Klaim Ini?</h3>
-                <p className="text-sm text-[#B6BBB7] m-0 mt-1 line-clamp-1">
+                <p className="text-sm text-[#4B566B] m-0 mt-1 line-clamp-1">
                   {cancelTarget.ReportTitle}
                 </p>
               </div>

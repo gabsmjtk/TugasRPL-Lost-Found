@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+﻿import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, MapPin, PackageCheck } from 'lucide-react';
 import ReportMedia from './ReportMedia';
@@ -118,7 +118,7 @@ const CommunitySpotlight: React.FC<CommunitySpotlightProps> = ({
           </div>
           <div className="cf-featured-empty-stage">
             <h2>
-              <PackageCheck size={20} strokeWidth={1.7} className="text-[#8DA38D] shrink-0" aria-hidden="true" />
+              <PackageCheck size={20} strokeWidth={1.7} className="text-[#0D8A65] shrink-0" aria-hidden="true" />
               Belum ada laporan terverifikasi
             </h2>
             <p>
@@ -138,52 +138,15 @@ const CommunitySpotlight: React.FC<CommunitySpotlightProps> = ({
       ? eligibleReports[(safeIndex + 1) % eligibleReports.length]
       : null;
 
-  const activeRainColor =
+  const activeSignalColor =
     activeReport.Status === 'RETURNED'
-      ? '#E7E8E2'
+      ? '#1438B8'
       : activeReport.Type === 'LOST'
-        ? '#FF6B6B'
-        : '#6AA7FF';
+        ? '#E84E1B'
+        : '#0D8A65';
 
   return (
-    <div className="grg-spotlight-orbit-wrap">
-      <svg
-        className="grg-ambient-svg"
-        viewBox="0 0 540 500"
-        fill="none"
-        aria-hidden="true"
-      >
-        <g className="grg-orbit-ring">
-          <ellipse
-            cx="270"
-            cy="230"
-            rx="242"
-            ry="188"
-            stroke="rgba(231, 232, 226, 0.14)"
-            strokeWidth="1"
-            strokeDasharray="3 7"
-          />
-          <circle cx="512" cy="230" r="3.5" fill={activeRainColor} />
-          <circle cx="46" cy="148" r="2.5" fill="#E7E8E2" fillOpacity="0.7" />
-        </g>
-        <path
-          className="grg-rain-stream"
-          d="M 488 38 C 446 92, 466 154, 496 206"
-          stroke={activeRainColor}
-          strokeWidth="1.5"
-          strokeDasharray="4 6"
-          strokeOpacity="0.65"
-        />
-        <path
-          className="grg-rain-stream"
-          d="M 44 398 C 78 338, 60 286, 30 236"
-          stroke={activeRainColor}
-          strokeWidth="1.4"
-          strokeDasharray="4 6"
-          strokeOpacity="0.5"
-        />
-      </svg>
-
+    <div className="cw-spotlight-wrap">
       <div className="cf-hero-showcase" aria-label="Sorotan laporan terbaru">
         <Link
           to={`/reports/${activeReport.Id}`}
@@ -237,13 +200,13 @@ const CommunitySpotlight: React.FC<CommunitySpotlightProps> = ({
           </div>
 
           {eligibleReports.length > 1 && (
-            <div className="grg-spotlight-progress-track" aria-hidden="true">
+            <div className="cw-spotlight-progress-track" aria-hidden="true">
               <span
                 key={`prog-${activeReport.Id}`}
-                className="grg-spotlight-progress-bar"
+                className="cw-spotlight-progress-bar"
                 style={{
                   animationDuration: `${intervalMs}ms`,
-                  backgroundColor: activeRainColor,
+                  backgroundColor: activeSignalColor,
                 }}
               />
             </div>
@@ -275,7 +238,7 @@ const CommunitySpotlight: React.FC<CommunitySpotlightProps> = ({
                 {!secondaryReport.ImageUrl ? ' · Ilustrasi' : ''}
               </span>
             </div>
-            <ArrowUpRight size={16} className="shrink-0 text-[#6AA7FF]" />
+            <ArrowUpRight size={16} className="shrink-0 text-[#1438B8]" />
           </Link>
         )}
       </div>

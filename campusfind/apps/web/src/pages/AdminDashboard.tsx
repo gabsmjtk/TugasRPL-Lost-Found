@@ -603,7 +603,7 @@ const AdminDashboard: React.FC = () => {
         </div>
 
         <div className="relative z-10 flex flex-wrap items-center gap-3">
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#6AA7FF]/35 bg-[#6AA7FF]/12 px-4 py-2 text-xs font-bold text-[#6AA7FF]">
+          <div className="inline-flex items-center gap-2 rounded-full border border-[#C5D6FA] bg-[#E8EFFD]/80 px-4 py-2 text-xs font-bold text-[#1438B8]">
             <Shield size={14} /> Sesi Administrator
           </div>
           <button
@@ -700,40 +700,40 @@ const AdminDashboard: React.FC = () => {
                   </div>
 
                   {dashData.PendingReports.length === 0 ? (
-                    <div className="p-10 text-center text-sm text-[#96A39B]">
+                    <div className="p-10 text-center text-sm text-[#647087]">
                       Tidak ada laporan pending saat ini.
                     </div>
                   ) : (
-                    <div className="divide-y divide-[#E7E8E2]/10">
+                    <div className="divide-y divide-[#D5DCE8]">
                       {dashData.PendingReports.map(r => (
-                        <div key={r.Id} className="flex items-center gap-3.5 px-5 py-4 hover:bg-[#2D3935] transition-colors">
+                        <div key={r.Id} className="flex items-center gap-3.5 px-5 py-4 hover:bg-[#EAEFF7] transition-colors">
                           {r.ImageUrl ? (
                             <img
                               src={getImageUrl(r.ImageUrl)}
                               alt={r.Title}
-                              className="w-11 h-11 rounded-xl object-cover bg-[#151C1A] shrink-0"
+                              className="w-11 h-11 rounded-xl object-cover bg-[#F4F6FA] shrink-0"
                             />
                           ) : (
                             <span
                               className={`text-[11px] font-extrabold uppercase px-2.5 py-1 rounded-full shrink-0 border ${
                                 r.Type === 'LOST'
-                                  ? 'bg-[#FF6B6B]/14 text-[#FF8B8B] border-[#FF6B6B]/40'
-                                  : 'bg-[#6AA7FF]/14 text-[#8CC0FF] border-[#6AA7FF]/35'
+                                  ? 'bg-[#FFF1EC] text-[#E84E1B] border-[#F9CFC0]'
+                                  : 'bg-[#E8EFFD] text-[#1438B8] border-[#C5D6FA]'
                               }`}
                             >
                               {r.Type === 'LOST' ? 'Hilang' : 'Temuan'}
                             </span>
                           )}
                           <div className="min-w-0 flex-1">
-                            <p className="m-0 text-sm font-bold text-[#E7E8E2] line-clamp-1">{r.Title}</p>
-                            <p className="m-0 mt-0.5 text-xs text-[#B6BBB7] truncate">
+                            <p className="m-0 text-sm font-bold text-[#111622] line-clamp-1">{r.Title}</p>
+                            <p className="m-0 mt-0.5 text-xs text-[#4B566B] truncate">
                               {r.ReporterName} · {r.Location}
                             </p>
                           </div>
                           <button
                             type="button"
                             onClick={() => { setVerifyModal({ report: r }); setVerifyForm({ Status: 'OPEN', ModeratorNote: '' }); setModalError(''); }}
-                            className="shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-[#0F1113] text-[#6AA7FF] hover:bg-[#2D3935] border-0 cursor-pointer transition-colors"
+                            className="shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-[#1438B8] text-[#1438B8] hover:bg-[#EAEFF7] border-0 cursor-pointer transition-colors"
                           >
                             Verifikasi
                           </button>
@@ -747,7 +747,7 @@ const AdminDashboard: React.FC = () => {
                 <section className="cf-panel">
                   <div className="cf-panel-head">
                     <div>
-                      <span className="cf-kicker !text-[#FF8B8B]">Verifikasi Kepemilikan</span>
+                      <span className="cf-kicker !text-[#E84E1B]">Verifikasi Kepemilikan</span>
                       <h2 className="cf-panel-title">Klaim Menunggu Keputusan</h2>
                     </div>
                     <button type="button" onClick={() => navigateAdmin('claims', 'PENDING')} className="cf-panel-link">
@@ -756,23 +756,23 @@ const AdminDashboard: React.FC = () => {
                   </div>
 
                   {dashData.PendingClaims.length === 0 ? (
-                    <div className="p-10 text-center text-sm text-[#96A39B]">
+                    <div className="p-10 text-center text-sm text-[#647087]">
                       Tidak ada klaim pending saat ini.
                     </div>
                   ) : (
-                    <div className="divide-y divide-[#E7E8E2]/10">
+                    <div className="divide-y divide-[#D5DCE8]">
                       {dashData.PendingClaims.map(c => (
-                        <div key={c.Id} className="flex items-center gap-3.5 px-5 py-4 hover:bg-[#2D3935] transition-colors">
+                        <div key={c.Id} className="flex items-center gap-3.5 px-5 py-4 hover:bg-[#EAEFF7] transition-colors">
                           <div className="min-w-0 flex-1">
-                            <p className="m-0 text-sm font-bold text-[#E7E8E2] line-clamp-1">{c.ReportTitle}</p>
-                            <p className="m-0 mt-0.5 text-xs text-[#B6BBB7]">
+                            <p className="m-0 text-sm font-bold text-[#111622] line-clamp-1">{c.ReportTitle}</p>
+                            <p className="m-0 mt-0.5 text-xs text-[#4B566B]">
                               {c.ClaimantName} · {new Date(c.CreatedAt).toLocaleDateString('id-ID')}
                             </p>
                           </div>
                           <button
                             type="button"
                             onClick={() => { setClaimModal({ claim: c }); setClaimForm({ Status: 'APPROVED', DecisionNote: '' }); setModalError(''); }}
-                            className="shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-[#FF6B6B] text-white hover:bg-[#D64949] border-0 cursor-pointer transition-colors"
+                            className="shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-[#E84E1B] text-white hover:bg-[#D04012] border-0 cursor-pointer transition-colors"
                           >
                             Putuskan
                           </button>
@@ -802,7 +802,7 @@ const AdminDashboard: React.FC = () => {
                   <div className="relative flex-1 md:w-72">
                     <Search
                       size={15}
-                      className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#96A39B] pointer-events-none"
+                      className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#647087] pointer-events-none"
                     />
                     <input
                       type="text"
@@ -820,7 +820,7 @@ const AdminDashboard: React.FC = () => {
                           if (searchQuery) navigateAdmin('reports', statusFilter, '', 1);
                         }}
                         aria-label="Hapus pencarian laporan"
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#96A39B] hover:text-[#E7E8E2] bg-transparent border-0 cursor-pointer p-0.5"
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#647087] hover:text-[#111622] bg-transparent border-0 cursor-pointer p-0.5"
                       >
                         <X size={14} />
                       </button>
@@ -835,7 +835,7 @@ const AdminDashboard: React.FC = () => {
                 </form>
               </div>
 
-              <div className="px-6 py-3.5 border-b border-[#E7E8E2]/12 bg-[#151C1A] flex flex-wrap items-center justify-between gap-3">
+              <div className="px-6 py-3.5 border-b border-[#D5DCE8] bg-[#F4F6FA] flex flex-wrap items-center justify-between gap-3">
                 <div className="cf-type-pills" role="group" aria-label="Filter status laporan">
                   {REPORT_STATUS_OPTIONS.map((opt) => (
                     <button
@@ -851,9 +851,9 @@ const AdminDashboard: React.FC = () => {
               </div>
 
               {(statusFilter || searchQuery) && (
-                <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-3 bg-[#151C1A] border-b border-[#E7E8E2]/12">
-                  <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-[#E7E8E2]">
-                    <Filter size={13} className="text-[#8DA38D]" />
+                <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-3 bg-[#F4F6FA] border-b border-[#D5DCE8]">
+                  <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-[#111622]">
+                    <Filter size={13} className="text-[#0D8A65]" />
                     <span>
                       Filter aktif:
                       {statusFilter ? ` Status ${STATUS_LABEL_MAP[statusFilter] || statusFilter}` : ''}
@@ -864,7 +864,7 @@ const AdminDashboard: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => navigateAdmin('reports', '', '', 1)}
-                    className="inline-flex items-center gap-1.5 text-xs font-bold text-[#FF8B8B] hover:underline bg-transparent border-0 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 text-xs font-bold text-[#E84E1B] hover:underline bg-transparent border-0 cursor-pointer"
                   >
                     <X size={13} /> Tampilkan Semua
                   </button>
@@ -876,7 +876,7 @@ const AdminDashboard: React.FC = () => {
                   {actionFeedback.type === 'success' ? (
                     <div className="cf-flash-success" role="status">
                       <div className="flex items-center gap-2 min-w-0">
-                        <CheckCircle2 size={16} className="shrink-0 text-[#8CC0FF]" />
+                        <CheckCircle2 size={16} className="shrink-0 text-[#1438B8]" />
                         <span className="text-xs">{actionFeedback.message}</span>
                       </div>
                       <button
@@ -898,7 +898,7 @@ const AdminDashboard: React.FC = () => {
               )}
 
               {reports.Data.length === 0 ? (
-                <div className="p-12 text-center text-sm text-[#96A39B]">
+                <div className="p-12 text-center text-sm text-[#647087]">
                   Tidak ada laporan yang cocok dengan filter atau pencarian ini.
                 </div>
               ) : (
@@ -927,12 +927,12 @@ const AdminDashboard: React.FC = () => {
                                     <img
                                       src={getImageUrl(r.ImageUrl)}
                                       alt={r.Title}
-                                      className="w-10 h-10 rounded-lg object-cover bg-[#151C1A] shrink-0"
+                                      className="w-10 h-10 rounded-lg object-cover bg-[#F4F6FA] shrink-0"
                                     />
                                   )}
                                   <div className="min-w-0">
-                                    <p className="m-0 font-bold text-[#E7E8E2] line-clamp-1">{r.Title}</p>
-                                    <p className="m-0 text-xs text-[#96A39B] truncate">{r.Location}</p>
+                                    <p className="m-0 font-bold text-[#111622] line-clamp-1">{r.Title}</p>
+                                    <p className="m-0 text-xs text-[#647087] truncate">{r.Location}</p>
                                   </div>
                                 </div>
                               </td>
@@ -940,16 +940,16 @@ const AdminDashboard: React.FC = () => {
                                 <span
                                   className={`text-[11px] font-extrabold uppercase px-2.5 py-1 rounded-full border ${
                                     r.Type === 'LOST'
-                                      ? 'bg-[#FF6B6B]/14 text-[#FF8B8B] border-[#FF6B6B]/40'
-                                      : 'bg-[#6AA7FF]/14 text-[#8CC0FF] border-[#6AA7FF]/35'
+                                      ? 'bg-[#FFF1EC] text-[#E84E1B] border-[#F9CFC0]'
+                                      : 'bg-[#E8EFFD] text-[#1438B8] border-[#C5D6FA]'
                                   }`}
                                 >
                                   {r.Type === 'LOST' ? 'Hilang' : 'Temuan'}
                                 </span>
                               </td>
                               <td><StatusBadge status={r.Status} size="sm" /></td>
-                              <td className="text-xs font-medium text-[#B6BBB7]">{r.ReporterName}</td>
-                              <td className="text-xs font-medium text-[#96A39B] whitespace-nowrap">
+                              <td className="text-xs font-medium text-[#4B566B]">{r.ReporterName}</td>
+                              <td className="text-xs font-medium text-[#647087] whitespace-nowrap">
                                 {new Date(r.CreatedAt).toLocaleDateString('id-ID')}
                               </td>
                               <td>
@@ -957,7 +957,7 @@ const AdminDashboard: React.FC = () => {
                                   <button
                                     type="button"
                                     onClick={() => void openReportDetail(r.Id)}
-                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[#151C1A] text-[#E7E8E2] border border-[#E7E8E2]/20 hover:bg-[#2D3935] cursor-pointer transition-colors"
+                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[#F4F6FA] text-[#111622] border border-[#B9C5D9] hover:bg-[#EAEFF7] cursor-pointer transition-colors"
                                   >
                                     <Eye size={13} /> Detail
                                   </button>
@@ -965,7 +965,7 @@ const AdminDashboard: React.FC = () => {
                                     <button
                                       type="button"
                                       onClick={() => { setVerifyModal({ report: r }); setVerifyForm({ Status: 'OPEN', ModeratorNote: '' }); setModalError(''); }}
-                                      className="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#0F1113] text-[#6AA7FF] hover:bg-[#2D3935] border-0 cursor-pointer transition-colors"
+                                      className="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#1438B8] text-[#1438B8] hover:bg-[#EAEFF7] border-0 cursor-pointer transition-colors"
                                     >
                                       Verifikasi
                                     </button>
@@ -974,7 +974,7 @@ const AdminDashboard: React.FC = () => {
                                     <button
                                       type="button"
                                       onClick={() => openChangeStatusModal(r)}
-                                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[#6AA7FF]/14 text-[#8CC0FF] border border-[#6AA7FF]/35 hover:bg-[#6AA7FF]/22 cursor-pointer transition-colors"
+                                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[#E8EFFD] text-[#1438B8] border border-[#C5D6FA] hover:bg-[#DCE7FC] cursor-pointer transition-colors"
                                     >
                                       <SlidersHorizontal size={12} /> Ubah Status
                                     </button>
@@ -982,7 +982,7 @@ const AdminDashboard: React.FC = () => {
                                   <button
                                     type="button"
                                     onClick={() => { setDeleteReportModal({ report: r }); setModalError(''); }}
-                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[#FF6B6B]/14 text-[#FF8B8B] border border-[#FF6B6B]/40 hover:bg-[#FF6B6B]/22 cursor-pointer transition-colors"
+                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[#FFF1EC] text-[#E84E1B] border border-[#F9CFC0] hover:bg-[#FFE3D9] cursor-pointer transition-colors"
                                   >
                                     <Trash2 size={12} /> Hapus
                                   </button>
@@ -996,8 +996,8 @@ const AdminDashboard: React.FC = () => {
                   </div>
 
                   {reports.TotalPages > 1 && (
-                    <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4 border-t border-[#E7E8E2]/12 bg-[#151C1A]">
-                      <span className="text-xs font-semibold text-[#B6BBB7]">
+                    <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4 border-t border-[#D5DCE8] bg-[#F4F6FA]">
+                      <span className="text-xs font-semibold text-[#4B566B]">
                         Halaman {currentPage} dari {reports.TotalPages} · {reports.Total} laporan
                       </span>
                       <div className="flex items-center gap-2">
@@ -1006,7 +1006,7 @@ const AdminDashboard: React.FC = () => {
                           disabled={currentPage <= 1}
                           onClick={() => navigateAdmin('reports', statusFilter, searchQuery, currentPage - 1)}
                           aria-label="Halaman laporan sebelumnya"
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-[#252F2C] text-[#E7E8E2] border border-[#E7E8E2]/20 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-[#111622] border border-[#B9C5D9] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
                         >
                           <ChevronLeft size={14} /> Sebelumnya
                         </button>
@@ -1015,7 +1015,7 @@ const AdminDashboard: React.FC = () => {
                           disabled={currentPage >= reports.TotalPages}
                           onClick={() => navigateAdmin('reports', statusFilter, searchQuery, currentPage + 1)}
                           aria-label="Halaman laporan berikutnya"
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-[#252F2C] text-[#E7E8E2] border border-[#E7E8E2]/20 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-[#111622] border border-[#B9C5D9] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
                         >
                           Berikutnya <ChevronRight size={14} />
                         </button>
@@ -1044,7 +1044,7 @@ const AdminDashboard: React.FC = () => {
                   <div className="relative flex-1 md:w-72">
                     <Search
                       size={15}
-                      className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#96A39B] pointer-events-none"
+                      className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#647087] pointer-events-none"
                     />
                     <input
                       type="text"
@@ -1062,7 +1062,7 @@ const AdminDashboard: React.FC = () => {
                           if (searchQuery) navigateAdmin('claims', statusFilter, '', 1);
                         }}
                         aria-label="Hapus pencarian klaim"
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#96A39B] hover:text-[#E7E8E2] bg-transparent border-0 cursor-pointer p-0.5"
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#647087] hover:text-[#111622] bg-transparent border-0 cursor-pointer p-0.5"
                       >
                         <X size={14} />
                       </button>
@@ -1077,7 +1077,7 @@ const AdminDashboard: React.FC = () => {
                 </form>
               </div>
 
-              <div className="px-6 py-3.5 border-b border-[#E7E8E2]/12 bg-[#151C1A] flex flex-wrap items-center justify-between gap-3">
+              <div className="px-6 py-3.5 border-b border-[#D5DCE8] bg-[#F4F6FA] flex flex-wrap items-center justify-between gap-3">
                 <div className="cf-type-pills" role="group" aria-label="Filter status klaim">
                   {CLAIM_STATUS_OPTIONS.map((opt) => (
                     <button
@@ -1093,9 +1093,9 @@ const AdminDashboard: React.FC = () => {
               </div>
 
               {(statusFilter || searchQuery) && (
-                <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-3 bg-[#151C1A] border-b border-[#E7E8E2]/12">
-                  <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-[#E7E8E2]">
-                    <Filter size={13} className="text-[#8DA38D]" />
+                <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-3 bg-[#F4F6FA] border-b border-[#D5DCE8]">
+                  <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-[#111622]">
+                    <Filter size={13} className="text-[#0D8A65]" />
                     <span>
                       Filter aktif:
                       {statusFilter ? ` Status ${STATUS_LABEL_MAP[statusFilter] || statusFilter}` : ''}
@@ -1106,7 +1106,7 @@ const AdminDashboard: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => navigateAdmin('claims', '', '', 1)}
-                    className="inline-flex items-center gap-1.5 text-xs font-bold text-[#FF8B8B] hover:underline bg-transparent border-0 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 text-xs font-bold text-[#E84E1B] hover:underline bg-transparent border-0 cursor-pointer"
                   >
                     <X size={13} /> Tampilkan Semua
                   </button>
@@ -1118,7 +1118,7 @@ const AdminDashboard: React.FC = () => {
                   {actionFeedback.type === 'success' ? (
                     <div className="cf-flash-success" role="status">
                       <div className="flex items-center gap-2 min-w-0">
-                        <CheckCircle2 size={16} className="shrink-0 text-[#8CC0FF]" />
+                        <CheckCircle2 size={16} className="shrink-0 text-[#1438B8]" />
                         <span className="text-xs">{actionFeedback.message}</span>
                       </div>
                       <button
@@ -1140,7 +1140,7 @@ const AdminDashboard: React.FC = () => {
               )}
 
               {claims.Data.length === 0 ? (
-                <div className="p-12 text-center text-sm text-[#96A39B]">
+                <div className="p-12 text-center text-sm text-[#647087]">
                   Tidak ada klaim yang cocok dengan filter atau pencarian ini.
                 </div>
               ) : (
@@ -1160,14 +1160,14 @@ const AdminDashboard: React.FC = () => {
                         {claims.Data.map(c => (
                           <tr key={c.Id}>
                             <td className="max-w-xs">
-                              <p className="m-0 font-bold text-[#E7E8E2] line-clamp-1">{c.ReportTitle}</p>
+                              <p className="m-0 font-bold text-[#111622] line-clamp-1">{c.ReportTitle}</p>
                             </td>
-                            <td className="text-xs text-[#B6BBB7]">
-                              <div className="font-bold text-[#E7E8E2]">{c.ClaimantName}</div>
-                              <div className="text-[#96A39B]">{c.ContactPhone}</div>
+                            <td className="text-xs text-[#4B566B]">
+                              <div className="font-bold text-[#111622]">{c.ClaimantName}</div>
+                              <div className="text-[#647087]">{c.ContactPhone}</div>
                             </td>
                             <td><StatusBadge status={c.Status} size="sm" /></td>
-                            <td className="text-xs text-[#96A39B] whitespace-nowrap">
+                            <td className="text-xs text-[#647087] whitespace-nowrap">
                               {new Date(c.CreatedAt).toLocaleDateString('id-ID')}
                             </td>
                             <td>
@@ -1175,7 +1175,7 @@ const AdminDashboard: React.FC = () => {
                                 <button
                                   type="button"
                                   onClick={() => void openClaimDetail(c.Id)}
-                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[#151C1A] text-[#E7E8E2] border border-[#E7E8E2]/20 hover:bg-[#2D3935] cursor-pointer transition-colors"
+                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[#F4F6FA] text-[#111622] border border-[#B9C5D9] hover:bg-[#EAEFF7] cursor-pointer transition-colors"
                                 >
                                   <Eye size={13} /> Detail
                                 </button>
@@ -1183,7 +1183,7 @@ const AdminDashboard: React.FC = () => {
                                   <button
                                     type="button"
                                     onClick={() => { setClaimModal({ claim: c }); setClaimForm({ Status: 'APPROVED', DecisionNote: '' }); setModalError(''); }}
-                                    className="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#FF6B6B] text-white hover:bg-[#D64949] border-0 cursor-pointer transition-colors"
+                                    className="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#E84E1B] text-white hover:bg-[#D04012] border-0 cursor-pointer transition-colors"
                                   >
                                     Putuskan
                                   </button>
@@ -1192,7 +1192,7 @@ const AdminDashboard: React.FC = () => {
                                   <button
                                     type="button"
                                     onClick={() => { setHandoverModal({ claim: c }); setHandoverForm({ RecipientName: '', HandoverLocation: '', Note: '' }); setModalError(''); }}
-                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-[#0F1113] text-[#6AA7FF] hover:bg-[#2D3935] border-0 cursor-pointer transition-colors"
+                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-[#1438B8] text-[#1438B8] hover:bg-[#EAEFF7] border-0 cursor-pointer transition-colors"
                                   >
                                     <Handshake size={13} /> Handover
                                   </button>
@@ -1206,8 +1206,8 @@ const AdminDashboard: React.FC = () => {
                   </div>
 
                   {claims.TotalPages > 1 && (
-                    <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4 border-t border-[#E7E8E2]/12 bg-[#151C1A]">
-                      <span className="text-xs font-semibold text-[#B6BBB7]">
+                    <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4 border-t border-[#D5DCE8] bg-[#F4F6FA]">
+                      <span className="text-xs font-semibold text-[#4B566B]">
                         Halaman {currentPage} dari {claims.TotalPages} · {claims.Total} klaim
                       </span>
                       <div className="flex items-center gap-2">
@@ -1216,7 +1216,7 @@ const AdminDashboard: React.FC = () => {
                           disabled={currentPage <= 1}
                           onClick={() => navigateAdmin('claims', statusFilter, searchQuery, currentPage - 1)}
                           aria-label="Halaman klaim sebelumnya"
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-[#252F2C] text-[#E7E8E2] border border-[#E7E8E2]/20 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-[#111622] border border-[#B9C5D9] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
                         >
                           <ChevronLeft size={14} /> Sebelumnya
                         </button>
@@ -1225,7 +1225,7 @@ const AdminDashboard: React.FC = () => {
                           disabled={currentPage >= claims.TotalPages}
                           onClick={() => navigateAdmin('claims', statusFilter, searchQuery, currentPage + 1)}
                           aria-label="Halaman klaim berikutnya"
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-[#252F2C] text-[#E7E8E2] border border-[#E7E8E2]/20 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-[#111622] border border-[#B9C5D9] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
                         >
                           Berikutnya <ChevronRight size={14} />
                         </button>
@@ -1253,28 +1253,28 @@ const AdminDashboard: React.FC = () => {
                   <Plus size={15} /> Tambah Kategori
                 </button>
               </div>
-              <div className="divide-y divide-[#E7E8E2]/10">
+              <div className="divide-y divide-[#D5DCE8]">
                 {categories.map(c => (
-                  <div key={c.Id} className="flex flex-wrap items-center justify-between gap-4 px-6 py-4 hover:bg-[#2D3935] transition-colors">
+                  <div key={c.Id} className="flex flex-wrap items-center justify-between gap-4 px-6 py-4 hover:bg-[#EAEFF7] transition-colors">
                     <div className="min-w-0">
-                      <div className="font-bold text-sm text-[#E7E8E2]">{c.Name}</div>
-                      {c.Description && <div className="text-xs text-[#96A39B] mt-0.5">{c.Description}</div>}
+                      <div className="font-bold text-sm text-[#111622]">{c.Name}</div>
+                      {c.Description && <div className="text-xs text-[#647087] mt-0.5">{c.Description}</div>}
                     </div>
                     <div className="flex items-center gap-2.5">
                       <span
                         className={`inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full border ${
                           c.IsActive
-                            ? 'bg-[#6AA7FF]/14 text-[#8CC0FF] border-[#6AA7FF]/35'
-                            : 'bg-[#151C1A] text-[#B6BBB7] border-[#E7E8E2]/18'
+                            ? 'bg-[#E8EFFD] text-[#1438B8] border-[#C5D6FA]'
+                            : 'bg-[#F4F6FA] text-[#4B566B] border-[#D5DCE8]'
                         }`}
                       >
-                        <span className={`w-1.5 h-1.5 rounded-full ${c.IsActive ? 'bg-[#2B5E4E]' : 'bg-[#7B8880]'}`} />
+                        <span className={`w-1.5 h-1.5 rounded-full ${c.IsActive ? 'bg-[#0D8A65]' : 'bg-[#7B8880]'}`} />
                         {c.IsActive ? 'Aktif' : 'Nonaktif'}
                       </span>
                       <button
                         type="button"
                         onClick={() => { setCatModal({ cat: c }); setCatForm({ Name: c.Name, Description: c.Description || '' }); setModalError(''); }}
-                        className="inline-flex items-center gap-1 text-xs font-bold text-[#E7E8E2] bg-[#151C1A] hover:bg-[#2D3935] border border-[#E7E8E2]/12 px-3 py-1.5 rounded-lg cursor-pointer transition-colors"
+                        className="inline-flex items-center gap-1 text-xs font-bold text-[#111622] bg-[#F4F6FA] hover:bg-[#EAEFF7] border border-[#D5DCE8] px-3 py-1.5 rounded-lg cursor-pointer transition-colors"
                       >
                         <Pencil size={12} /> Edit
                       </button>
@@ -1283,8 +1283,8 @@ const AdminDashboard: React.FC = () => {
                         onClick={() => toggleCat(c)}
                         className={`text-xs font-bold px-3 py-1.5 rounded-lg border-0 cursor-pointer transition-colors ${
                           c.IsActive
-                            ? 'text-[#FF8B8B] bg-[#FF6B6B]/14 hover:bg-[#FF6B6B]/22'
-                            : 'text-[#8CC0FF] bg-[#6AA7FF]/14 hover:bg-[#6AA7FF]/22'
+                            ? 'text-[#E84E1B] bg-[#FFF1EC] hover:bg-[#FFE3D9]'
+                            : 'text-[#1438B8] bg-[#E8EFFD] hover:bg-[#DCE7FC]'
                         }`}
                       >
                         {c.IsActive ? 'Nonaktifkan' : 'Aktifkan'}
@@ -1320,15 +1320,15 @@ const AdminDashboard: React.FC = () => {
                   <tbody>
                     {users.Data.map(u => (
                       <tr key={u.Id}>
-                        <td className="font-bold text-[#E7E8E2]">{u.Name}</td>
-                        <td className="text-xs text-[#B6BBB7]">{u.Email}</td>
-                        <td className="text-xs font-mono text-[#B6BBB7]">{u.StudentNumber || '—'}</td>
+                        <td className="font-bold text-[#111622]">{u.Name}</td>
+                        <td className="text-xs text-[#4B566B]">{u.Email}</td>
+                        <td className="text-xs font-mono text-[#4B566B]">{u.StudentNumber || '—'}</td>
                         <td>
                           <span
                             className={`text-[11px] font-extrabold uppercase tracking-wide px-2.5 py-1 rounded-full ${
                               u.Role === 'ADMIN'
-                                ? 'bg-[#0F1113] text-[#6AA7FF]'
-                                : 'bg-[#151C1A] text-[#E7E8E2]'
+                                ? 'bg-[#1438B8] text-[#1438B8]'
+                                : 'bg-[#F4F6FA] text-[#111622]'
                             }`}
                           >
                             {u.Role}
@@ -1338,11 +1338,11 @@ const AdminDashboard: React.FC = () => {
                           <span
                             className={`inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full border ${
                               u.IsActive
-                                ? 'bg-[#6AA7FF]/14 text-[#8CC0FF] border-[#6AA7FF]/35'
-                                : 'bg-[#FF6B6B]/14 text-[#FF8B8B] border-[#FF6B6B]/40'
+                                ? 'bg-[#E8EFFD] text-[#1438B8] border-[#C5D6FA]'
+                                : 'bg-[#FFF1EC] text-[#E84E1B] border-[#F9CFC0]'
                             }`}
                           >
-                            <span className={`w-1.5 h-1.5 rounded-full ${u.IsActive ? 'bg-[#2B5E4E]' : 'bg-[#D64949]'}`} />
+                            <span className={`w-1.5 h-1.5 rounded-full ${u.IsActive ? 'bg-[#0D8A65]' : 'bg-[#E84E1B]'}`} />
                             {u.IsActive ? 'Aktif' : 'Nonaktif'}
                           </span>
                         </td>
@@ -1353,8 +1353,8 @@ const AdminDashboard: React.FC = () => {
                             disabled={u.Id === user?.Id}
                             className={`text-xs font-bold px-3.5 py-1.5 rounded-lg border-0 cursor-pointer transition-colors disabled:opacity-35 disabled:cursor-not-allowed ${
                               u.IsActive
-                                ? 'text-[#FF8B8B] bg-[#FF6B6B]/14 hover:bg-[#FF6B6B]/22'
-                                : 'text-[#8CC0FF] bg-[#6AA7FF]/14 hover:bg-[#6AA7FF]/22'
+                                ? 'text-[#E84E1B] bg-[#FFF1EC] hover:bg-[#FFE3D9]'
+                                : 'text-[#1438B8] bg-[#E8EFFD] hover:bg-[#DCE7FC]'
                             }`}
                           >
                             {u.IsActive ? 'Nonaktifkan' : 'Aktifkan'}
@@ -1385,7 +1385,7 @@ const AdminDashboard: React.FC = () => {
                   <div className="relative flex-1 md:w-72">
                     <Search
                       size={15}
-                      className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#96A39B] pointer-events-none"
+                      className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#647087] pointer-events-none"
                     />
                     <input
                       type="text"
@@ -1403,7 +1403,7 @@ const AdminDashboard: React.FC = () => {
                           if (searchQuery) navigateAdmin('audit-logs', statusFilter, '', 1);
                         }}
                         aria-label="Hapus pencarian audit log"
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#96A39B] hover:text-[#E7E8E2] bg-transparent border-0 cursor-pointer p-0.5"
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#647087] hover:text-[#111622] bg-transparent border-0 cursor-pointer p-0.5"
                       >
                         <X size={14} />
                       </button>
@@ -1418,7 +1418,7 @@ const AdminDashboard: React.FC = () => {
                 </form>
               </div>
 
-              <div className="px-6 py-3.5 border-b border-[#E7E8E2]/12 bg-[#151C1A] flex flex-wrap items-center justify-between gap-3">
+              <div className="px-6 py-3.5 border-b border-[#D5DCE8] bg-[#F4F6FA] flex flex-wrap items-center justify-between gap-3">
                 <div className="cf-type-pills" role="group" aria-label="Filter objek audit log">
                   {AUDIT_ENTITY_OPTIONS.map((opt) => (
                     <button
@@ -1434,7 +1434,7 @@ const AdminDashboard: React.FC = () => {
               </div>
 
               {auditLogs.Data.length === 0 ? (
-                <div className="p-12 text-center text-sm text-[#96A39B]">
+                <div className="p-12 text-center text-sm text-[#647087]">
                   Belum ada catatan audit log yang sesuai dengan filter ini.
                 </div>
               ) : (
@@ -1453,7 +1453,7 @@ const AdminDashboard: React.FC = () => {
                       <tbody>
                         {auditLogs.Data.map((log) => (
                           <tr key={log.Id}>
-                            <td className="text-xs font-medium text-[#96A39B] whitespace-nowrap">
+                            <td className="text-xs font-medium text-[#647087] whitespace-nowrap">
                               {new Date(log.CreatedAt).toLocaleString('id-ID', {
                                 day: '2-digit',
                                 month: 'short',
@@ -1463,21 +1463,21 @@ const AdminDashboard: React.FC = () => {
                               })}
                             </td>
                             <td className="text-xs">
-                              <div className="font-bold text-[#E7E8E2]">{log.ActorName || '—'}</div>
-                              <div className="text-[#96A39B]">{log.ActorRole}</div>
+                              <div className="font-bold text-[#111622]">{log.ActorName || '—'}</div>
+                              <div className="text-[#647087]">{log.ActorRole}</div>
                             </td>
                             <td>
-                              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-[#151C1A] border border-[#E7E8E2]/20 text-[#E7E8E2]">
+                              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-[#F4F6FA] border border-[#B9C5D9] text-[#111622]">
                                 {log.Action}
                               </span>
                             </td>
-                            <td className="text-xs font-semibold text-[#B6BBB7]">
+                            <td className="text-xs font-semibold text-[#4B566B]">
                               <div>{log.EntityType}</div>
-                              <div className="text-[11px] text-[#96A39B] font-mono">
+                              <div className="text-[11px] text-[#647087] font-mono">
                                 {log.EntityId.slice(0, 12)}
                               </div>
                             </td>
-                            <td className="text-xs text-[#B6BBB7] max-w-sm">
+                            <td className="text-xs text-[#4B566B] max-w-sm">
                               {log.Details && Object.keys(log.Details).length > 0 ? (
                                 <div className="space-y-0.5">
                                   {Object.entries(log.Details)
@@ -1485,13 +1485,13 @@ const AdminDashboard: React.FC = () => {
                                     .slice(0, 4)
                                     .map(([k, v]) => (
                                       <div key={k} className="truncate">
-                                        <span className="font-bold text-[#E7E8E2]">{k}:</span>{' '}
+                                        <span className="font-bold text-[#111622]">{k}:</span>{' '}
                                         <span>{String(v)}</span>
                                       </div>
                                     ))}
                                 </div>
                               ) : (
-                                <span className="text-[#96A39B]">—</span>
+                                <span className="text-[#647087]">—</span>
                               )}
                             </td>
                           </tr>
@@ -1501,8 +1501,8 @@ const AdminDashboard: React.FC = () => {
                   </div>
 
                   {auditLogs.TotalPages > 1 && (
-                    <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4 border-t border-[#E7E8E2]/12 bg-[#151C1A]">
-                      <span className="text-xs font-semibold text-[#B6BBB7]">
+                    <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4 border-t border-[#D5DCE8] bg-[#F4F6FA]">
+                      <span className="text-xs font-semibold text-[#4B566B]">
                         Halaman {currentPage} dari {auditLogs.TotalPages} · {auditLogs.Total} catatan
                       </span>
                       <div className="flex items-center gap-2">
@@ -1513,7 +1513,7 @@ const AdminDashboard: React.FC = () => {
                             navigateAdmin('audit-logs', statusFilter, searchQuery, currentPage - 1)
                           }
                           aria-label="Halaman audit log sebelumnya"
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-[#252F2C] text-[#E7E8E2] border border-[#E7E8E2]/20 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-[#111622] border border-[#B9C5D9] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
                         >
                           <ChevronLeft size={14} /> Sebelumnya
                         </button>
@@ -1524,7 +1524,7 @@ const AdminDashboard: React.FC = () => {
                             navigateAdmin('audit-logs', statusFilter, searchQuery, currentPage + 1)
                           }
                           aria-label="Halaman audit log berikutnya"
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-[#252F2C] text-[#E7E8E2] border border-[#E7E8E2]/20 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-[#111622] border border-[#B9C5D9] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
                         >
                           Berikutnya <ChevronRight size={14} />
                         </button>
@@ -1548,7 +1548,7 @@ const AdminDashboard: React.FC = () => {
               <div className="min-w-0">
                 <span className="cf-kicker">Moderasi Laporan</span>
                 <h3>Verifikasi Laporan</h3>
-                <p className="text-sm text-[#B6BBB7] m-0 mt-1 line-clamp-1">{verifyModal.report.Title}</p>
+                <p className="text-sm text-[#4B566B] m-0 mt-1 line-clamp-1">{verifyModal.report.Title}</p>
               </div>
               <button type="button" onClick={() => setVerifyModal(null)} className="cf-modal-close" aria-label="Tutup modal">
                 <X size={17} />
@@ -1557,24 +1557,24 @@ const AdminDashboard: React.FC = () => {
 
             <div className="cf-modal-summary grid grid-cols-2 gap-3">
               <div>
-                <p className="m-0 text-[10px] font-extrabold uppercase tracking-wider text-[#96A39B]">Jenis laporan</p>
+                <p className="m-0 text-[10px] font-extrabold uppercase tracking-wider text-[#647087]">Jenis laporan</p>
                 <span
                   className={`mt-1.5 inline-flex rounded-full px-2.5 py-0.5 text-xs font-bold border ${
                     verifyModal.report.Type === 'LOST'
-                      ? 'bg-[#FF6B6B]/14 text-[#FF8B8B] border-[#FF6B6B]/40'
-                      : 'bg-[#6AA7FF]/14 text-[#8CC0FF] border-[#6AA7FF]/35'
+                      ? 'bg-[#FFF1EC] text-[#E84E1B] border-[#F9CFC0]'
+                      : 'bg-[#E8EFFD] text-[#1438B8] border-[#C5D6FA]'
                   }`}
                 >
                   {verifyModal.report.Type === 'LOST' ? 'Barang Hilang' : 'Barang Ditemukan'}
                 </span>
               </div>
               <div className="min-w-0">
-                <p className="m-0 text-[10px] font-extrabold uppercase tracking-wider text-[#96A39B]">Pelapor</p>
-                <p className="m-0 mt-1.5 truncate text-xs font-bold text-[#E7E8E2]">{verifyModal.report.ReporterName}</p>
+                <p className="m-0 text-[10px] font-extrabold uppercase tracking-wider text-[#647087]">Pelapor</p>
+                <p className="m-0 mt-1.5 truncate text-xs font-bold text-[#111622]">{verifyModal.report.ReporterName}</p>
               </div>
               <div className="col-span-2">
-                <p className="m-0 text-[10px] font-extrabold uppercase tracking-wider text-[#96A39B]">Lokasi Kejadian</p>
-                <p className="m-0 mt-1 text-xs font-medium text-[#B6BBB7]">{verifyModal.report.Location}</p>
+                <p className="m-0 text-[10px] font-extrabold uppercase tracking-wider text-[#647087]">Lokasi Kejadian</p>
+                <p className="m-0 mt-1 text-xs font-medium text-[#4B566B]">{verifyModal.report.Location}</p>
               </div>
             </div>
 
@@ -1634,9 +1634,9 @@ const AdminDashboard: React.FC = () => {
           <div className="cf-modal">
             <div className="cf-modal-head">
               <div className="min-w-0">
-                <span className="cf-kicker !text-[#FF8B8B]">Verifikasi Klaim</span>
+                <span className="cf-kicker !text-[#E84E1B]">Verifikasi Klaim</span>
                 <h3>Putuskan Klaim</h3>
-                <p className="text-sm text-[#B6BBB7] m-0 mt-1 line-clamp-1">
+                <p className="text-sm text-[#4B566B] m-0 mt-1 line-clamp-1">
                   {claimModal.claim.ClaimantName} · {claimModal.claim.ReportTitle}
                 </p>
               </div>
@@ -1647,16 +1647,16 @@ const AdminDashboard: React.FC = () => {
 
             <div className="cf-modal-summary space-y-2.5">
               <div>
-                <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#96A39B]">Bukti Kepemilikan</div>
-                <p className="m-0 mt-1 text-xs text-[#E7E8E2] leading-relaxed">{claimModal.claim.ProofAnswer}</p>
+                <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#647087]">Bukti Kepemilikan</div>
+                <p className="m-0 mt-1 text-xs text-[#111622] leading-relaxed">{claimModal.claim.ProofAnswer}</p>
               </div>
               <div>
-                <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#96A39B]">Deskripsi Ciri</div>
-                <p className="m-0 mt-1 text-xs text-[#E7E8E2] leading-relaxed">{claimModal.claim.OwnershipDescription}</p>
+                <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#647087]">Deskripsi Ciri</div>
+                <p className="m-0 mt-1 text-xs text-[#111622] leading-relaxed">{claimModal.claim.OwnershipDescription}</p>
               </div>
               <div>
-                <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#96A39B]">Kontak Pemohon</div>
-                <p className="m-0 mt-1 text-xs font-bold text-[#E7E8E2]">{claimModal.claim.ContactPhone}</p>
+                <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#647087]">Kontak Pemohon</div>
+                <p className="m-0 mt-1 text-xs font-bold text-[#111622]">{claimModal.claim.ContactPhone}</p>
               </div>
             </div>
 
@@ -1690,7 +1690,7 @@ const AdminDashboard: React.FC = () => {
                         className="sr-only"
                       />
                       <Icon size={17} />
-                      <span className="text-sm font-bold text-[#E7E8E2]">{label}</span>
+                      <span className="text-sm font-bold text-[#111622]">{label}</span>
                     </label>
                   ))}
                 </div>
@@ -1741,7 +1741,7 @@ const AdminDashboard: React.FC = () => {
               <div className="min-w-0">
                 <span className="cf-kicker">Penyelesaian Barang</span>
                 <h3>Catat Serah Terima</h3>
-                <p className="text-sm text-[#B6BBB7] m-0 mt-1 line-clamp-1">{handoverModal.claim.ReportTitle}</p>
+                <p className="text-sm text-[#4B566B] m-0 mt-1 line-clamp-1">{handoverModal.claim.ReportTitle}</p>
               </div>
               <button type="button" onClick={() => setHandoverModal(null)} className="cf-modal-close" aria-label="Tutup modal">
                 <X size={17} />
@@ -1883,7 +1883,7 @@ const AdminDashboard: React.FC = () => {
               <div className="min-w-0">
                 <span className="cf-kicker">Perubahan Status</span>
                 <h3>Ubah Status Laporan</h3>
-                <p className="text-sm text-[#B6BBB7] m-0 mt-1 line-clamp-1">
+                <p className="text-sm text-[#4B566B] m-0 mt-1 line-clamp-1">
                   {statusModal.report.Title}
                 </p>
               </div>
@@ -1979,9 +1979,9 @@ const AdminDashboard: React.FC = () => {
           <div className="cf-modal" onClick={(e) => e.stopPropagation()}>
             <div className="cf-modal-head">
               <div className="min-w-0">
-                <span className="cf-kicker !text-[#FF8B8B]">Konfirmasi Penghapusan</span>
+                <span className="cf-kicker !text-[#E84E1B]">Konfirmasi Penghapusan</span>
                 <h3>Hapus Laporan Ini?</h3>
-                <p className="text-sm text-[#B6BBB7] m-0 mt-1 line-clamp-1">
+                <p className="text-sm text-[#4B566B] m-0 mt-1 line-clamp-1">
                   {deleteReportModal.report.Title}
                 </p>
               </div>
@@ -2071,9 +2071,9 @@ const AdminDashboard: React.FC = () => {
           <div className="cf-modal" onClick={(e) => e.stopPropagation()}>
             <div className="cf-modal-head">
               <div className="min-w-0">
-                <span className="cf-kicker !text-[#FF8B8B]">Verifikasi Temuan</span>
+                <span className="cf-kicker !text-[#E84E1B]">Verifikasi Temuan</span>
                 <h3>Proses Pengajuan Temuan</h3>
-                <p className="text-sm text-[#B6BBB7] m-0 mt-1 line-clamp-1">
+                <p className="text-sm text-[#4B566B] m-0 mt-1 line-clamp-1">
                   Penemu: {findingDecisionModal.finding.FinderName} ·{' '}
                   {findingDecisionModal.finding.FoundLocation}
                 </p>
@@ -2120,7 +2120,7 @@ const AdminDashboard: React.FC = () => {
                         className="sr-only"
                       />
                       <Icon size={17} />
-                      <span className="text-sm font-bold text-[#E7E8E2]">{label}</span>
+                      <span className="text-sm font-bold text-[#111622]">{label}</span>
                     </label>
                   ))}
                 </div>
@@ -2187,7 +2187,7 @@ const AdminDashboard: React.FC = () => {
               <div className="min-w-0">
                 <span className="cf-kicker">Penyelesaian Pengembalian</span>
                 <h3>Catat Serah Terima Temuan</h3>
-                <p className="text-sm text-[#B6BBB7] m-0 mt-1 line-clamp-1">
+                <p className="text-sm text-[#4B566B] m-0 mt-1 line-clamp-1">
                   Penemu: {findingHandoverModal.finding.FinderName}
                 </p>
               </div>

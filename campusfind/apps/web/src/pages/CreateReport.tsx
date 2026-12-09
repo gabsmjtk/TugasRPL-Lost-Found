@@ -97,7 +97,7 @@ const CreateReport: React.FC = () => {
     return (
       <div className="cf-form-page">
         <div className="cf-catalog-empty max-w-xl mx-auto my-8">
-          <div className="cf-catalog-empty-icon !bg-[#6AA7FF]/15 !text-[#8CC0FF]">
+          <div className="cf-catalog-empty-icon !bg-[#E8EFFD] !text-[#1438B8]">
             <CheckCircle2 size={32} />
           </div>
           <h3>Laporan Berhasil Terkirim!</h3>
@@ -173,8 +173,8 @@ const CreateReport: React.FC = () => {
                     <Icon size={20} />
                   </span>
                   <div className="min-w-0">
-                    <div className="text-[15px] font-extrabold text-[#E7E8E2]">{label}</div>
-                    <div className="text-xs text-[#B6BBB7] mt-0.5 leading-snug">{desc}</div>
+                    <div className="text-[15px] font-extrabold text-[#111622]">{label}</div>
+                    <div className="text-xs text-[#4B566B] mt-0.5 leading-snug">{desc}</div>
                   </div>
                 </label>
               ))}
@@ -246,7 +246,7 @@ const CreateReport: React.FC = () => {
                 <label htmlFor="create-desc" className="cf-field-label !mb-0">
                   Deskripsi * (20–1000 karakter)
                 </label>
-                <span className="text-xs font-semibold text-[#96A39B]">
+                <span className="text-xs font-semibold text-[#647087]">
                   {form.Description.length}/1000
                 </span>
               </div>
@@ -328,7 +328,7 @@ const CreateReport: React.FC = () => {
                 </label>
               )}
             </div>
-            <p className="text-xs font-medium text-[#96A39B] mt-3 mb-0">
+            <p className="text-xs font-medium text-[#647087] mt-3 mb-0">
               Format yang didukung: JPEG, PNG, atau WebP · Ukuran maksimal 5 MB per foto.
             </p>
           </div>

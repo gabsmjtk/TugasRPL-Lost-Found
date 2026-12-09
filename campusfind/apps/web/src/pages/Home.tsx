@@ -4,7 +4,7 @@ import { useAuth } from '../contexts/AuthContext';
 import api from '../services/api';
 import StatusBadge from '../components/StatusBadge';
 import ReportMedia from '../components/ReportMedia';
-import GravityRainCanvas, { GravityRainMode } from '../components/GravityRainCanvas';
+import CampusRadarCanvas, { CampusRadarMode } from '../components/CampusRadarCanvas';
 import CommunitySpotlight, {
   SpotlightReport,
   filterEligibleSpotlightReports,
@@ -43,24 +43,24 @@ const Home: React.FC = () => {
   const [recentReports, setRecentReports] = useState<Report[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
-  const [spotlightRainMode, setSpotlightRainMode] = useState<GravityRainMode>('ALL');
-  const [hoverRainMode, setHoverRainMode] = useState<GravityRainMode | null>(null);
+  const [spotlightRadarMode, setSpotlightRadarMode] = useState<CampusRadarMode>('ALL');
+  const [hoverRadarMode, setHoverRadarMode] = useState<CampusRadarMode | null>(null);
 
   const handleActiveSpotlight = useCallback((report: SpotlightReport | null) => {
     if (!report) {
-      setSpotlightRainMode('ALL');
+      setSpotlightRadarMode('ALL');
       return;
     }
     if (report.Status === 'RETURNED') {
-      setSpotlightRainMode('RETURNED');
+      setSpotlightRadarMode('RETURNED');
     } else if (report.Type === 'LOST') {
-      setSpotlightRainMode('LOST');
+      setSpotlightRadarMode('LOST');
     } else {
-      setSpotlightRainMode('FOUND');
+      setSpotlightRadarMode('FOUND');
     }
   }, []);
 
-  const activeRainMode: GravityRainMode = hoverRainMode ?? spotlightRainMode;
+  const activeRadarMode: CampusRadarMode = hoverRadarMode ?? spotlightRadarMode;
 
   useEffect(() => {
     let active = true;
@@ -95,18 +95,18 @@ const Home: React.FC = () => {
 
   return (
     <div className="cf-home">
-      {/* ── GRAVITY-RAIN GARDEN HERO ──────────────────────────────────────── */}
+      {/* ── CAMPUS WAYFINDING & RADAR HERO ────────────────────────────────── */}
       <section className="cf-hero">
-        <GravityRainCanvas activeMode={activeRainMode} />
+        <CampusRadarCanvas activeMode={activeRadarMode} />
         <div className="cf-hero-inner">
           <div>
             <h1>
               Barang hilang di kampus?<br />
               Bantu temukan <em>pulangnya</em>
-              <span className="grg-title-dots" aria-hidden="true">
-                <span className="grg-dot red" />
-                <span className="grg-dot blue" />
-                <span className="grg-dot clear" />
+              <span className="cw-title-signals" aria-hidden="true">
+                <span className="cw-sig-dot lost" />
+                <span className="cw-sig-dot found" />
+                <span className="cw-sig-dot verified" />
               </span>
             </h1>
             <p className="cf-hero-copy">
@@ -159,10 +159,10 @@ const Home: React.FC = () => {
         <Link
           to="/reports?Type=LOST&Status=OPEN"
           className="cf-stat"
-          onMouseEnter={() => setHoverRainMode('LOST')}
-          onMouseLeave={() => setHoverRainMode(null)}
-          onFocus={() => setHoverRainMode('LOST')}
-          onBlur={() => setHoverRainMode(null)}
+          onMouseEnter={() => setHoverRadarMode('LOST')}
+          onMouseLeave={() => setHoverRadarMode(null)}
+          onFocus={() => setHoverRadarMode('LOST')}
+          onBlur={() => setHoverRadarMode(null)}
         >
           <span className="cf-stat-icon lost" aria-hidden="true">
             <AlertTriangle size={22} />
@@ -177,10 +177,10 @@ const Home: React.FC = () => {
         <Link
           to="/reports?Type=FOUND&Status=OPEN"
           className="cf-stat"
-          onMouseEnter={() => setHoverRainMode('FOUND')}
-          onMouseLeave={() => setHoverRainMode(null)}
-          onFocus={() => setHoverRainMode('FOUND')}
-          onBlur={() => setHoverRainMode(null)}
+          onMouseEnter={() => setHoverRadarMode('FOUND')}
+          onMouseLeave={() => setHoverRadarMode(null)}
+          onFocus={() => setHoverRadarMode('FOUND')}
+          onBlur={() => setHoverRadarMode(null)}
         >
           <span className="cf-stat-icon found" aria-hidden="true">
             <PackageCheck size={22} />
@@ -195,10 +195,10 @@ const Home: React.FC = () => {
         <Link
           to="/reports?Status=RETURNED"
           className="cf-stat"
-          onMouseEnter={() => setHoverRainMode('RETURNED')}
-          onMouseLeave={() => setHoverRainMode(null)}
-          onFocus={() => setHoverRainMode('RETURNED')}
-          onBlur={() => setHoverRainMode(null)}
+          onMouseEnter={() => setHoverRadarMode('RETURNED')}
+          onMouseLeave={() => setHoverRadarMode(null)}
+          onFocus={() => setHoverRadarMode('RETURNED')}
+          onBlur={() => setHoverRadarMode(null)}
         >
           <span className="cf-stat-icon returned" aria-hidden="true">
             <CheckCircle2 size={22} />

@@ -1,20 +1,20 @@
 ﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" fill="none">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="400" y2="300" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#E7E8E2"/>
-      <stop offset="100%" stop-color="#161E1C"/>
+      <stop offset="0%" stop-color="#F8FAFD"/>
+      <stop offset="100%" stop-color="#DCE6F9"/>
     </linearGradient>
   </defs>
   <rect width="400" height="300" fill="url(#bg)"/>
-  <circle cx="88" cy="80" r="56" fill="#6AA7FF" fill-opacity="0.26"/>
-  <circle cx="316" cy="226" r="58" fill="#0F1113" fill-opacity="0.06"/>
-  <ellipse cx="200" cy="236" rx="112" ry="12" fill="#0F1113" fill-opacity="0.12"/>
-  <rect x="120" y="72" width="144" height="62" rx="12" transform="rotate(-6 120 72)" fill="#6AA7FF" stroke="#0F1113" stroke-width="3.5"/>
-  <rect x="136" y="90" width="52" height="8" rx="4" transform="rotate(-6 136 90)" fill="#0F1113" fill-opacity="0.75"/>
-  <rect x="96" y="96" width="198" height="126" rx="22" fill="#0F1113"/>
-  <rect x="108" y="108" width="174" height="102" rx="15" stroke="#E7E8E2" stroke-opacity="0.24" stroke-width="2" stroke-dasharray="6 6"/>
-  <rect x="234" y="138" width="70" height="44" rx="14" fill="#2B3835" stroke="#6AA7FF" stroke-width="3"/>
-  <circle cx="256" cy="160" r="8" fill="#6AA7FF"/>
-  <rect x="126" y="136" width="66" height="10" rx="5" fill="#E7E8E2" fill-opacity="0.8"/>
-  <rect x="126" y="156" width="44" height="8" rx="4" fill="#FF6B6B"/>
+  <circle cx="88" cy="80" r="56" fill="#F4C430" fill-opacity="0.26"/>
+  <circle cx="316" cy="226" r="58" fill="#1438B8" fill-opacity="0.06"/>
+  <ellipse cx="200" cy="236" rx="112" ry="12" fill="#1438B8" fill-opacity="0.12"/>
+  <rect x="120" y="72" width="144" height="62" rx="12" transform="rotate(-6 120 72)" fill="#F4C430" stroke="#1438B8" stroke-width="3.5"/>
+  <rect x="136" y="90" width="52" height="8" rx="4" transform="rotate(-6 136 90)" fill="#1438B8" fill-opacity="0.75"/>
+  <rect x="96" y="96" width="198" height="126" rx="22" fill="#1438B8"/>
+  <rect x="108" y="108" width="174" height="102" rx="15" stroke="#F8FAFD" stroke-opacity="0.24" stroke-width="2" stroke-dasharray="6 6"/>
+  <rect x="234" y="138" width="70" height="44" rx="14" fill="#1B44CE" stroke="#F4C430" stroke-width="3"/>
+  <circle cx="256" cy="160" r="8" fill="#F4C430"/>
+  <rect x="126" y="136" width="66" height="10" rx="5" fill="#F8FAFD" fill-opacity="0.8"/>
+  <rect x="126" y="156" width="44" height="8" rx="4" fill="#E84E1B"/>
 </svg>

@@ -32,15 +32,14 @@ const Navbar: React.FC = () => {
       <div className="cf-nav-inner">
         <Link to="/" onClick={() => setMobileOpen(false)} className="cf-brand">
           <span className="cf-brand-mark" aria-hidden="true">
-            <svg width="34" height="34" viewBox="0 0 36 36" fill="none">
-              <circle cx="15" cy="19" r="9.5" stroke="#E7E8E2" strokeWidth="1.5" />
-              <circle cx="23.5" cy="12" r="5" stroke="#6AA7FF" strokeWidth="1.4" />
-              <circle cx="11.5" cy="11" r="2.2" fill="#FF6B6B" />
-              <circle cx="26.5" cy="24" r="1.8" fill="#E7E8E2" />
+            <svg width="26" height="26" viewBox="0 0 36 36" fill="none">
+              <circle cx="18" cy="18" r="13" stroke="#FFFFFF" strokeWidth="2.2" />
+              <circle cx="18" cy="18" r="6.5" stroke="#F4C430" strokeWidth="2" strokeDasharray="3 3" />
+              <circle cx="18" cy="18" r="3" fill="#F4C430" />
             </svg>
           </span>
           <span className="cf-brand-text">
-            <span className="cf-brand-name">Campus<span>Find</span>°</span>
+            <span className="cf-brand-name">Campus<span>Find</span></span>
             <span className="cf-brand-sub">Lost &amp; Found</span>
           </span>
         </Link>
@@ -142,28 +141,28 @@ const Navbar: React.FC = () => {
             ))}
 
             {user ? (
-              <div className="flex items-center justify-between gap-3 border-t border-[#E7E8E2]/12 pt-3 mt-2">
+              <div className="flex items-center justify-between gap-3 border-t border-[#D5DCE8] pt-3 mt-2">
                 <div className="flex min-w-0 items-center gap-3 px-1">
                   <span className="cf-user-avatar">{initials}</span>
                   <span className="min-w-0">
-                    <span className="cf-user-name">{user.Name}</span>
-                    <span className="cf-user-role">{user.Role === 'ADMIN' ? 'Administrator' : 'Mahasiswa'}</span>
+                    <span className="block text-sm font-bold text-[#111622] truncate">{user.Name}</span>
+                    <span className="block text-[11px] font-semibold uppercase text-[#4B566B]">{user.Role === 'ADMIN' ? 'Administrator' : 'Mahasiswa'}</span>
                   </span>
                 </div>
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="!w-auto shrink-0 !px-3.5 text-[#FF8B8B] hover:!bg-[#FF6B6B]/15"
+                  className="!w-auto shrink-0 !px-3.5 text-[#E84E1B] hover:!bg-[#FFF1EC]"
                 >
                   <LogOut size={16} /> Keluar
                 </button>
               </div>
             ) : (
-              <div className="grid grid-cols-2 gap-2.5 border-t border-[#E7E8E2]/12 pt-3 mt-2">
+              <div className="grid grid-cols-2 gap-2.5 border-t border-[#D5DCE8] pt-3 mt-2">
                 <Link
                   to="/login"
                   onClick={() => setMobileOpen(false)}
-                  className="justify-center border border-[#E7E8E2]/22 !bg-[#151C1A] !text-[#E7E8E2]"
+                  className="justify-center border border-[#B9C5D9] !bg-white !text-[#111622]"
                 >
                   Masuk
                 </Link>

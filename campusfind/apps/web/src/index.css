@@ -1,5 +1,5 @@
 @import './visual-refresh.css';
-@import './gravity-rain-garden.css';
+@import './campus-wayfinding.css';
 
 @tailwind base;
 @tailwind components;
@@ -9,46 +9,46 @@
   * { @apply box-border; }
   html {
     scroll-behavior: smooth;
-    background-color: #1E2624;
-    color-scheme: dark;
+    background-color: #F4F6FA;
+    color-scheme: light;
   }
   body {
     @apply antialiased;
-    background-color: #1E2624;
-    color: #E7E8E2;
-    font-family: 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: #F4F6FA;
+    color: #111622;
+    font-family: 'Archivo', -apple-system, BlinkMacSystemFont, sans-serif;
     overflow-x: hidden;
-    caret-color: #6AA7FF;
+    caret-color: #1438B8;
   }
   ::selection {
-    background-color: rgba(106, 167, 255, 0.28);
-    color: #E7E8E2;
+    background-color: rgba(20, 56, 184, 0.16);
+    color: #0E288A;
   }
   ::-webkit-scrollbar {
     width: 10px;
     height: 10px;
   }
   ::-webkit-scrollbar-track {
-    background: #18201E;
+    background: #EAEFF7;
   }
   ::-webkit-scrollbar-thumb {
-    background: #3A4743;
+    background: #B8C4D8;
     border-radius: 999px;
-    border: 2px solid #18201E;
+    border: 2px solid #EAEFF7;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: #556761;
+    background: #8B9BB8;
   }
   button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
   button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
-    outline: 2px solid #6AA7FF;
+    outline: 2px solid #1438B8;
     outline-offset: 2px;
   }
 }
 
 @layer utilities {
   .font-editorial {
-    font-family: 'Quicksand', 'Nunito', sans-serif;
+    font-family: 'Bricolage Grotesque', 'Archivo', sans-serif;
   }
   .line-clamp-1 {
     overflow: hidden;

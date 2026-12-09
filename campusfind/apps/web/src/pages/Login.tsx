@@ -130,8 +130,8 @@ const Login: React.FC = () => {
           <div className="cf-auth-bottom">
             Belum punya akun? <Link to="/register">Daftar sekarang</Link>
           </div>
-          <div className="mt-5 flex items-center justify-center gap-2 text-xs font-medium text-[#96A39B]">
-            <ShieldCheck size={14} className="text-[#8CC0FF]" />
+          <div className="mt-5 flex items-center justify-center gap-2 text-xs font-medium text-[#647087]">
+            <ShieldCheck size={14} className="text-[#1438B8]" />
             Akun dan data laporan dikelola dengan aman
           </div>
         </section>

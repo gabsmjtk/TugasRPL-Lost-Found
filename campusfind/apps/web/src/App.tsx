@@ -1,6 +1,7 @@
 import React from 'react';
 import { Routes, Route, Navigate, Link } from 'react-router-dom';
 import Navbar from './components/Navbar';
+import CampusRadarSplash from './components/CampusRadarSplash';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import Home from './pages/Home';
 import Login from './pages/Login';
@@ -20,7 +21,7 @@ const ProtectedRoute = ({ children, requireAdmin }: { children: React.ReactNode;
   if (isLoading) {
     return (
       <div className="flex justify-center items-center py-24">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#6AA7FF]"></div>
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#1438B8]"></div>
       </div>
     );
   }
@@ -32,6 +33,7 @@ const ProtectedRoute = ({ children, requireAdmin }: { children: React.ReactNode;
 function App() {
   return (
     <AuthProvider>
+      <CampusRadarSplash />
       <div className="cf-app-shell min-h-screen flex flex-col">
         <Navbar />
         
@@ -101,13 +103,13 @@ function App() {
               <div className="cf-footer-brand-col">
                 <Link to="/" className="cf-footer-brand">
                   <span className="cf-footer-mark" aria-hidden="true">
-                    <svg width="26" height="26" viewBox="0 0 36 36" fill="none">
-                      <circle cx="15" cy="19" r="9.5" stroke="#E7E8E2" strokeWidth="1.6" />
-                      <circle cx="23.5" cy="12" r="5" stroke="#6AA7FF" strokeWidth="1.5" />
-                      <circle cx="11.5" cy="11" r="2.2" fill="#FF6B6B" />
+                    <svg width="24" height="24" viewBox="0 0 36 36" fill="none">
+                      <circle cx="18" cy="18" r="13" stroke="#FFFFFF" strokeWidth="2.2" />
+                      <circle cx="18" cy="18" r="6.5" stroke="#F4C430" strokeWidth="2" strokeDasharray="3 3" />
+                      <circle cx="18" cy="18" r="2.8" fill="#F4C430" />
                     </svg>
                   </span>
-                  <span className="cf-footer-wordmark">Campus<span>Find</span>°</span>
+                  <span className="cf-footer-wordmark">Campus<span>Find</span></span>
                 </Link>
                 <p className="cf-footer-tagline">
                   Platform kehilangan &amp; penemuan barang resmi untuk komunitas kampus.
@@ -141,7 +143,16 @@ function App() {
               <p className="cf-footer-copy">
                 &copy; {new Date().getFullYear()} CampusFind. Sistem Informasi Kehilangan &amp; Temuan Kampus.
               </p>
-              <span className="cf-footer-badge">Moderasi Terverifikasi · Privasi Terjaga</span>
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => window.dispatchEvent(new Event('campusfind:replay-welcome'))}
+                  className="cw-replay-btn"
+                >
+                  Putar sambutan
+                </button>
+                <span className="cf-footer-badge">Moderasi Terverifikasi · Privasi Terjaga</span>
+              </div>
             </div>
           </div>
         </footer>
