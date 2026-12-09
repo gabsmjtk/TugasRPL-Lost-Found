@@ -370,7 +370,7 @@ const StudentDashboard: React.FC = () => {
                 </p>
                 <Link
                   to="/reports"
-                  className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold text-[#1438B8] no-underline hover:underline"
+                  className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold text-[#F4C430] no-underline hover:underline"
                 >
                   Telusuri semua laporan <ArrowUpRight size={14} />
                 </Link>
