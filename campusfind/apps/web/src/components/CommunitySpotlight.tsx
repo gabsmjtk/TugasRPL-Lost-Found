@@ -43,12 +43,14 @@ interface CommunitySpotlightProps {
   reports: SpotlightReport[];
   loading?: boolean;
   intervalMs?: number;
+  onActiveReportChange?: (report: SpotlightReport | null) => void;
 }
 
 const CommunitySpotlight: React.FC<CommunitySpotlightProps> = ({
   reports,
   loading = false,
   intervalMs = SPOTLIGHT_INTERVAL_MS,
+  onActiveReportChange,
 }) => {
   const eligibleReports = useMemo(
     () => filterEligibleSpotlightReports(reports),
@@ -60,6 +62,16 @@ const CommunitySpotlight: React.FC<CommunitySpotlightProps> = ({
   useEffect(() => {
     setActiveIndex((prev) => (prev >= eligibleReports.length ? 0 : prev));
   }, [eligibleReports.length]);
+
+  useEffect(() => {
+    if (!onActiveReportChange) return;
+    if (eligibleReports.length === 0) {
+      onActiveReportChange(null);
+      return;
+    }
+    const safeIdx = activeIndex < eligibleReports.length ? activeIndex : 0;
+    onActiveReportChange(eligibleReports[safeIdx] ?? null);
+  }, [activeIndex, eligibleReports, onActiveReportChange]);
 
   useEffect(() => {
     if (eligibleReports.length <= 1) {
@@ -211,7 +223,7 @@ const CommunitySpotlight: React.FC<CommunitySpotlightProps> = ({
             </span>
           </div>
 
-          <div className="cf-featured-body">
+          <div key={`body-${activeReport.Id}`} className="cf-featured-body cf-spotlight-body-in">
             <div className="min-w-0">
               <h2 className="line-clamp-1">{activeReport.Title}</h2>
               <div className="cf-featured-meta">
@@ -223,6 +235,19 @@ const CommunitySpotlight: React.FC<CommunitySpotlightProps> = ({
               <ArrowUpRight size={19} />
             </span>
           </div>
+
+          {eligibleReports.length > 1 && (
+            <div className="grg-spotlight-progress-track" aria-hidden="true">
+              <span
+                key={`prog-${activeReport.Id}`}
+                className="grg-spotlight-progress-bar"
+                style={{
+                  animationDuration: `${intervalMs}ms`,
+                  backgroundColor: activeRainColor,
+                }}
+              />
+            </div>
+          )}
         </Link>
 
         {secondaryReport && (

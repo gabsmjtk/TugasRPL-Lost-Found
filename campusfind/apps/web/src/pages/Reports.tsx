@@ -311,8 +311,15 @@ const Reports: React.FC = () => {
         ) : (
           <>
             <div className="cf-report-grid">
-              {reports?.Data.map((report) => (
-                <Link key={report.Id} to={`/reports/${report.Id}`} className="cf-report-card">
+              {reports?.Data.map((report, index) => (
+                <Link
+                  key={report.Id}
+                  to={`/reports/${report.Id}`}
+                  className={`cf-report-card grg-card-reveal ${
+                    report.Type === 'LOST' ? 'grg-tone-lost' : 'grg-tone-found'
+                  }`}
+                  style={{ '--grg-stagger': `${Math.min(index * 40, 240)}ms` } as React.CSSProperties}
+                >
                   <div className="cf-report-image">
                     <ReportMedia
                       imageUrl={report.ImageUrl}

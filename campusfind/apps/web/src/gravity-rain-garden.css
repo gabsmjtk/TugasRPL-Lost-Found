@@ -1535,3 +1535,353 @@ html, body {
     border-radius: 14px;
   }
 }
+
+
+/* ============================================================================
+   GRAVITY-RAIN GARDEN — CHOREOGRAPHED MOTION & ATMOSPHERIC DEPTH PASS
+   ============================================================================ */
+
+/* 1. Full-bleed Hero Atmosphere (Interactive Canvas + Botanical Clouds SVG) */
+.grg-hero-atmosphere {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.grg-rain-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.grg-garden-scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.92;
+}
+
+@keyframes grgFloatSlow {
+  0%, 100% { transform: translate(650px, 56px); }
+  50% { transform: translate(650px, 44px); }
+}
+@keyframes grgFloatAlt {
+  0%, 100% { transform: translate(1265px, 440px); }
+  50% { transform: translate(1265px, 428px); }
+}
+@keyframes grgRainRise {
+  from { stroke-dashoffset: 0; }
+  to { stroke-dashoffset: 22; }
+}
+@keyframes grgRainBend {
+  from { stroke-dashoffset: 22; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes grgOrbitSpinSlow {
+  from { transform: translate(1310px, 165px) rotate(0deg); }
+  to { transform: translate(1310px, 165px) rotate(360deg); }
+}
+@keyframes grgDotBreathe {
+  0%, 100% { transform: scale(1); opacity: 0.82; }
+  50% { transform: scale(1.28); opacity: 1; }
+}
+@keyframes grgHeroSettle {
+  from { opacity: 0.35; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes grgSpotlightStageIn {
+  from { opacity: 0.3; transform: scale(0.985) translateY(6px); filter: blur(5px); }
+  to { opacity: 1; transform: scale(1) translateY(0); filter: blur(0); }
+}
+@keyframes grgSpotlightBodyIn {
+  from { opacity: 0.35; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes grgSpotlightProgress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@keyframes grgCardReveal {
+  from { opacity: 0.4; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.grg-float-slow { animation: grgFloatSlow 11s ease-in-out infinite; }
+.grg-float-alt { animation: grgFloatAlt 13.5s ease-in-out infinite; }
+.grg-rain-rise { animation: grgRainRise 2.4s linear infinite; }
+.grg-rain-bend { animation: grgRainBend 3.2s linear infinite; }
+.grg-orbit-ring-slow { animation: grgOrbitSpinSlow 64s linear infinite; }
+
+/* Breathing directional rain dots beside headline */
+.grg-dot.red { animation: grgDotBreathe 3.4s ease-in-out infinite 0s; }
+.grg-dot.blue { animation: grgDotBreathe 3.4s ease-in-out infinite 0.55s; }
+.grg-dot.clear { animation: grgDotBreathe 3.4s ease-in-out infinite 1.1s; }
+
+/* Authored focal entrance for hero copy & spotlight */
+.cf-hero-inner > div:first-child {
+  animation: grgHeroSettle 540ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.grg-spotlight-orbit-wrap {
+  animation: grgHeroSettle 660ms cubic-bezier(0.16, 1, 0.3, 1) 80ms both;
+}
+
+/* Navbar orbital emblem rotation */
+.cf-brand-mark svg {
+  transition: transform 420ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.cf-brand:hover .cf-brand-mark svg {
+  transform: rotate(24deg) scale(1.06);
+}
+
+/* 2. Primary Button Orbital Sheen & Tactile Feedback */
+.cf-nav-cta,
+.cf-button-coral,
+.cf-search button,
+.cf-filter-submit,
+.cf-auth-submit {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.cf-nav-cta::after,
+.cf-button-coral::after,
+.cf-search button::after,
+.cf-filter-submit::after,
+.cf-auth-submit::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 20%,
+    rgba(106, 167, 255, 0.24) 48%,
+    rgba(255, 255, 255, 0.45) 54%,
+    transparent 76%
+  );
+  transform: translateX(-125%);
+  transition: transform 520ms cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+  z-index: 0;
+}
+.cf-nav-cta:hover::after,
+.cf-button-coral:hover::after,
+.cf-search button:hover::after,
+.cf-filter-submit:hover::after,
+.cf-auth-submit:hover:not(:disabled)::after {
+  transform: translateX(125%);
+}
+.cf-nav-cta:active,
+.cf-button:active,
+.cf-search button:active,
+.cf-filter-submit:active {
+  transform: scale(0.982);
+}
+
+/* 3. Layered Community Spotlight with 10s Progress Line & Blur-Scale Transition */
+.cf-featured-card {
+  background:
+    radial-gradient(360px 180px at 88% 0%, rgba(106, 167, 255, 0.12), transparent 68%),
+    linear-gradient(175deg, rgba(43, 55, 51, 0.94) 0%, rgba(30, 39, 36, 0.96) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(231, 232, 226, 0.16),
+    0 30px 68px rgba(6, 10, 9, 0.52);
+  transition: border-color 260ms ease, box-shadow 260ms ease;
+}
+.cf-featured-card:hover {
+  transform: none;
+  border-color: rgba(231, 232, 226, 0.42);
+  box-shadow:
+    inset 0 1px 0 rgba(231, 232, 226, 0.24),
+    0 34px 76px rgba(5, 9, 8, 0.62);
+}
+.cf-spotlight-animate {
+  animation: grgSpotlightStageIn 460ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.cf-spotlight-body-in {
+  animation: grgSpotlightBodyIn 380ms cubic-bezier(0.16, 1, 0.3, 1) 60ms both;
+}
+.grg-spotlight-progress-track {
+  margin-top: 14px;
+  height: 2.5px;
+  width: 100%;
+  border-radius: 999px;
+  background: rgba(231, 232, 226, 0.12);
+  overflow: hidden;
+}
+.grg-spotlight-progress-bar {
+  display: block;
+  height: 100%;
+  width: 100%;
+  border-radius: 999px;
+  transform-origin: left center;
+  animation-name: grgSpotlightProgress;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+/* 4. Stat Strip Rich Depth & Directional Hover Aura */
+.cf-stat-strip {
+  background:
+    linear-gradient(180deg, rgba(44, 56, 52, 0.96) 0%, rgba(33, 42, 39, 0.98) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(231, 232, 226, 0.16),
+    0 24px 56px rgba(6, 10, 9, 0.45);
+}
+.cf-stat {
+  position: relative;
+  transition: background 220ms ease;
+}
+.cf-stat:hover {
+  background: rgba(231, 232, 226, 0.05);
+}
+.cf-stat:hover .cf-stat-icon.lost {
+  box-shadow: 0 0 22px rgba(255, 107, 107, 0.28);
+}
+.cf-stat:hover .cf-stat-icon.found {
+  box-shadow: 0 0 22px rgba(106, 167, 255, 0.28);
+}
+.cf-stat:hover .cf-stat-icon.returned {
+  box-shadow: 0 0 22px rgba(231, 232, 226, 0.22);
+}
+
+/* 5. Report Cards: Stable Pointer Target, Child Motion & Directional Glow */
+.cf-report-card {
+  background:
+    linear-gradient(180deg, rgba(42, 53, 49, 0.92) 0%, rgba(33, 42, 39, 0.96) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(231, 232, 226, 0.11),
+    0 10px 28px rgba(8, 12, 11, 0.28);
+  transition: border-color 240ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 260ms cubic-bezier(0.16, 1, 0.3, 1),
+    background 240ms ease;
+}
+.cf-report-card:hover {
+  transform: none;
+  border-color: rgba(231, 232, 226, 0.34);
+  box-shadow:
+    inset 0 1px 0 rgba(231, 232, 226, 0.2),
+    0 20px 44px rgba(6, 10, 9, 0.44);
+}
+.cf-report-card.grg-tone-lost:hover {
+  border-color: rgba(255, 107, 107, 0.46);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 107, 107, 0.22),
+    0 22px 48px rgba(12, 8, 9, 0.48);
+}
+.cf-report-card.grg-tone-found:hover {
+  border-color: rgba(106, 167, 255, 0.46);
+  box-shadow:
+    inset 0 1px 0 rgba(106, 167, 255, 0.22),
+    0 22px 48px rgba(6, 11, 16, 0.48);
+}
+.cf-report-card .cf-media-img {
+  transition: transform 480ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.cf-report-card:hover .cf-media-img {
+  transform: scale(1.06);
+}
+.cf-report-card .cf-report-body {
+  transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.cf-report-card:hover .cf-report-body {
+  transform: translateY(-2px);
+}
+.cf-report-card .cf-report-bottom strong svg {
+  transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.cf-report-card:hover .cf-report-bottom strong svg {
+  transform: translate(3px, -3px);
+}
+.grg-card-reveal {
+  animation: grgCardReveal 420ms cubic-bezier(0.16, 1, 0.3, 1) var(--grg-stagger, 0ms) both;
+}
+
+/* 6. Orbital 3-Step Flow with Distinct Rain Accents */
+.cf-how {
+  position: relative;
+  background:
+    radial-gradient(640px 300px at 50% 0%, rgba(106, 167, 255, 0.07), transparent 68%),
+    var(--grg-ground-deep);
+}
+.cf-step {
+  position: relative;
+  background:
+    linear-gradient(175deg, rgba(41, 52, 48, 0.9) 0%, rgba(31, 39, 36, 0.96) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(231, 232, 226, 0.12),
+    0 12px 30px rgba(6, 10, 9, 0.28);
+  transition: border-color 240ms ease, box-shadow 260ms ease;
+}
+.cf-step:nth-child(1):hover { border-color: rgba(255, 107, 107, 0.42); }
+.cf-step:nth-child(2):hover { border-color: rgba(106, 167, 255, 0.45); }
+.cf-step:nth-child(3):hover { border-color: rgba(141, 163, 141, 0.48); }
+.cf-step:nth-child(1) .cf-step-number { color: rgba(255, 107, 107, 0.72); }
+.cf-step:nth-child(2) .cf-step-number { color: rgba(106, 167, 255, 0.76); }
+.cf-step:nth-child(3) .cf-step-number { color: rgba(231, 232, 226, 0.72); }
+.cf-step:nth-child(1) .cf-step-icon { color: var(--grg-red); border-color: rgba(255, 107, 107, 0.35); }
+.cf-step:nth-child(2) .cf-step-icon { color: var(--grg-blue); border-color: rgba(106, 167, 255, 0.35); }
+.cf-step:nth-child(3) .cf-step-icon { color: var(--grg-cloud); border-color: rgba(231, 232, 226, 0.32); }
+.cf-step-icon {
+  transition: transform 260ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.cf-step:hover .cf-step-icon {
+  transform: scale(1.08) rotate(-6deg);
+}
+
+/* 7. Catalog, Dashboard, & CTA Atmospheric Depth */
+.cf-catalog-hero,
+.cf-form-banner,
+.cf-bottom-cta {
+  background: linear-gradient(155deg, rgba(44, 56, 52, 0.96) 0%, rgba(29, 38, 35, 0.98) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(231, 232, 226, 0.16),
+    0 20px 50px rgba(6, 10, 9, 0.38);
+}
+.cf-panel,
+.cf-filter-panel,
+.cf-detail-card,
+.cf-sidebar-card,
+.cf-kpi-card {
+  box-shadow:
+    inset 0 1px 0 rgba(231, 232, 226, 0.1),
+    0 12px 30px rgba(6, 10, 9, 0.26);
+}
+.cf-kpi-interactive {
+  transition: border-color 200ms ease, background 200ms ease, box-shadow 220ms ease;
+}
+.cf-kpi-interactive:hover {
+  border-color: rgba(106, 167, 255, 0.45);
+  box-shadow:
+    inset 0 1px 0 rgba(106, 167, 255, 0.2),
+    0 18px 36px rgba(6, 10, 9, 0.36);
+}
+
+/* 8. Purposeful Reduced-Motion Path (preserves color/opacity state feedback) */
+@media (prefers-reduced-motion: reduce) {
+  .grg-float-slow,
+  .grg-float-alt,
+  .grg-rain-rise,
+  .grg-rain-bend,
+  .grg-orbit-ring,
+  .grg-orbit-ring-slow,
+  .grg-rain-stream,
+  .grg-dot,
+  .grg-card-reveal,
+  .cf-hero-inner > div:first-child,
+  .grg-spotlight-orbit-wrap {
+    animation: none !important;
+  }
+  .cf-spotlight-animate,
+  .cf-spotlight-body-in {
+    animation: none !important;
+    filter: none !important;
+  }
+  .cf-nav-cta::after,
+  .cf-button-coral::after,
+  .cf-search button::after {
+    display: none;
+  }
+}
