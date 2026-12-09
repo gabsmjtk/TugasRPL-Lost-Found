@@ -158,7 +158,7 @@ const Home: React.FC = () => {
       <section className="cf-stat-strip" aria-label="Statistik laporan CampusFind">
         <Link
           to="/reports?Type=LOST&Status=OPEN"
-          className="cf-stat"
+          className="cf-stat cf-stat--lost"
           onMouseEnter={() => setHoverRadarMode('LOST')}
           onMouseLeave={() => setHoverRadarMode(null)}
           onFocus={() => setHoverRadarMode('LOST')}
@@ -170,13 +170,14 @@ const Home: React.FC = () => {
           <div className="cf-stat-content">
             <strong>{loading ? '—' : (stats?.OpenLostReports ?? 0)}</strong>
             <span className="cf-stat-label">Laporan hilang aktif</span>
+            <span className="cf-stat-sub">Menunggu ditemukan kembali</span>
           </div>
           <ArrowUpRight size={17} className="cf-stat-arrow" aria-hidden="true" />
         </Link>
 
         <Link
           to="/reports?Type=FOUND&Status=OPEN"
-          className="cf-stat"
+          className="cf-stat cf-stat--found"
           onMouseEnter={() => setHoverRadarMode('FOUND')}
           onMouseLeave={() => setHoverRadarMode(null)}
           onFocus={() => setHoverRadarMode('FOUND')}
@@ -188,13 +189,14 @@ const Home: React.FC = () => {
           <div className="cf-stat-content">
             <strong>{loading ? '—' : (stats?.OpenFoundReports ?? 0)}</strong>
             <span className="cf-stat-label">Barang ditemukan</span>
+            <span className="cf-stat-sub">Siap diklaim pemiliknya</span>
           </div>
           <ArrowUpRight size={17} className="cf-stat-arrow" aria-hidden="true" />
         </Link>
 
         <Link
           to="/reports?Status=RETURNED"
-          className="cf-stat"
+          className="cf-stat cf-stat--returned"
           onMouseEnter={() => setHoverRadarMode('RETURNED')}
           onMouseLeave={() => setHoverRadarMode(null)}
           onFocus={() => setHoverRadarMode('RETURNED')}
@@ -206,12 +208,14 @@ const Home: React.FC = () => {
           <div className="cf-stat-content">
             <strong>{loading ? '—' : (stats?.CompletedHandovers ?? 0)}</strong>
             <span className="cf-stat-label">Barang kembali ke pemilik</span>
+            <span className="cf-stat-sub">Serah terima terverifikasi</span>
           </div>
           <ArrowUpRight size={17} className="cf-stat-arrow" aria-hidden="true" />
         </Link>
       </section>
 
       {/* ── RECENT REPORTS GALLERY ────────────────────────────────────────── */}
+      <div className="cw-recent-band">
       <section className="cf-section cf-section-pad">
         <div className="cf-section-head">
           <div>
@@ -306,6 +310,7 @@ const Home: React.FC = () => {
           </p>
         </div>
       </section>
+      </div>
 
       {/* ── HOW IT WORKS ──────────────────────────────────────────────────── */}
       <section className="cf-how">
@@ -356,6 +361,7 @@ const Home: React.FC = () => {
       {/* ── BOTTOM CTA ────────────────────────────────────────────────────── */}
       <section className="cf-section cf-section-pad">
         <div className="cf-bottom-cta">
+          <CampusRadarCanvas variant="banner" />
           <div>
             <h2>Ada barang yang perlu <em>segera dicari?</em></h2>
             <p>

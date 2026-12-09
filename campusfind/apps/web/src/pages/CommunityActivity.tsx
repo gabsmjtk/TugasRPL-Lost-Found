@@ -1,6 +1,7 @@
 ﻿import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../services/api';
+import CampusRadarCanvas from '../components/CampusRadarCanvas';
 import {
   Activity,
   CheckCircle2,
@@ -53,19 +54,32 @@ const CommunityActivity: React.FC = () => {
     void fetchActivities(category);
   }, [category, fetchActivities]);
 
-  const getIcon = (cat: PublicActivityItem['Category']) => {
+  const getActivityMeta = (cat: PublicActivityItem['Category']) => {
     if (cat === 'ITEM_RETURNED') {
-      return { Icon: CheckCircle2, bg: 'bg-[#E8EFFD] text-[#1438B8]' };
+      return {
+        Icon: CheckCircle2,
+        tone: 'returned',
+        label: 'Barang Dikembalikan',
+      };
     }
     if (cat === 'FINDING_REPORTED') {
-      return { Icon: PackageCheck, bg: 'bg-[#FFF1EC] text-[#E84E1B]' };
+      return {
+        Icon: PackageCheck,
+        tone: 'finding',
+        label: 'Penemuan Dilaporkan',
+      };
     }
-    return { Icon: ShieldCheck, bg: 'bg-[#F4F6FA] text-[#111622]' };
+    return {
+      Icon: ShieldCheck,
+      tone: 'verified',
+      label: 'Laporan Diverifikasi',
+    };
   };
 
   return (
     <div className="cf-workspace cf-section">
       <section className="cf-catalog-hero mb-6">
+        <CampusRadarCanvas variant="banner" />
         <div className="cf-catalog-hero-copy">
           <div className="cf-eyebrow">
             <span className="cf-eyebrow-dot" />
@@ -79,7 +93,15 @@ const CommunityActivity: React.FC = () => {
             pengembalian barang di lingkungan kampus secara aman tanpa menampilkan data pribadi.
           </p>
         </div>
-        <div className="relative z-10">
+        <div className="cw-banner-actions flex flex-col items-end gap-3">
+          <div className="cf-catalog-counter !min-w-[168px] !py-3.5 !px-5">
+            <div className="cw-counter-live">
+              <span className="cw-live-dot" aria-hidden="true" />
+              Linimasa publik
+            </div>
+            <strong>{loading ? '—' : items.length}</strong>
+            <span>Aktivitas Tercatat</span>
+          </div>
           <button
             type="button"
             onClick={() => void fetchActivities(category)}
@@ -130,43 +152,47 @@ const CommunityActivity: React.FC = () => {
             Belum ada aktivitas publik yang tercatat untuk kategori ini.
           </div>
         ) : (
-          <div className="divide-y divide-[#D5DCE8]">
-            {items.map((item) => {
-              const { Icon, bg } = getIcon(item.Category);
+          <div className="cw-timeline">
+            {items.map((item, index) => {
+              const { Icon, tone, label } = getActivityMeta(item.Category);
               return (
                 <article
                   key={item.Id}
-                  className="flex flex-wrap items-start justify-between gap-4 px-6 py-4 hover:bg-[#EAEFF7] transition-colors"
+                  className="cw-timeline-item grg-card-reveal"
+                  style={{ '--grg-stagger': `${Math.min(index * 40, 240)}ms` } as React.CSSProperties}
                 >
                   <div className="flex items-start gap-3.5 min-w-0 flex-1">
                     <span
-                      className={`w-10 h-10 rounded-xl grid place-items-center shrink-0 ${bg}`}
+                      className={`cw-timeline-node ${tone}`}
                       aria-hidden="true"
                     >
                       <Icon size={18} />
                     </span>
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2 mb-1">
+                        <span className={`cw-timeline-tag ${tone}`}>{label}</span>
+                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#647087]">
+                          <Clock size={11} />
+                          {new Date(item.CreatedAt).toLocaleString('id-ID', {
+                            day: '2-digit',
+                            month: 'short',
+                            year: 'numeric',
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          })}
+                        </span>
+                      </div>
                       <h3 className="m-0 text-sm font-extrabold text-[#111622]">{item.Title}</h3>
                       <p className="m-0 mt-1 text-xs leading-relaxed text-[#4B566B]">
                         {item.Message}
                       </p>
-                      <span className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-semibold text-[#647087]">
-                        <Clock size={11} />
-                        {new Date(item.CreatedAt).toLocaleString('id-ID', {
-                          day: '2-digit',
-                          month: 'short',
-                          year: 'numeric',
-                          hour: '2-digit',
-                          minute: '2-digit',
-                        })}
-                      </span>
                     </div>
                   </div>
 
                   {item.ReportId && (
                     <Link
                       to={`/reports/${item.ReportId}`}
-                      className="inline-flex items-center gap-1 text-xs font-bold text-[#111622] bg-[#F4F6FA] border border-[#D5DCE8] px-3 py-1.5 rounded-lg no-underline hover:bg-[#DCE7FC] shrink-0"
+                      className="cw-timeline-link"
                     >
                       Lihat Laporan <ArrowUpRight size={13} />
                     </Link>

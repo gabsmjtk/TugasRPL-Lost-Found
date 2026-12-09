@@ -4,32 +4,55 @@ export type CampusRadarMode = 'ALL' | 'LOST' | 'FOUND' | 'RETURNED';
 
 interface CampusRadarCanvasProps {
   activeMode?: CampusRadarMode;
+  variant?: 'hero' | 'banner';
 }
 
-interface SignalPin {
+interface FloatingMark {
   kind: 'LOST' | 'FOUND' | 'RETURNED';
   nx: number;
   ny: number;
+  size: number;
   phase: number;
-  radius: number;
+  tilt: number;
+  drift: number;
 }
 
-const PINS: SignalPin[] = [
-  { kind: 'LOST', nx: 0.61, ny: 0.22, phase: 0.2, radius: 5.5 },
-  { kind: 'FOUND', nx: 0.89, ny: 0.34, phase: 1.8, radius: 5.5 },
-  { kind: 'RETURNED', nx: 0.72, ny: 0.84, phase: 3.1, radius: 5 },
-  { kind: 'LOST', nx: 0.93, ny: 0.72, phase: 4.4, radius: 4.5 },
-  { kind: 'FOUND', nx: 0.56, ny: 0.76, phase: 5.2, radius: 4.5 },
-  { kind: 'RETURNED', nx: 0.82, ny: 0.14, phase: 2.5, radius: 4.5 },
+// Positioned in open whitespace (edges, left-top, middle gap, bottom corners) so cards never cover them
+const HERO_MARKS: FloatingMark[] = [
+  { kind: 'LOST', nx: 0.045, ny: 0.16, size: 28, phase: 0.1, tilt: -0.18, drift: 6 },
+  { kind: 'FOUND', nx: 0.46, ny: 0.13, size: 32, phase: 1.4, tilt: 0.14, drift: 7 },
+  { kind: 'RETURNED', nx: 0.525, ny: 0.56, size: 26, phase: 2.6, tilt: -0.12, drift: 5 },
+  { kind: 'LOST', nx: 0.035, ny: 0.78, size: 24, phase: 3.8, tilt: 0.2, drift: 6 },
+  { kind: 'FOUND', nx: 0.955, ny: 0.22, size: 30, phase: 4.9, tilt: 0.16, drift: 6 },
+  { kind: 'LOST', nx: 0.96, ny: 0.76, size: 26, phase: 2.1, tilt: -0.16, drift: 5 },
+  { kind: 'RETURNED', nx: 0.37, ny: 0.88, size: 22, phase: 5.5, tilt: 0.12, drift: 5 },
+  { kind: 'FOUND', nx: 0.69, ny: 0.08, size: 22, phase: 0.8, tilt: -0.1, drift: 4 },
 ];
 
-const MODE_RGB: Record<'LOST' | 'FOUND' | 'RETURNED', string> = {
-  LOST: '232, 78, 27',
+const BANNER_MARKS: FloatingMark[] = [
+  { kind: 'RETURNED', nx: 0.58, ny: 0.26, size: 32, phase: 0.4, tilt: -0.14, drift: 5 },
+  { kind: 'FOUND', nx: 0.72, ny: 0.72, size: 26, phase: 1.8, tilt: 0.18, drift: 5 },
+  { kind: 'LOST', nx: 0.88, ny: 0.22, size: 28, phase: 3.1, tilt: -0.12, drift: 6 },
+  { kind: 'RETURNED', nx: 0.95, ny: 0.76, size: 22, phase: 4.6, tilt: 0.14, drift: 4 },
+  { kind: 'LOST', nx: 0.48, ny: 0.82, size: 20, phase: 2.3, tilt: -0.18, drift: 4 },
+];
+
+const HERO_MODE_RGB: Record<'LOST' | 'FOUND' | 'RETURNED', string> = {
+  LOST: '201, 61, 16',
   FOUND: '13, 138, 101',
   RETURNED: '20, 56, 184',
 };
 
-const CampusRadarCanvas: React.FC<CampusRadarCanvasProps> = ({ activeMode = 'ALL' }) => {
+const BANNER_MODE_RGB: Record<'LOST' | 'FOUND' | 'RETURNED', string> = {
+  LOST: '244, 196, 48',
+  FOUND: '134, 239, 172',
+  RETURNED: '255, 255, 255',
+};
+
+const CampusRadarCanvas: React.FC<CampusRadarCanvasProps> = ({
+  activeMode = 'ALL',
+  variant = 'hero',
+}) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const modeRef = useRef<CampusRadarMode>(activeMode);
   const pointerRef = useRef<{ x: number; y: number; active: boolean }>({
@@ -59,7 +82,7 @@ const CampusRadarCanvas: React.FC<CampusRadarCanvasProps> = ({ activeMode = 'ALL
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     let width = 1280;
-    let height = 620;
+    let height = variant === 'banner' ? 260 : 620;
     let dpr = Math.min(window.devicePixelRatio || 1, 2);
     let rafId = 0;
     let isVisible = true;
@@ -67,8 +90,8 @@ const CampusRadarCanvas: React.FC<CampusRadarCanvasProps> = ({ activeMode = 'ALL
 
     const resize = () => {
       const rect = canvas.getBoundingClientRect();
-      width = Math.max(320, rect.width || window.innerWidth || 1280);
-      height = Math.max(360, rect.height || 620);
+      width = Math.max(300, rect.width || window.innerWidth || 1280);
+      height = Math.max(180, rect.height || (variant === 'banner' ? 260 : 620));
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
@@ -77,114 +100,145 @@ const CampusRadarCanvas: React.FC<CampusRadarCanvasProps> = ({ activeMode = 'ALL
 
     resize();
 
+    const marks = variant === 'banner' ? BANNER_MARKS : HERO_MARKS;
+    const palette = variant === 'banner' ? BANNER_MODE_RGB : HERO_MODE_RGB;
+
     const drawFrame = (time: number) => {
       if (!ctx) return;
       ctx.clearRect(0, 0, width, height);
 
       const mode = modeRef.current;
-      const cx = width >= 900 ? width * 0.74 : width * 0.5;
-      const cy = width >= 900 ? height * 0.48 : height * 0.74;
-      const maxR = width >= 900 ? Math.min(width * 0.3, 360) : 175;
+      // Place radar center in the visible middle-right gap so its concentric sweeps stay visible around cards
+      const cx =
+        variant === 'banner'
+          ? width * 0.78
+          : width >= 900
+            ? width * 0.56
+            : width * 0.82;
+      const cy = variant === 'banner' ? height * 0.52 : height * 0.44;
+      const maxR =
+        variant === 'banner'
+          ? Math.min(width * 0.24, 210)
+          : width >= 900
+            ? Math.min(width * 0.34, 410)
+            : 185;
+
       const accentRgb =
         mode === 'LOST'
-          ? MODE_RGB.LOST
+          ? palette.LOST
           : mode === 'FOUND'
-            ? MODE_RGB.FOUND
-            : MODE_RGB.RETURNED;
+            ? palette.FOUND
+            : palette.RETURNED;
 
-      // Concentric wayfinding radar rings
       ctx.save();
-      [0.36, 0.64, 0.92].forEach((ratio, idx) => {
+
+      // Concentric radar rings
+      [0.34, 0.64, 0.94].forEach((ratio, idx) => {
         ctx!.beginPath();
         ctx!.strokeStyle =
-          idx === 1
-            ? `rgba(${accentRgb}, 0.16)`
-            : 'rgba(20, 56, 184, 0.10)';
+          variant === 'banner'
+            ? idx === 1
+              ? 'rgba(244, 196, 48, 0.22)'
+              : 'rgba(255, 255, 255, 0.12)'
+            : idx === 1
+              ? `rgba(${accentRgb}, 0.16)`
+              : 'rgba(20, 56, 184, 0.1)';
         ctx!.lineWidth = idx === 1 ? 1.4 : 1;
-        if (idx === 1) ctx!.setLineDash([5, 7]);
+        if (idx === 1) ctx!.setLineDash([5, 8]);
         else ctx!.setLineDash([]);
         ctx!.arc(cx, cy, maxR * ratio, 0, Math.PI * 2);
         ctx!.stroke();
       });
       ctx.setLineDash([]);
 
-      // Subtle crosshair axes
-      ctx.strokeStyle = 'rgba(20, 56, 184, 0.07)';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(cx - maxR, cy);
-      ctx.lineTo(cx + maxR, cy);
-      ctx.moveTo(cx, cy - maxR);
-      ctx.lineTo(cx, cy + maxR);
-      ctx.stroke();
-
       // Rotating radar sweep beam
-      const angle = reducedMotion ? -0.6 : (time * 0.00055) % (Math.PI * 2);
-      const beamSpan = 0.65;
-      const grad = ctx.createRadialGradient(cx, cy, 12, cx, cy, maxR * 0.92);
-      grad.addColorStop(0, `rgba(${accentRgb}, 0.14)`);
-      grad.addColorStop(1, `rgba(${accentRgb}, 0.01)`);
+      const angle = reducedMotion ? -0.55 : (time * 0.0005) % (Math.PI * 2);
+      const beamSpan = 0.62;
+      const grad = ctx.createRadialGradient(cx, cy, 10, cx, cy, maxR * 0.94);
+      grad.addColorStop(
+        0,
+        variant === 'banner' ? 'rgba(244, 196, 48, 0.18)' : `rgba(${accentRgb}, 0.12)`
+      );
+      grad.addColorStop(1, `rgba(${accentRgb}, 0.0)`);
 
       ctx.beginPath();
       ctx.moveTo(cx, cy);
-      ctx.arc(cx, cy, maxR * 0.92, angle - beamSpan, angle);
+      ctx.arc(cx, cy, maxR * 0.94, angle - beamSpan, angle);
       ctx.closePath();
       ctx.fillStyle = grad;
       ctx.fill();
 
-      // Leading sweep ray
       ctx.beginPath();
       ctx.moveTo(cx, cy);
-      ctx.lineTo(cx + Math.cos(angle) * maxR * 0.92, cy + Math.sin(angle) * maxR * 0.92);
-      ctx.strokeStyle = `rgba(${accentRgb}, 0.34)`;
-      ctx.lineWidth = 1.5;
+      ctx.lineTo(
+        cx + Math.cos(angle) * maxR * 0.94,
+        cy + Math.sin(angle) * maxR * 0.94
+      );
+      ctx.strokeStyle =
+        variant === 'banner'
+          ? 'rgba(244, 196, 48, 0.38)'
+          : `rgba(${accentRgb}, 0.28)`;
+      ctx.lineWidth = 1.4;
       ctx.stroke();
 
-      // Campus location pins with soft expanding sonar ping
+      // Floating Question Mark (?) motifs with subtle expanding sonar waves
       const ptr = pointerRef.current;
-      for (const pin of PINS) {
-        const px = pin.nx * width;
-        const py = pin.ny * height;
-        if (width < 768 && px < width * 0.15) continue;
-
-        const emphasized = mode === 'ALL' || mode === pin.kind;
-        const rgb = MODE_RGB[pin.kind];
-        const pulse = reducedMotion
-          ? 0.45
-          : ((time * 0.00045 + pin.phase / (Math.PI * 2)) % 1);
+      for (const m of marks) {
+        if (width < 768 && m.nx > 0.12 && m.nx < 0.82 && variant === 'hero') {
+          continue;
+        }
+        const baseX = m.nx * width;
+        const baseY = m.ny * height;
+        const floatY = reducedMotion ? 0 : Math.sin(time * 0.0014 + m.phase) * m.drift;
+        const floatRot = reducedMotion
+          ? m.tilt
+          : m.tilt + Math.cos(time * 0.001 + m.phase) * 0.07;
 
         let dx = 0;
         let dy = 0;
         if (ptr.active && !reducedMotion) {
-          const ox = ptr.x - px;
-          const oy = ptr.y - py;
+          const ox = ptr.x - baseX;
+          const oy = ptr.y - baseY;
           const d = Math.hypot(ox, oy);
-          if (d > 1 && d < 140) {
-            dx = (ox / d) * (1 - d / 140) * 5;
-            dy = (oy / d) * (1 - d / 140) * 5;
+          if (d > 1 && d < 160) {
+            dx = -(ox / d) * (1 - d / 160) * 8;
+            dy = -(oy / d) * (1 - d / 160) * 8;
           }
         }
 
-        const drawX = px + dx;
-        const drawY = py + dy;
+        const drawX = baseX + dx;
+        const drawY = baseY + floatY + dy;
+        const emphasized = mode === 'ALL' || mode === m.kind;
+        const rgb = palette[m.kind];
+        const pulse = reducedMotion
+          ? 0.4
+          : ((time * 0.0004 + m.phase / (Math.PI * 2)) % 1);
 
-        // Expanding ping ring
+        // Soft sonar ripple around each question mark
         ctx.beginPath();
-        ctx.arc(drawX, drawY, pin.radius + pulse * 22, 0, Math.PI * 2);
-        ctx.strokeStyle = `rgba(${rgb}, ${(1 - pulse) * (emphasized ? 0.42 : 0.16)})`;
-        ctx.lineWidth = 1.4;
+        ctx.arc(drawX, drawY, m.size * 0.45 + pulse * 18, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(${rgb}, ${(1 - pulse) * (emphasized ? 0.3 : 0.12)})`;
+        ctx.lineWidth = 1.25;
         ctx.stroke();
 
-        // Pin core
-        ctx.beginPath();
-        ctx.arc(drawX, drawY, pin.radius, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(${rgb}, ${emphasized ? 0.92 : 0.36})`;
-        ctx.fill();
-
-        ctx.beginPath();
-        ctx.arc(drawX, drawY, pin.radius * 0.42, 0, Math.PI * 2);
-        ctx.fillStyle = '#FFFFFF';
-        ctx.fill();
+        // Draw crisp "?" glyph
+        ctx.save();
+        ctx.translate(drawX, drawY);
+        ctx.rotate(floatRot);
+        ctx.font = `800 ${m.size}px "Bricolage Grotesque", "Archivo", sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = `rgba(${rgb}, ${
+          variant === 'banner'
+            ? emphasized
+              ? 0.34
+              : 0.18
+            : emphasized
+              ? 0.34
+              : 0.16
+        })`;
+        ctx.fillText('?', 0, 1);
+        ctx.restore();
       }
 
       ctx.restore();
@@ -251,10 +305,13 @@ const CampusRadarCanvas: React.FC<CampusRadarCanvasProps> = ({ activeMode = 'ALL
       parent?.removeEventListener('pointermove', handlePointerMove);
       parent?.removeEventListener('pointerleave', handlePointerLeave);
     };
-  }, []);
+  }, [variant]);
 
   return (
-    <div className="cw-hero-radar" aria-hidden="true">
+    <div
+      className={variant === 'banner' ? 'cw-banner-radar' : 'cw-hero-radar'}
+      aria-hidden="true"
+    >
       <canvas ref={canvasRef} className="cw-radar-canvas" />
     </div>
   );

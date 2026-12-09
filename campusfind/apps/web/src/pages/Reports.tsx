@@ -4,6 +4,7 @@ import api from '../services/api';
 import StatusBadge from '../components/StatusBadge';
 import AnimatedSelect from '../components/AnimatedSelect';
 import ReportMedia from '../components/ReportMedia';
+import CampusRadarCanvas from '../components/CampusRadarCanvas';
 import {
   Search, MapPin, X, ChevronLeft, ChevronRight, Calendar,
   FileText, AlertCircle, SlidersHorizontal, ArrowUpRight, RotateCcw
@@ -100,6 +101,7 @@ const Reports: React.FC = () => {
       <div className="cf-section">
         {/* ── CATALOG HEADER ──────────────────────────────────────────────── */}
         <header className="cf-catalog-hero">
+          <CampusRadarCanvas variant="banner" />
           <div className="cf-catalog-hero-copy">
             <div className="cf-eyebrow">
               <span className="cf-eyebrow-dot" />
@@ -115,6 +117,10 @@ const Reports: React.FC = () => {
             </p>
           </div>
           <div className="cf-catalog-counter">
+            <div className="cw-counter-live">
+              <span className="cw-live-dot" aria-hidden="true" />
+              Katalog aktif
+            </div>
             <strong>{reports ? reports.Total : '—'}</strong>
             <span>Laporan Terverifikasi</span>
           </div>
