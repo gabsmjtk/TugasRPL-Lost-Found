@@ -292,7 +292,14 @@ const CampusRadarCanvas: React.FC<CampusRadarCanvasProps> = ({
       observer.observe(canvas);
     }
 
-    window.addEventListener('resize', resize);
+    const handleResize = () => {
+      resize();
+      // In reduced-motion mode the canvas is drawn once, so redraw after its backing
+      // dimensions change instead of leaving a blank canvas after a viewport resize.
+      if (reducedMotion) drawFrame(0);
+    };
+
+    window.addEventListener('resize', handleResize);
     document.addEventListener('visibilitychange', handleVisibility);
     parent?.addEventListener('pointermove', handlePointerMove, { passive: true });
     parent?.addEventListener('pointerleave', handlePointerLeave);
@@ -300,7 +307,7 @@ const CampusRadarCanvas: React.FC<CampusRadarCanvasProps> = ({
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId);
       observer?.disconnect();
-      window.removeEventListener('resize', resize);
+      window.removeEventListener('resize', handleResize);
       document.removeEventListener('visibilitychange', handleVisibility);
       parent?.removeEventListener('pointermove', handlePointerMove);
       parent?.removeEventListener('pointerleave', handlePointerLeave);
