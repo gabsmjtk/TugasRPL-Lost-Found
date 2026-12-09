@@ -20,7 +20,7 @@ const ProtectedRoute = ({ children, requireAdmin }: { children: React.ReactNode;
   if (isLoading) {
     return (
       <div className="flex justify-center items-center py-24">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-emerald-500"></div>
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#6AA7FF]"></div>
       </div>
     );
   }
@@ -100,8 +100,14 @@ function App() {
             <div className="cf-footer-grid">
               <div className="cf-footer-brand-col">
                 <Link to="/" className="cf-footer-brand">
-                  <span className="cf-footer-mark">C.</span>
-                  <span className="cf-footer-wordmark">Campus<span>Find</span></span>
+                  <span className="cf-footer-mark" aria-hidden="true">
+                    <svg width="26" height="26" viewBox="0 0 36 36" fill="none">
+                      <circle cx="15" cy="19" r="9.5" stroke="#E7E8E2" strokeWidth="1.6" />
+                      <circle cx="23.5" cy="12" r="5" stroke="#6AA7FF" strokeWidth="1.5" />
+                      <circle cx="11.5" cy="11" r="2.2" fill="#FF6B6B" />
+                    </svg>
+                  </span>
+                  <span className="cf-footer-wordmark">Campus<span>Find</span>°</span>
                 </Link>
                 <p className="cf-footer-tagline">
                   Platform kehilangan &amp; penemuan barang resmi untuk komunitas kampus.
@@ -114,6 +120,7 @@ function App() {
                 <ul>
                   <li><Link to="/">Beranda</Link></li>
                   <li><Link to="/reports">Katalog Laporan</Link></li>
+                  <li><Link to="/activities">Aktivitas Komunitas</Link></li>
                   <li><Link to="/reports?Type=LOST">Barang Hilang</Link></li>
                   <li><Link to="/reports?Type=FOUND">Barang Ditemukan</Link></li>
                 </ul>

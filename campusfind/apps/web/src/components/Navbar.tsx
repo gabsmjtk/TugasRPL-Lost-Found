@@ -31,9 +31,16 @@ const Navbar: React.FC = () => {
     <nav aria-label="Navigasi utama" className="cf-nav">
       <div className="cf-nav-inner">
         <Link to="/" onClick={() => setMobileOpen(false)} className="cf-brand">
-          <span className="cf-brand-mark">C.</span>
+          <span className="cf-brand-mark" aria-hidden="true">
+            <svg width="34" height="34" viewBox="0 0 36 36" fill="none">
+              <circle cx="15" cy="19" r="9.5" stroke="#E7E8E2" strokeWidth="1.5" />
+              <circle cx="23.5" cy="12" r="5" stroke="#6AA7FF" strokeWidth="1.4" />
+              <circle cx="11.5" cy="11" r="2.2" fill="#FF6B6B" />
+              <circle cx="26.5" cy="24" r="1.8" fill="#E7E8E2" />
+            </svg>
+          </span>
           <span className="cf-brand-text">
-            <span className="cf-brand-name">Campus<span>Find</span></span>
+            <span className="cf-brand-name">Campus<span>Find</span>°</span>
             <span className="cf-brand-sub">Lost &amp; Found</span>
           </span>
         </Link>
@@ -135,7 +142,7 @@ const Navbar: React.FC = () => {
             ))}
 
             {user ? (
-              <div className="flex items-center justify-between gap-3 border-t border-[#152C27]/10 pt-3 mt-2">
+              <div className="flex items-center justify-between gap-3 border-t border-[#E7E8E2]/12 pt-3 mt-2">
                 <div className="flex min-w-0 items-center gap-3 px-1">
                   <span className="cf-user-avatar">{initials}</span>
                   <span className="min-w-0">
@@ -146,17 +153,17 @@ const Navbar: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="!w-auto shrink-0 !px-3.5 text-[#B84330] hover:!bg-[#FFF0EC]"
+                  className="!w-auto shrink-0 !px-3.5 text-[#FF8B8B] hover:!bg-[#FF6B6B]/15"
                 >
                   <LogOut size={16} /> Keluar
                 </button>
               </div>
             ) : (
-              <div className="grid grid-cols-2 gap-2.5 border-t border-[#152C27]/10 pt-3 mt-2">
+              <div className="grid grid-cols-2 gap-2.5 border-t border-[#E7E8E2]/12 pt-3 mt-2">
                 <Link
                   to="/login"
                   onClick={() => setMobileOpen(false)}
-                  className="justify-center border border-[#152C27]/15 !bg-white"
+                  className="justify-center border border-[#E7E8E2]/22 !bg-[#151C1A] !text-[#E7E8E2]"
                 >
                   Masuk
                 </Link>

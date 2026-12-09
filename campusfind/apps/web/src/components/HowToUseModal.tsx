@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useRef, useState } from 'react';
+﻿import React, { useEffect, useId, useRef, useState } from 'react';
 import {
   X,
   BookOpen,
@@ -312,7 +312,7 @@ const HowToUseModal: React.FC<HowToUseModalProps> = ({
                     <li>Tambahkan catatan jika diperlukan.</li>
                   </ul>
                   <div className="cf-guide-outcome">
-                    <CheckCircle2 size={15} className="shrink-0 mt-0.5 text-[#2B501C]" />
+                    <CheckCircle2 size={15} className="shrink-0 mt-0.5 text-[#8CC0FF]" />
                     <span>
                       Setelah pencatatan berhasil, status laporan berubah menjadi{' '}
                       <span className="cf-guide-code">RETURNED</span> dan status klaim menjadi{' '}

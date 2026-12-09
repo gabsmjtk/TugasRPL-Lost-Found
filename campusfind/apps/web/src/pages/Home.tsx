@@ -79,13 +79,14 @@ const Home: React.FC = () => {
       <section className="cf-hero">
         <div className="cf-hero-inner">
           <div>
-            <div className="cf-eyebrow">
-              <span className="cf-eyebrow-dot" />
-              Platform Kehilangan &amp; Temuan Kampus
-            </div>
             <h1>
               Barang hilang di kampus?<br />
-              Bantu temukan <em>pulangnya.</em>
+              Bantu temukan <em>pulangnya</em>
+              <span className="grg-title-dots" aria-hidden="true">
+                <span className="grg-dot red" />
+                <span className="grg-dot blue" />
+                <span className="grg-dot clear" />
+              </span>
             </h1>
             <p className="cf-hero-copy">
               Satu ruang terverifikasi bagi sivitas akademika untuk melaporkan, mencari,

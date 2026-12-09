@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+﻿import React, { useEffect, useState, useCallback } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import api from '../services/api';
 import StatusBadge from '../components/StatusBadge';
@@ -122,7 +122,7 @@ const Reports: React.FC = () => {
 
         {/* ── SEARCH & FILTER WORKSPACE ───────────────────────────────────── */}
         <section className="cf-filter-panel" aria-label="Pencarian dan filter laporan">
-          <div className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.1em] text-[#5C6B63]">
+          <div className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.1em] text-[#B6BBB7]">
             <SlidersHorizontal size={14} /> Pencarian &amp; Filter
           </div>
 
@@ -245,7 +245,7 @@ const Reports: React.FC = () => {
               <button
                 type="button"
                 onClick={clearFilters}
-                className="text-xs font-bold text-[#B84330] hover:underline bg-transparent border-0 cursor-pointer px-1"
+                className="text-xs font-bold text-[#FF8B8B] hover:underline bg-transparent border-0 cursor-pointer px-1"
               >
                 Reset semua
               </button>
@@ -273,7 +273,7 @@ const Reports: React.FC = () => {
         {/* ── STATES & GALLERY GRID ───────────────────────────────────────── */}
         {error ? (
           <div className="cf-catalog-empty">
-            <div className="cf-catalog-empty-icon !bg-[#FFF0EC] !text-[#C84332]">
+            <div className="cf-catalog-empty-icon !bg-[#FF6B6B]/15 !text-[#FF8B8B]">
               <AlertCircle size={28} />
             </div>
             <h3>Belum berhasil memuat laporan</h3>

@@ -1,4 +1,4 @@
-:root {
+﻿:root {
   --cf-forest-deep: #102820;
   --cf-ink: #152C27;
   --cf-forest: #1C4236;
@@ -22,7 +22,7 @@ html { background: var(--cf-paper); }
 body {
   background: var(--cf-paper);
   color: var(--cf-ink);
-  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
 }
 ::selection { color: var(--cf-forest-deep); background: var(--cf-lime); }
 
@@ -387,7 +387,7 @@ body {
   letter-spacing: -0.03em;
 }
 .cf-hero h1 em {
-  font-family: 'Instrument Serif', Georgia, serif;
+  font-family: 'Quicksand', 'Nunito', sans-serif;
   font-style: italic;
   font-weight: 400;
   color: var(--cf-lime);
@@ -932,7 +932,7 @@ body {
   letter-spacing: -0.035em;
 }
 .cf-section-title em {
-  font-family: 'Instrument Serif', Georgia, serif;
+  font-family: 'Quicksand', 'Nunito', sans-serif;
   font-style: italic;
   font-weight: 400;
   letter-spacing: 0;
@@ -1157,7 +1157,7 @@ body {
   border-bottom: 1px solid var(--cf-line);
 }
 .cf-step-number {
-  font-family: 'Instrument Serif', Georgia, serif;
+  font-family: 'Quicksand', 'Nunito', sans-serif;
   font-size: 38px;
   line-height: 1;
   color: var(--cf-forest-deep);
@@ -1218,7 +1218,7 @@ body {
   line-height: 1.12;
 }
 .cf-bottom-cta h2 em {
-  font-family: 'Instrument Serif', Georgia, serif;
+  font-family: 'Quicksand', 'Nunito', sans-serif;
   font-style: italic;
   font-weight: 400;
   color: var(--cf-lime);
@@ -1276,7 +1276,7 @@ body {
   color: #FFFFFF;
 }
 .cf-catalog-hero h1 em {
-  font-family: 'Instrument Serif', Georgia, serif;
+  font-family: 'Quicksand', 'Nunito', sans-serif;
   font-style: italic;
   font-weight: 400;
   color: var(--cf-lime);
@@ -1475,7 +1475,7 @@ body {
   border-radius: 11px;
   background: #FFFFFF;
   color: var(--cf-forest-deep);
-  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-family: 'Nunito', sans-serif;
   font-size: 13px;
   font-weight: 700;
   line-height: 1.3;
@@ -1725,7 +1725,7 @@ body {
   color: #FFFFFF;
 }
 .cf-auth-aside h1 em {
-  font-family: 'Instrument Serif', Georgia, serif;
+  font-family: 'Quicksand', 'Nunito', sans-serif;
   font-style: italic;
   font-weight: 400;
   color: var(--cf-lime);
@@ -1945,7 +1945,7 @@ body {
   line-height: 1.08;
 }
 .cf-form-banner h1 em {
-  font-family: 'Instrument Serif', Georgia, serif;
+  font-family: 'Quicksand', 'Nunito', sans-serif;
   font-style: italic;
   font-weight: 400;
   color: var(--cf-lime);
@@ -3109,7 +3109,7 @@ body {
   color: var(--cf-forest-deep);
 }
 .cf-guide-title em {
-  font-family: 'Instrument Serif', Georgia, serif;
+  font-family: 'Quicksand', 'Nunito', sans-serif;
   font-style: italic;
   font-weight: 400;
   color: #2B501C;
@@ -3174,7 +3174,7 @@ body {
   border-radius: 12px;
   background: var(--cf-forest-deep);
   color: var(--cf-lime);
-  font-family: 'Instrument Serif', Georgia, serif;
+  font-family: 'Quicksand', 'Nunito', sans-serif;
   font-style: italic;
   font-size: 19px;
   line-height: 1;

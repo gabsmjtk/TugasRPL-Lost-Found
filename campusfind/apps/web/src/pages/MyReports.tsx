@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+﻿import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../services/api';
 import StatusBadge from '../components/StatusBadge';
@@ -51,7 +51,7 @@ const MyReports: React.FC = () => {
         </div>
         <div className="relative z-10 flex flex-col items-start sm:items-end gap-3">
           <div className="text-left sm:text-right">
-            <strong className="block text-3xl font-extrabold text-[#D8FF69] leading-none">
+            <strong className="block text-3xl font-extrabold text-[#6AA7FF] leading-none">
               {loading ? '—' : reports.length}
             </strong>
             <span className="block text-[11px] font-bold uppercase tracking-widest text-white/65 mt-1">
@@ -79,7 +79,7 @@ const MyReports: React.FC = () => {
         </div>
       ) : error ? (
         <div className="cf-catalog-empty">
-          <div className="cf-catalog-empty-icon !bg-[#FFF0EC] !text-[#C84332]">
+          <div className="cf-catalog-empty-icon !bg-[#FF6B6B]/15 !text-[#FF8B8B]">
             <AlertCircle size={28} />
           </div>
           <h3>Terjadi Kesalahan</h3>
@@ -114,28 +114,28 @@ const MyReports: React.FC = () => {
                     <span
                       className={`text-[11px] font-extrabold uppercase tracking-wide px-2.5 py-0.5 rounded-full border ${
                         r.Type === 'LOST'
-                          ? 'bg-[#FFF0EC] text-[#B84330] border-[#F5C6BF]'
-                          : 'bg-[#EEF6DC] text-[#2B501C] border-[#D5E6B1]'
+                          ? 'bg-[#FF6B6B]/14 text-[#FF8B8B] border-[#FF6B6B]/40'
+                          : 'bg-[#6AA7FF]/14 text-[#8CC0FF] border-[#6AA7FF]/35'
                       }`}
                     >
                       {r.Type === 'LOST' ? 'Hilang' : 'Ditemukan'}
                     </span>
                     <StatusBadge status={r.Status} size="sm" />
                   </div>
-                  <h3 className="font-extrabold text-[#102820] text-[17px] leading-snug line-clamp-1 mb-2.5 tracking-tight">
+                  <h3 className="font-extrabold text-[#E7E8E2] text-[17px] leading-snug line-clamp-1 mb-2.5 tracking-tight">
                     {r.Title}
                   </h3>
-                  <div className="space-y-1.5 text-xs font-medium text-[#5C6B63]">
+                  <div className="space-y-1.5 text-xs font-medium text-[#B6BBB7]">
                     <div className="flex items-center gap-1.5">
-                      <Tag size={13} className="shrink-0 text-[#486E34]" />
+                      <Tag size={13} className="shrink-0 text-[#8DA38D]" />
                       <span className="truncate">{r.CategoryName}</span>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <MapPin size={13} className="shrink-0 text-[#486E34]" />
+                      <MapPin size={13} className="shrink-0 text-[#8DA38D]" />
                       <span className="truncate">{r.Location}</span>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <Calendar size={13} className="shrink-0 text-[#7B8880]" />
+                      <Calendar size={13} className="shrink-0 text-[#96A39B]" />
                       <span>{new Date(r.EventAt).toLocaleDateString('id-ID')}</span>
                     </div>
                   </div>

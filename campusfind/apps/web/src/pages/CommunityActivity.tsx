@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+﻿import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../services/api';
 import {
@@ -55,12 +55,12 @@ const CommunityActivity: React.FC = () => {
 
   const getIcon = (cat: PublicActivityItem['Category']) => {
     if (cat === 'ITEM_RETURNED') {
-      return { Icon: CheckCircle2, bg: 'bg-[#EEF6DC] text-[#2B501C]' };
+      return { Icon: CheckCircle2, bg: 'bg-[#6AA7FF]/14 text-[#8CC0FF]' };
     }
     if (cat === 'FINDING_REPORTED') {
-      return { Icon: PackageCheck, bg: 'bg-[#FFF0EC] text-[#B84330]' };
+      return { Icon: PackageCheck, bg: 'bg-[#FF6B6B]/14 text-[#FF8B8B]' };
     }
-    return { Icon: ShieldCheck, bg: 'bg-[#E9F0EC] text-[#102820]' };
+    return { Icon: ShieldCheck, bg: 'bg-[#151C1A] text-[#E7E8E2]' };
   };
 
   return (
@@ -126,17 +126,17 @@ const CommunityActivity: React.FC = () => {
             ))}
           </div>
         ) : items.length === 0 ? (
-          <div className="p-12 text-center text-sm text-[#7B8880]">
+          <div className="p-12 text-center text-sm text-[#96A39B]">
             Belum ada aktivitas publik yang tercatat untuk kategori ini.
           </div>
         ) : (
-          <div className="divide-y divide-[#152C27]/10">
+          <div className="divide-y divide-[#E7E8E2]/10">
             {items.map((item) => {
               const { Icon, bg } = getIcon(item.Category);
               return (
                 <article
                   key={item.Id}
-                  className="flex flex-wrap items-start justify-between gap-4 px-6 py-4 hover:bg-[#FAFBF8] transition-colors"
+                  className="flex flex-wrap items-start justify-between gap-4 px-6 py-4 hover:bg-[#2D3935] transition-colors"
                 >
                   <div className="flex items-start gap-3.5 min-w-0 flex-1">
                     <span
@@ -146,11 +146,11 @@ const CommunityActivity: React.FC = () => {
                       <Icon size={18} />
                     </span>
                     <div className="min-w-0">
-                      <h3 className="m-0 text-sm font-extrabold text-[#102820]">{item.Title}</h3>
-                      <p className="m-0 mt-1 text-xs leading-relaxed text-[#3D4E47]">
+                      <h3 className="m-0 text-sm font-extrabold text-[#E7E8E2]">{item.Title}</h3>
+                      <p className="m-0 mt-1 text-xs leading-relaxed text-[#B6BBB7]">
                         {item.Message}
                       </p>
-                      <span className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-semibold text-[#7B8880]">
+                      <span className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-semibold text-[#96A39B]">
                         <Clock size={11} />
                         {new Date(item.CreatedAt).toLocaleString('id-ID', {
                           day: '2-digit',
@@ -166,7 +166,7 @@ const CommunityActivity: React.FC = () => {
                   {item.ReportId && (
                     <Link
                       to={`/reports/${item.ReportId}`}
-                      className="inline-flex items-center gap-1 text-xs font-bold text-[#102820] bg-[#F6F5EF] border border-[#152C27]/12 px-3 py-1.5 rounded-lg no-underline hover:bg-[#EEF6DC] shrink-0"
+                      className="inline-flex items-center gap-1 text-xs font-bold text-[#E7E8E2] bg-[#151C1A] border border-[#E7E8E2]/12 px-3 py-1.5 rounded-lg no-underline hover:bg-[#6AA7FF]/22 shrink-0"
                     >
                       Lihat Laporan <ArrowUpRight size={13} />
                     </Link>

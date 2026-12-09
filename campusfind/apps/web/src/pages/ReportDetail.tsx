@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+﻿import React, { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import { getImageUrl } from '../utils/imageUrl';
@@ -222,7 +222,7 @@ const ReportDetail: React.FC = () => {
     return (
       <div className="cf-detail-page">
         <div className="cf-catalog-empty max-w-xl mx-auto my-8">
-          <div className="cf-catalog-empty-icon !bg-[#FFF0EC] !text-[#C84332]">
+          <div className="cf-catalog-empty-icon !bg-[#FF6B6B]/15 !text-[#FF8B8B]">
             <AlertCircle size={28} />
           </div>
           <h3>Laporan tidak tersedia</h3>
@@ -251,7 +251,7 @@ const ReportDetail: React.FC = () => {
       {flashSuccess && (
         <div className="cf-flash-success mb-5" role="status" aria-live="polite">
           <div className="flex items-center gap-2.5 min-w-0">
-            <CheckCircle2 size={18} className="shrink-0 text-[#2B501C]" aria-hidden="true" />
+            <CheckCircle2 size={18} className="shrink-0 text-[#8CC0FF]" aria-hidden="true" />
             <span>{flashSuccess}</span>
           </div>
           <button
@@ -317,7 +317,7 @@ const ReportDetail: React.FC = () => {
                   {report.Type === 'LOST' ? 'Barang Hilang' : 'Barang Ditemukan'}
                 </span>
               </div>
-              <div className="px-5 py-3 bg-[#FAFBF8] border-t border-[#152C27]/10 text-xs font-medium text-[#5C6B63]">
+              <div className="px-5 py-3 bg-[#151C1A] border-t border-[#E7E8E2]/12 text-xs font-medium text-[#B6BBB7]">
                 Laporan ini belum melampirkan foto asli. Gambar di atas merupakan ilustrasi berdasarkan jenis barang, bukan foto bukti.
               </div>
             </div>
@@ -329,8 +329,8 @@ const ReportDetail: React.FC = () => {
               <span
                 className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wide ${
                   report.Type === 'LOST'
-                    ? 'bg-[#FFF0EC] text-[#B84330] border border-[#F5C6BF]'
-                    : 'bg-[#EEF6DC] text-[#2B501C] border border-[#D5E6B1]'
+                    ? 'bg-[#FF6B6B]/14 text-[#FF8B8B] border border-[#FF6B6B]/40'
+                    : 'bg-[#6AA7FF]/14 text-[#8CC0FF] border border-[#6AA7FF]/35'
                 }`}
               >
                 {report.Type === 'LOST' ? 'Barang Hilang' : 'Barang Ditemukan'}
@@ -396,28 +396,28 @@ const ReportDetail: React.FC = () => {
               )}
             </div>
 
-            <div className="pt-2 border-t border-[#152C27]/10">
-              <h2 className="text-xs font-extrabold uppercase tracking-[0.1em] text-[#486E34] mt-5 mb-3">
+            <div className="pt-2 border-t border-[#E7E8E2]/12">
+              <h2 className="text-xs font-extrabold uppercase tracking-[0.1em] text-[#8DA38D] mt-5 mb-3">
                 Deskripsi Barang
               </h2>
-              <p className="text-[15px] text-[#35463E] leading-relaxed whitespace-pre-line m-0">
+              <p className="text-[15px] text-[#B6BBB7] leading-relaxed whitespace-pre-line m-0">
                 {report.Description}
               </p>
             </div>
 
             {report.ModeratorNote && (
-              <div className="mt-6 rounded-2xl bg-[#EEF6DC] border border-[#D5E6B1] p-4 flex items-start gap-3">
-                <ShieldCheck size={18} className="text-[#2B501C] shrink-0 mt-0.5" />
+              <div className="mt-6 rounded-2xl bg-[#6AA7FF]/14 border border-[#6AA7FF]/35 p-4 flex items-start gap-3">
+                <ShieldCheck size={18} className="text-[#8CC0FF] shrink-0 mt-0.5" />
                 <div>
-                  <div className="text-xs font-extrabold uppercase tracking-wider text-[#2B501C] mb-1">
+                  <div className="text-xs font-extrabold uppercase tracking-wider text-[#8CC0FF] mb-1">
                     Catatan Moderator Kampus
                   </div>
-                  <p className="text-sm text-[#345424] m-0 leading-relaxed">{report.ModeratorNote}</p>
+                  <p className="text-sm text-[#8CC0FF] m-0 leading-relaxed">{report.ModeratorNote}</p>
                 </div>
               </div>
             )}
 
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-medium text-[#7B8880] mt-7 pt-5 border-t border-[#152C27]/10">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-medium text-[#96A39B] mt-7 pt-5 border-t border-[#E7E8E2]/12">
               <span>Dibuat: {new Date(report.CreatedAt).toLocaleDateString('id-ID', { dateStyle: 'long' })}</span>
               <span>·</span>
               <span>Diperbarui: {new Date(report.UpdatedAt).toLocaleDateString('id-ID', { dateStyle: 'long' })}</span>
@@ -478,9 +478,9 @@ const ReportDetail: React.FC = () => {
             )}
 
             {!user && (
-              <div className="rounded-xl bg-[#F6F5EF] border border-[#152C27]/10 p-4 text-center">
-                <p className="text-sm text-[#5C6B63] m-0 leading-relaxed">
-                  <Link to="/login" className="text-[#102820] font-extrabold underline decoration-[#D8FF69] decoration-2 underline-offset-4">
+              <div className="rounded-xl bg-[#151C1A] border border-[#E7E8E2]/12 p-4 text-center">
+                <p className="text-sm text-[#B6BBB7] m-0 leading-relaxed">
+                  <Link to="/login" className="text-[#E7E8E2] font-extrabold underline decoration-[#6AA7FF] decoration-2 underline-offset-4">
                     Masuk ke akun Anda
                   </Link>{' '}
                   untuk mengajukan klaim kepemilikan atau mengelola laporan.
@@ -495,14 +495,14 @@ const ReportDetail: React.FC = () => {
                     <Pencil size={14} /> Edit
                   </Link>
                 )}
-                <span className="flex-1 min-h-[42px] inline-flex items-center justify-center rounded-xl bg-[#F6F5EF] border border-[#152C27]/10 text-xs font-bold text-[#5C6B63]">
+                <span className="flex-1 min-h-[42px] inline-flex items-center justify-center rounded-xl bg-[#151C1A] border border-[#E7E8E2]/12 text-xs font-bold text-[#B6BBB7]">
                   Laporan Anda
                 </span>
               </div>
             )}
 
             {user && !isOwner && !canClaim && !canSubmitFinding && !claimSuccess && !findingSuccess && (
-              <p className="text-xs text-[#7B8880] m-0 leading-relaxed">
+              <p className="text-xs text-[#96A39B] m-0 leading-relaxed">
                 {report.Type === 'LOST'
                   ? 'Pengajuan penemuan hanya tersedia untuk laporan barang hilang yang sudah disetujui dan masih aktif.'
                   : 'Klaim hanya tersedia untuk laporan barang ditemukan yang berstatus aktif.'}
@@ -512,21 +512,21 @@ const ReportDetail: React.FC = () => {
 
           {/* Finding Submission Drawer Card ("Saya Menemukan Barang Ini") */}
           {showFindingForm && canSubmitFinding && (
-            <div className="cf-sidebar-card !border-[#102820]/25">
+            <div className="cf-sidebar-card !border-[#6AA7FF]/35">
               <div className="flex items-center justify-between mb-3">
                 <h3 className="!m-0">Laporkan Penemuan Barang</h3>
                 <button
                   type="button"
                   onClick={() => setShowFindingForm(false)}
                   aria-label="Tutup form penemuan"
-                  className="w-8 h-8 rounded-full grid place-items-center bg-[#F6F5EF] text-[#5C6B63] hover:text-[#102820] border-0 cursor-pointer"
+                  className="w-8 h-8 rounded-full grid place-items-center bg-[#151C1A] text-[#B6BBB7] hover:text-[#E7E8E2] border-0 cursor-pointer"
                 >
                   <X size={16} />
                 </button>
               </div>
 
-              <div className="rounded-xl bg-[#F6F5EF] border border-[#152C27]/10 px-3.5 py-2.5 text-[11.5px] leading-relaxed text-[#3D4E47] mb-4">
-                <strong className="text-[#102820]">Privasi Terjaga:</strong> Kontak penemu, lokasi
+              <div className="rounded-xl bg-[#151C1A] border border-[#E7E8E2]/12 px-3.5 py-2.5 text-[11.5px] leading-relaxed text-[#B6BBB7] mb-4">
+                <strong className="text-[#E7E8E2]">Privasi Terjaga:</strong> Kontak penemu, lokasi
                 detail, dan foto bukti hanya dilihat oleh Administrator kampus untuk proses
                 verifikasi.
               </div>
@@ -608,19 +608,19 @@ const ReportDetail: React.FC = () => {
                     type="file"
                     accept="image/jpeg,image/png,image/webp"
                     onChange={handleFindingPhotoChange}
-                    className="block w-full text-xs text-[#5C6B63] file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-[#F6F5EF] file:text-[#102820] hover:file:bg-[#E9EDE3]"
+                    className="block w-full text-xs text-[#B6BBB7] file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-[#151C1A] file:text-[#E7E8E2] hover:file:bg-[#151C1A]"
                   />
                   {findingPhoto && (
-                    <div className="mt-2 flex items-center justify-between gap-2 rounded-xl bg-[#FAFBF8] border border-[#152C27]/12 px-3 py-2 text-xs">
-                      <span className="inline-flex items-center gap-1.5 truncate font-semibold text-[#102820]">
-                        <Upload size={13} className="shrink-0 text-[#486E34]" />
+                    <div className="mt-2 flex items-center justify-between gap-2 rounded-xl bg-[#151C1A] border border-[#E7E8E2]/12 px-3 py-2 text-xs">
+                      <span className="inline-flex items-center gap-1.5 truncate font-semibold text-[#E7E8E2]">
+                        <Upload size={13} className="shrink-0 text-[#8DA38D]" />
                         {findingPhoto.name}
                       </span>
                       <button
                         type="button"
                         onClick={clearFindingPhoto}
                         aria-label="Hapus foto temuan"
-                        className="text-[#B84330] bg-transparent border-0 cursor-pointer p-0.5"
+                        className="text-[#FF8B8B] bg-transparent border-0 cursor-pointer p-0.5"
                       >
                         <X size={14} />
                       </button>
@@ -663,14 +663,14 @@ const ReportDetail: React.FC = () => {
 
           {/* Claim Form Drawer Card */}
           {showClaimForm && (
-            <div className="cf-sidebar-card !border-[#102820]/25">
+            <div className="cf-sidebar-card !border-[#6AA7FF]/35">
               <div className="flex items-center justify-between mb-4">
                 <h3 className="!m-0">Form Klaim Kepemilikan</h3>
                 <button
                   type="button"
                   onClick={() => setShowClaimForm(false)}
                   aria-label="Tutup form klaim"
-                  className="w-8 h-8 rounded-full grid place-items-center bg-[#F6F5EF] text-[#5C6B63] hover:text-[#102820] border-0 cursor-pointer"
+                  className="w-8 h-8 rounded-full grid place-items-center bg-[#151C1A] text-[#B6BBB7] hover:text-[#E7E8E2] border-0 cursor-pointer"
                 >
                   <X size={16} />
                 </button>
@@ -733,7 +733,7 @@ const ReportDetail: React.FC = () => {
           {report.SimilarReports.length > 0 && (
             <div className="cf-sidebar-card">
               <div className="flex items-center gap-2 mb-4">
-                <Sparkles size={16} className="text-[#486E34]" />
+                <Sparkles size={16} className="text-[#8DA38D]" />
                 <h3 className="!m-0">
                   {report.Type === 'LOST' ? 'Temuan Serupa' : 'Laporan Hilang Serupa'}
                 </h3>
@@ -742,13 +742,13 @@ const ReportDetail: React.FC = () => {
                 {report.SimilarReports.map(s => (
                   <Link key={s.Id} to={`/reports/${s.Id}`} className="cf-similar-item">
                     <div className="min-w-0">
-                      <div className="text-sm font-bold text-[#102820] line-clamp-1">{s.Title}</div>
-                      <div className="text-xs text-[#5C6B63] mt-1 flex items-center gap-1">
-                        <MapPin size={12} className="shrink-0 text-[#486E34]" />
+                      <div className="text-sm font-bold text-[#E7E8E2] line-clamp-1">{s.Title}</div>
+                      <div className="text-xs text-[#B6BBB7] mt-1 flex items-center gap-1">
+                        <MapPin size={12} className="shrink-0 text-[#8DA38D]" />
                         <span className="truncate">{s.Location}</span>
                       </div>
                     </div>
-                    <ArrowUpRight size={16} className="shrink-0 text-[#7B8880]" />
+                    <ArrowUpRight size={16} className="shrink-0 text-[#96A39B]" />
                   </Link>
                 ))}
               </div>

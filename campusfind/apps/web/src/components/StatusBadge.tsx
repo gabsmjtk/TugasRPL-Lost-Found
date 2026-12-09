@@ -1,17 +1,17 @@
 import React from 'react';
 
 const STATUS_MAP: Record<string, { label: string; dot: string; classes: string }> = {
-  PENDING:   { label: 'Menunggu',     dot: 'bg-amber-500',   classes: 'bg-[#FDF6E3] text-[#8A5A00] border-[#EFE0B4]' },
-  OPEN:      { label: 'Aktif',        dot: 'bg-[#2E7D5B]',   classes: 'bg-[#EAF4EE] text-[#144733] border-[#CBE3D5]' },
-  MATCHED:   { label: 'Cocok',        dot: 'bg-[#1D5B6E]',   classes: 'bg-[#E6F2F5] text-[#144656] border-[#C4DFE6]' },
-  CLAIMED:   { label: 'Diklaim',      dot: 'bg-[#D95B43]',   classes: 'bg-[#FFF0EC] text-[#9E3522] border-[#FAD5CB]' },
-  RETURNED:  { label: 'Dikembalikan', dot: 'bg-[#3D6E29]',   classes: 'bg-[#EEF6DC] text-[#2B501C] border-[#D5E6B1]' },
-  REJECTED:  { label: 'Ditolak',      dot: 'bg-[#C84332]',   classes: 'bg-[#FDECE9] text-[#8E261A] border-[#F5C6BF]' },
-  ARCHIVED:  { label: 'Diarsipkan',   dot: 'bg-[#7A8780]',   classes: 'bg-[#EFF1EC] text-[#4E5C55] border-[#DCE1D7]' },
+  PENDING:   { label: 'Menunggu',     dot: 'bg-[#F5C469]', classes: 'bg-[#F5C469]/15 text-[#F8D895] border-[#F5C469]/35' },
+  OPEN:      { label: 'Aktif',        dot: 'bg-[#6AA7FF]', classes: 'bg-[#6AA7FF]/15 text-[#A7CCFF] border-[#6AA7FF]/35' },
+  MATCHED:   { label: 'Cocok',        dot: 'bg-[#C4B8FF]', classes: 'bg-[#C4B8FF]/15 text-[#DED7FF] border-[#C4B8FF]/35' },
+  CLAIMED:   { label: 'Diklaim',      dot: 'bg-[#FF8E72]', classes: 'bg-[#FF8E72]/15 text-[#FFC0AE] border-[#FF8E72]/35' },
+  RETURNED:  { label: 'Dikembalikan', dot: 'bg-[#8DA38D]', classes: 'bg-[#8DA38D]/20 text-[#DCE7DC] border-[#8DA38D]/40' },
+  REJECTED:  { label: 'Ditolak',      dot: 'bg-[#FF6B6B]', classes: 'bg-[#FF6B6B]/16 text-[#FFB8B8] border-[#FF6B6B]/40' },
+  ARCHIVED:  { label: 'Diarsipkan',   dot: 'bg-[#B6BBB7]', classes: 'bg-[#B6BBB7]/14 text-[#D6DAD7] border-[#B6BBB7]/30' },
   // Claim statuses
-  APPROVED:  { label: 'Disetujui',    dot: 'bg-[#3D6E29]',   classes: 'bg-[#EEF6DC] text-[#2B501C] border-[#D5E6B1]' },
-  CANCELLED: { label: 'Dibatalkan',   dot: 'bg-[#7A8780]',   classes: 'bg-[#EFF1EC] text-[#4E5C55] border-[#DCE1D7]' },
-  COMPLETED: { label: 'Selesai',      dot: 'bg-[#1D6B5E]',   classes: 'bg-[#E5F4F1] text-[#134D43] border-[#C0E2DC]' },
+  APPROVED:  { label: 'Disetujui',    dot: 'bg-[#8DA38D]', classes: 'bg-[#8DA38D]/20 text-[#DCE7DC] border-[#8DA38D]/40' },
+  CANCELLED: { label: 'Dibatalkan',   dot: 'bg-[#B6BBB7]', classes: 'bg-[#B6BBB7]/14 text-[#D6DAD7] border-[#B6BBB7]/30' },
+  COMPLETED: { label: 'Selesai',      dot: 'bg-[#6AA7FF]', classes: 'bg-[#6AA7FF]/16 text-[#B7D5FF] border-[#6AA7FF]/38' },
 };
 
 interface StatusBadgeProps {
@@ -22,8 +22,8 @@ interface StatusBadgeProps {
 const StatusBadge: React.FC<StatusBadgeProps> = ({ status, size = 'md' }) => {
   const config = STATUS_MAP[status] ?? {
     label: status,
-    dot: 'bg-[#7A8780]',
-    classes: 'bg-[#EFF1EC] text-[#4E5C55] border-[#DCE1D7]',
+    dot: 'bg-[#B6BBB7]',
+    classes: 'bg-[#B6BBB7]/14 text-[#D6DAD7] border-[#B6BBB7]/30',
   };
   const sizeClass = size === 'sm' ? 'text-[11px] px-2.5 py-0.5 gap-1.5' : 'text-xs px-3 py-1 gap-1.5';
   return (

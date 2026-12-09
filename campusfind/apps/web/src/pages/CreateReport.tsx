@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+﻿import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import api from '../services/api';
 import { validateImageFile } from '../utils/fileValidation';
@@ -97,7 +97,7 @@ const CreateReport: React.FC = () => {
     return (
       <div className="cf-form-page">
         <div className="cf-catalog-empty max-w-xl mx-auto my-8">
-          <div className="cf-catalog-empty-icon !bg-[#EEF6DC] !text-[#2B501C]">
+          <div className="cf-catalog-empty-icon !bg-[#6AA7FF]/15 !text-[#8CC0FF]">
             <CheckCircle2 size={32} />
           </div>
           <h3>Laporan Berhasil Terkirim!</h3>
@@ -173,8 +173,8 @@ const CreateReport: React.FC = () => {
                     <Icon size={20} />
                   </span>
                   <div className="min-w-0">
-                    <div className="text-[15px] font-extrabold text-[#102820]">{label}</div>
-                    <div className="text-xs text-[#5C6B63] mt-0.5 leading-snug">{desc}</div>
+                    <div className="text-[15px] font-extrabold text-[#E7E8E2]">{label}</div>
+                    <div className="text-xs text-[#B6BBB7] mt-0.5 leading-snug">{desc}</div>
                   </div>
                 </label>
               ))}
@@ -246,7 +246,7 @@ const CreateReport: React.FC = () => {
                 <label htmlFor="create-desc" className="cf-field-label !mb-0">
                   Deskripsi * (20–1000 karakter)
                 </label>
-                <span className="text-xs font-semibold text-[#7B8880]">
+                <span className="text-xs font-semibold text-[#96A39B]">
                   {form.Description.length}/1000
                 </span>
               </div>
@@ -328,7 +328,7 @@ const CreateReport: React.FC = () => {
                 </label>
               )}
             </div>
-            <p className="text-xs font-medium text-[#7B8880] mt-3 mb-0">
+            <p className="text-xs font-medium text-[#96A39B] mt-3 mb-0">
               Format yang didukung: JPEG, PNG, atau WebP · Ukuran maksimal 5 MB per foto.
             </p>
           </div>
