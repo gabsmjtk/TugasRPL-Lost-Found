@@ -69,6 +69,10 @@ const CampusRadarCanvas: React.FC<CampusRadarCanvasProps> = ({
     const canvas = canvasRef.current;
     if (!canvas || typeof window === 'undefined') return;
 
+    // jsdom and older embedded browsers may expose a canvas element without
+    // implementing the 2D context. Skip decoration cleanly in those environments.
+    if (typeof CanvasRenderingContext2D === 'undefined') return;
+
     let ctx: CanvasRenderingContext2D | null = null;
     try {
       ctx = canvas.getContext('2d');
