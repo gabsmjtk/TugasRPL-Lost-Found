@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { KeyRound, Laptop, Wallet, ShieldCheck, X } from 'lucide-react';
 
 export const WELCOME_SEEN_KEY = 'campusfind_welcome_seen_v2';
@@ -29,6 +29,7 @@ const CampusRadarSplash: React.FC<CampusRadarSplashProps> = ({
   });
 
   const [exiting, setExiting] = useState(false);
+  const skipButtonRef = useRef<HTMLButtonElement>(null);
 
   const dismiss = useCallback(() => {
     setExiting(true);
@@ -53,6 +54,19 @@ const CampusRadarSplash: React.FC<CampusRadarSplashProps> = ({
   }, []);
 
   useEffect(() => {
+    if (!visible) return undefined;
+
+    const previouslyFocused =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    skipButtonRef.current?.focus();
+
+    return () => {
+      // Restore the element that opened the splash, including when the app unmounts.
+      if (previouslyFocused?.isConnected) previouslyFocused.focus();
+    };
+  }, [visible]);
+
+  useEffect(() => {
     if (!visible || exiting) return undefined;
 
     const timer = window.setTimeout(() => {
@@ -62,6 +76,11 @@ const CampusRadarSplash: React.FC<CampusRadarSplashProps> = ({
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         dismiss();
+      } else if (e.key === 'Tab') {
+        // The skip control is the only focusable element inside this welcome dialog.
+        // Keep keyboard focus inside the modal instead of allowing background controls.
+        e.preventDefault();
+        skipButtonRef.current?.focus();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -83,6 +102,7 @@ const CampusRadarSplash: React.FC<CampusRadarSplashProps> = ({
       data-testid="campus-radar-splash"
     >
       <button
+        ref={skipButtonRef}
         type="button"
         onClick={dismiss}
         className="cw-splash-skip"
