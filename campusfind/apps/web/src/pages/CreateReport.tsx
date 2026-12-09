@@ -2,6 +2,7 @@
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import api from '../services/api';
 import { validateImageFile } from '../utils/fileValidation';
+import CampusRadarCanvas from '../components/CampusRadarCanvas';
 import {
   Upload, AlertTriangle, PackageCheck, Loader2, X,
   CheckCircle2, ArrowLeft, ShieldCheck, Send
@@ -116,6 +117,7 @@ const CreateReport: React.FC = () => {
       </Link>
 
       <header className="cf-form-banner">
+        <CampusRadarCanvas variant="banner" />
         <div className="cf-eyebrow">
           <span className="cf-eyebrow-dot" />
           Bagikan Informasi

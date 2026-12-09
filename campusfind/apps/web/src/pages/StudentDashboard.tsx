@@ -5,6 +5,7 @@ import api from '../services/api';
 import StatusBadge from '../components/StatusBadge';
 import HowToUseModal from '../components/HowToUseModal';
 import ReportMedia from '../components/ReportMedia';
+import CampusRadarCanvas from '../components/CampusRadarCanvas';
 import {
   FileText, Send, RotateCcw, Plus, AlertCircle, ChevronRight,
   MapPin, Calendar, AlertTriangle, PackageCheck, RefreshCw, Search,
@@ -137,6 +138,7 @@ const StudentDashboard: React.FC = () => {
     <div className="cf-workspace cf-section">
       {/* ── WORKSPACE HERO ────────────────────────────────────────────────── */}
       <section className="cf-catalog-hero">
+        <CampusRadarCanvas variant="banner" />
         <div className="cf-catalog-hero-copy">
           <div className="cf-eyebrow">
             <span className="cf-eyebrow-dot" />

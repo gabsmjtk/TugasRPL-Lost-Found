@@ -437,7 +437,7 @@ export const AdminReportDetailModal: React.FC<AdminReportDetailModalProps> = ({
                             <button
                               type="button"
                               onClick={() => onDecideFinding(finding)}
-                              className="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#E84E1B] text-white hover:bg-[#D04012] border-0 cursor-pointer"
+                              className="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#C93D10] text-white hover:bg-[#B1330B] border-0 cursor-pointer transition-colors"
                             >
                               Proses Pengajuan
                             </button>
@@ -446,7 +446,7 @@ export const AdminReportDetailModal: React.FC<AdminReportDetailModalProps> = ({
                             <button
                               type="button"
                               onClick={() => onHandoverFinding(finding)}
-                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-[#1438B8] text-[#1438B8] hover:bg-[#EAEFF7] border-0 cursor-pointer"
+                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-[#1438B8] text-white hover:bg-[#0E288A] border-0 cursor-pointer transition-colors"
                             >
                               <Handshake size={13} /> Catat Serah Terima
                             </button>
@@ -717,7 +717,7 @@ export const AdminClaimDetailModal: React.FC<AdminClaimDetailModalProps> = ({
                               Percobaan #{attempt.AttemptNumber}
                             </span>
                             {isCurrent && (
-                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#1438B8] text-[#1438B8]">
+                              <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#1438B8] text-white">
                                 Sedang dilihat
                               </span>
                             )}

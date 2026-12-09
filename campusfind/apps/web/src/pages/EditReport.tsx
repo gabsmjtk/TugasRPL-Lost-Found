@@ -4,6 +4,7 @@ import api from '../services/api';
 import { useAuth } from '../contexts/AuthContext';
 import { validateImageFile } from '../utils/fileValidation';
 import { getImageUrl } from '../utils/imageUrl';
+import CampusRadarCanvas from '../components/CampusRadarCanvas';
 import {
   ArrowLeft,
   Loader2,
@@ -335,6 +336,7 @@ const EditReport: React.FC = () => {
       </Link>
 
       <header className="cf-form-banner">
+        <CampusRadarCanvas variant="banner" />
         <div className="cf-eyebrow">
           <span className="cf-eyebrow-dot" />
           Perbarui Informasi

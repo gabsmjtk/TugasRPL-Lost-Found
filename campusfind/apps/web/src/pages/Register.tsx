@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import api from '../services/api';
+import CampusRadarCanvas from '../components/CampusRadarCanvas';
 import {
   Mail, Lock, AlertCircle, ArrowRight, User, Hash,
   HeartHandshake, CheckCircle2, Loader2
@@ -45,6 +46,7 @@ const Register: React.FC = () => {
     <div className="cf-auth">
       <div className="cf-auth-layout">
         <aside className="cf-auth-aside">
+          <CampusRadarCanvas variant="banner" />
           <div className="cf-auth-aside-top">
             <div className="cf-eyebrow">
               <span className="cf-eyebrow-dot" />

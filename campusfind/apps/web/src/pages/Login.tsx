@@ -2,6 +2,7 @@
 import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import api from '../services/api';
+import CampusRadarCanvas from '../components/CampusRadarCanvas';
 import {
   Mail, Lock, AlertCircle, ArrowRight, ShieldCheck,
   HeartHandshake, CheckCircle2, Loader2
@@ -37,6 +38,7 @@ const Login: React.FC = () => {
     <div className="cf-auth">
       <div className="cf-auth-layout">
         <aside className="cf-auth-aside">
+          <CampusRadarCanvas variant="banner" />
           <div className="cf-auth-aside-top">
             <div className="cf-eyebrow">
               <span className="cf-eyebrow-dot" />

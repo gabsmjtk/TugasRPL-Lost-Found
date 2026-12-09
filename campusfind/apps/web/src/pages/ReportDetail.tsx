@@ -397,7 +397,7 @@ const ReportDetail: React.FC = () => {
             </div>
 
             <div className="pt-2 border-t border-[#D5DCE8]">
-              <h2 className="text-xs font-extrabold uppercase tracking-[0.1em] text-[#0D8A65] mt-5 mb-3">
+              <h2 className="text-xs font-extrabold uppercase tracking-[0.1em] text-[#1438B8] mt-5 mb-3">
                 Deskripsi Barang
               </h2>
               <p className="text-[15px] text-[#4B566B] leading-relaxed whitespace-pre-line m-0">

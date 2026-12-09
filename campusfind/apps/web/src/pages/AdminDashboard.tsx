@@ -5,6 +5,7 @@ import api from '../services/api';
 import { getImageUrl } from '../utils/imageUrl';
 import StatusBadge from '../components/StatusBadge';
 import HowToUseModal from '../components/HowToUseModal';
+import CampusRadarCanvas from '../components/CampusRadarCanvas';
 import {
   AdminReportDetailModal,
   AdminClaimDetailModal,
@@ -589,6 +590,7 @@ const AdminDashboard: React.FC = () => {
     <div className="cf-workspace cf-section">
       {/* ── CONTROL CENTER HEADER ─────────────────────────────────────────── */}
       <section className="cf-catalog-hero mb-6">
+        <CampusRadarCanvas variant="banner" />
         <div className="cf-catalog-hero-copy">
           <div className="cf-eyebrow">
             <span className="cf-eyebrow-dot" />
@@ -603,8 +605,8 @@ const AdminDashboard: React.FC = () => {
         </div>
 
         <div className="relative z-10 flex flex-wrap items-center gap-3">
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#C5D6FA] bg-[#E8EFFD]/80 px-4 py-2 text-xs font-bold text-[#1438B8]">
-            <Shield size={14} /> Sesi Administrator
+          <div className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/15 backdrop-blur-md px-4 py-2 text-xs font-bold text-white">
+            <Shield size={14} className="text-[#F4C430]" /> Sesi Administrator
           </div>
           <button
             ref={guideTriggerRef}
@@ -733,7 +735,7 @@ const AdminDashboard: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => { setVerifyModal({ report: r }); setVerifyForm({ Status: 'OPEN', ModeratorNote: '' }); setModalError(''); }}
-                            className="shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-[#1438B8] text-[#1438B8] hover:bg-[#EAEFF7] border-0 cursor-pointer transition-colors"
+                            className="shrink-0 px-4 py-2 rounded-xl text-xs font-bold bg-[#1438B8] text-white hover:bg-[#0E288A] shadow-sm border-0 cursor-pointer transition-colors"
                           >
                             Verifikasi
                           </button>
@@ -772,7 +774,7 @@ const AdminDashboard: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => { setClaimModal({ claim: c }); setClaimForm({ Status: 'APPROVED', DecisionNote: '' }); setModalError(''); }}
-                            className="shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-[#E84E1B] text-white hover:bg-[#D04012] border-0 cursor-pointer transition-colors"
+                            className="shrink-0 px-4 py-2 rounded-xl text-xs font-bold bg-[#C93D10] text-white hover:bg-[#B1330B] shadow-sm border-0 cursor-pointer transition-colors"
                           >
                             Putuskan
                           </button>
@@ -965,7 +967,7 @@ const AdminDashboard: React.FC = () => {
                                     <button
                                       type="button"
                                       onClick={() => { setVerifyModal({ report: r }); setVerifyForm({ Status: 'OPEN', ModeratorNote: '' }); setModalError(''); }}
-                                      className="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#1438B8] text-[#1438B8] hover:bg-[#EAEFF7] border-0 cursor-pointer transition-colors"
+                                      className="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#1438B8] text-white hover:bg-[#0E288A] border-0 cursor-pointer transition-colors"
                                     >
                                       Verifikasi
                                     </button>
@@ -1183,7 +1185,7 @@ const AdminDashboard: React.FC = () => {
                                   <button
                                     type="button"
                                     onClick={() => { setClaimModal({ claim: c }); setClaimForm({ Status: 'APPROVED', DecisionNote: '' }); setModalError(''); }}
-                                    className="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#E84E1B] text-white hover:bg-[#D04012] border-0 cursor-pointer transition-colors"
+                                    className="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#C93D10] text-white hover:bg-[#B1330B] border-0 cursor-pointer transition-colors"
                                   >
                                     Putuskan
                                   </button>
@@ -1192,7 +1194,7 @@ const AdminDashboard: React.FC = () => {
                                   <button
                                     type="button"
                                     onClick={() => { setHandoverModal({ claim: c }); setHandoverForm({ RecipientName: '', HandoverLocation: '', Note: '' }); setModalError(''); }}
-                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-[#1438B8] text-[#1438B8] hover:bg-[#EAEFF7] border-0 cursor-pointer transition-colors"
+                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-[#1438B8] text-white hover:bg-[#0E288A] border-0 cursor-pointer transition-colors"
                                   >
                                     <Handshake size={13} /> Handover
                                   </button>
@@ -1268,7 +1270,7 @@ const AdminDashboard: React.FC = () => {
                             : 'bg-[#F4F6FA] text-[#4B566B] border-[#D5DCE8]'
                         }`}
                       >
-                        <span className={`w-1.5 h-1.5 rounded-full ${c.IsActive ? 'bg-[#0D8A65]' : 'bg-[#7B8880]'}`} />
+                        <span className={`w-1.5 h-1.5 rounded-full ${c.IsActive ? 'bg-[#0D8A65]' : 'bg-[#647087]'}`} />
                         {c.IsActive ? 'Aktif' : 'Nonaktif'}
                       </span>
                       <button
@@ -1327,7 +1329,7 @@ const AdminDashboard: React.FC = () => {
                           <span
                             className={`text-[11px] font-extrabold uppercase tracking-wide px-2.5 py-1 rounded-full ${
                               u.Role === 'ADMIN'
-                                ? 'bg-[#1438B8] text-[#1438B8]'
+                                ? 'bg-[#1438B8] text-white'
                                 : 'bg-[#F4F6FA] text-[#111622]'
                             }`}
                           >

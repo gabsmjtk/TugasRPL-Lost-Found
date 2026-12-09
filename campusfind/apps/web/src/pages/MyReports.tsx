@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import api from '../services/api';
 import StatusBadge from '../components/StatusBadge';
 import ReportMedia from '../components/ReportMedia';
+import CampusRadarCanvas from '../components/CampusRadarCanvas';
 import { ArrowLeft, Plus, FileText, Calendar, MapPin, Tag, AlertCircle } from 'lucide-react';
 
 interface ReportSummaryItem {
@@ -37,6 +38,7 @@ const MyReports: React.FC = () => {
       </Link>
 
       <header className="cf-catalog-hero mb-8">
+        <CampusRadarCanvas variant="banner" />
         <div className="cf-catalog-hero-copy">
           <div className="cf-eyebrow">
             <span className="cf-eyebrow-dot" />
@@ -51,10 +53,10 @@ const MyReports: React.FC = () => {
         </div>
         <div className="relative z-10 flex flex-col items-start sm:items-end gap-3">
           <div className="text-left sm:text-right">
-            <strong className="block text-3xl font-extrabold text-[#1438B8] leading-none">
+            <strong className="block text-3xl font-extrabold text-[#F4C430] leading-none">
               {loading ? '—' : reports.length}
             </strong>
-            <span className="block text-[11px] font-bold uppercase tracking-widest text-white/65 mt-1">
+            <span className="block text-[11px] font-bold uppercase tracking-widest text-white/80 mt-1">
               Total Laporan
             </span>
           </div>
