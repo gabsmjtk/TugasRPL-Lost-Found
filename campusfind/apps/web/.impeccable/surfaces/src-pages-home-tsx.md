@@ -5,18 +5,26 @@ primary_target: "src/pages/Home.tsx"
 related_targets: ["src/pages/Reports.tsx","src/pages/ReportDetail.tsx","src/pages/StudentDashboard.tsx","src/pages/AdminDashboard.tsx"]
 ---
 
-# Surface Brief — CampusFind Web (Gravity-Rain Garden Redesign)
+# Surface Brief — CampusFind Web (Campus Wayfinding & Radar)
 
-- **Scope:** Full CampusFind web redesign starting from Home (`apps/web/src/pages/Home.tsx`) and carrying the committed Gravity-Rain Garden system across Navbar, Footer, Reports, ReportDetail, CommunityActivity, Login, Register, CreateReport, EditReport, MyReports, StudentDashboard, AdminDashboard, modals, and 12 item illustration SVGs.
-- **Mode:** Persuade on Home & public discovery; Operate on Reports filters, forms, StudentDashboard, and AdminDashboard; Read on CommunityActivity & HowToUseModal.
-- **Audience & Action:** Students searching for lost items or reporting found items under real campus conditions, and campus moderators verifying reports, deciding claims/findings, and recording physical handovers.
-- **Constraints:** Preserve all working routes, API endpoints, Indonesian copy clarity, `"Ilustrasi"` labels on photo-less reports, real live data only, and all unit tests.
+- **Scope:** Full CampusFind redesign across public discovery, authentication, reporting forms, student workspace, admin moderation, activity timeline, and supporting dialogs.
+- **Mode:** Persuade on Home and public discovery; Operate on reports, forms, StudentDashboard, and AdminDashboard; Read on CommunityActivity and HowToUseModal.
+- **Audience & Action:** Students searching for lost items or reporting found items, and campus moderators verifying reports, reviewing claims/findings, and recording physical handovers.
+- **Constraints:** Preserve every route, API contract, moderation/claim/finding/handover workflow, Indonesian copy, real API-backed data, privacy safeguards, and the visible Ilustrasi label whenever an original photo is absent.
 
 ## Direction contract
 
-- **THESIS:** CampusFind becomes a dusk-lit Gravity-Rain Garden where lost reports bend along red rain paths, found items rise on blue rain streams, and verified returns settle into clear orbital rings—refusing the generic white SaaS card grid and replacing the discarded forest-green/cream editorial look completely.
-- **OWN-WORLD:** Deep dusk green-gray ground (`#1E2624`), layered moss-slate panels (`#252F2C`, `#2B3633`), cloud-clear pale paper ink (`#E7E8E2`), stone secondary ink (`#B6BBB7`), orbit-black pill fills (`#0F1113`), directional accents Cloud Blue (`#6AA7FF`, found/focus), Cloud Red (`#FF6B6B`, lost/alert), and Moss (`#8DA38D`, returned/verified), hairline 1px translucent borders, pill buttons, and `Quicksand` + `Nunito` rounded humanist typography.
-- **STORY:** A visitor immediately understands CampusFind is the verified campus lost-and-found network, trusts that every public item passed moderation with private proof handling, and acts directly via the search bar, report actions, or auto-rotating 10s Community Spotlight.
-- **FIRST VIEWPORT:** Top hairline nav bar (`CampusFind` with orbital mark, inline nav links with colored rain-dot active states, action pill); full-bleed dusk-garden hero with a balanced `Quicksand` headline accented by red/blue/clear rain dots (no eyebrow/kicker), working search bar and dual lost/found pill actions on the left, and the 10-second auto-rotating Community Spotlight framed inside an animated orbital gravity-rain field on the right, anchored below by a single horizontal capsule legend strip carrying live clickable stats.
-- **FORM:** Gravity-Rain Garden (`dream-surreal-impossible-worlds-gravity-rain-garden`, adopted challenger from roll, `seed:136630d35559ae27`).
-- **FINISH:** unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
+- **THESIS:** CampusFind becomes a bright campus wayfinding system with clear architectural-signage hierarchy, directional cobalt, signal-orange lost-item cues, verified-emerald found/approval cues, and a restrained radar motif.
+- **OWN-WORLD:** Chalk Paper (#F4F6FA), Enamel White (#FFFFFF), Graphite Ink (#111622), Slate Muted (#4B566B), Wayfinding Cobalt (#1438B8), Signal Orange (#E84E1B), Verified Emerald (#0D8A65), and Beacon Gold (#F4C430); Bricolage Grotesque for display headings, Archivo for interface text, and JetBrains Mono for compact data labels.
+- **STORY:** Visitors understand CampusFind as the campus moderated lost-and-found network, can search or report immediately, and can see public progress without exposing evidence, contact details, or internal moderator notes.
+- **FIRST VIEWPORT:** A clear navigation bar, responsive search-led Home hero, accessible lost/found actions, a live Community Spotlight backed by public API data, and compact clickable live statistics.
+- **MOTION:** CampusRadarCanvas provides a lightweight radar visual and respects prefers-reduced-motion; CampusRadarSplash is session-scoped, skippable, keyboard accessible, and restores focus when dismissed.
+
+## Finish criteria
+
+- All pages remain legible and usable from 320px mobile through desktop.
+- Primary and destructive actions have readable contrast and clear focus indicators.
+- Filters, forms, upload/delete photo interactions, item details, student claims, admin moderation, audit logs, and return handover keep their existing behavior.
+- Activity entries expose public item title/category/location inline when available; older entries retain a useful message fallback and the detail link remains available.
+- Public feeds never expose claim evidence, finder contact details, exact private finding locations, or internal moderation notes.
+- Tests cover the key preserved workflows and the new visual interactions.
