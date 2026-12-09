@@ -8,8 +8,6 @@ import {
   PackageCheck,
   ShieldCheck,
   RefreshCw,
-  ArrowUpRight,
-  Clock,
   AlertCircle,
 } from 'lucide-react';
 
@@ -19,6 +17,10 @@ interface PublicActivityItem {
   Title: string;
   Message: string;
   ReportId: string | null;
+  ReportTitle?: string | null;
+  CategoryName?: string | null;
+  Location?: string | null;
+  ReportType?: 'LOST' | 'FOUND' | null;
   CreatedAt: string;
 }
 
@@ -171,8 +173,10 @@ const CommunityActivity: React.FC = () => {
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2 mb-1">
                         <span className={`cw-timeline-tag ${tone}`}>{label}</span>
-                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#647087]">
-                          <Clock size={11} />
+                        <time
+                          dateTime={item.CreatedAt}
+                          className="text-[11px] font-semibold text-[#647087]"
+                        >
                           {new Date(item.CreatedAt).toLocaleString('id-ID', {
                             day: '2-digit',
                             month: 'short',
@@ -180,12 +184,26 @@ const CommunityActivity: React.FC = () => {
                             hour: '2-digit',
                             minute: '2-digit',
                           })}
-                        </span>
+                        </time>
                       </div>
                       <h3 className="m-0 text-sm font-extrabold text-[#111622]">{item.Title}</h3>
-                      <p className="m-0 mt-1 text-xs leading-relaxed text-[#4B566B]">
-                        {item.Message}
-                      </p>
+                      {item.ReportTitle ? (
+                        <div className="mt-1.5">
+                          <p className="m-0 text-sm font-extrabold text-[#111622]">
+                            {item.ReportTitle}
+                          </p>
+                          {(item.CategoryName || item.Location) && (
+                            <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-[11px] font-medium text-[#4B566B]">
+                              {item.CategoryName && <span>Kategori: {item.CategoryName}</span>}
+                              {item.Location && <span>Lokasi: {item.Location}</span>}
+                            </div>
+                          )}
+                        </div>
+                      ) : (
+                        <p className="m-0 mt-1 text-xs leading-relaxed text-[#4B566B]">
+                          {item.Message}
+                        </p>
+                      )}
                     </div>
                   </div>
 
@@ -194,7 +212,7 @@ const CommunityActivity: React.FC = () => {
                       to={`/reports/${item.ReportId}`}
                       className="cw-timeline-link"
                     >
-                      Lihat Laporan <ArrowUpRight size={13} />
+                      Lihat Laporan
                     </Link>
                   )}
                 </article>
