@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import StatusBadge from './StatusBadge';
 import ReportMedia from './ReportMedia';
 import { getImageUrl } from '../utils/imageUrl';
@@ -201,8 +201,8 @@ export const AdminReportDetailModal: React.FC<AdminReportDetailModalProps> = ({
         </div>
 
         {loading ? (
-          <div className="py-12 flex flex-col items-center justify-center gap-3 text-sm text-[#5C6B63]">
-            <Loader2 size={24} className="animate-spin text-[#102820]" />
+          <div className="py-12 flex flex-col items-center justify-center gap-3 text-sm text-[#4B566B]">
+            <Loader2 size={24} className="animate-spin text-[#111622]" />
             <span>Memuat informasi lengkap laporan...</span>
           </div>
         ) : error ? (
@@ -216,14 +216,14 @@ export const AdminReportDetailModal: React.FC<AdminReportDetailModalProps> = ({
               <span
                 className={`text-[11px] font-extrabold uppercase px-2.5 py-1 rounded-full border ${
                   report.Type === 'LOST'
-                    ? 'bg-[#FFF0EC] text-[#B84330] border-[#F5C6BF]'
-                    : 'bg-[#EEF6DC] text-[#2B501C] border-[#D5E6B1]'
+                    ? 'bg-[#FFF1EC] text-[#E84E1B] border-[#F9CFC0]'
+                    : 'bg-[#E8EFFD] text-[#1438B8] border-[#C5D6FA]'
                 }`}
               >
                 {report.Type === 'LOST' ? 'Barang Hilang' : 'Barang Ditemukan'}
               </span>
               <StatusBadge status={report.Status} size="sm" />
-              <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#5C6B63] px-2.5 py-0.5 rounded-full bg-[#F6F5EF] border border-[#152C27]/10">
+              <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#4B566B] px-2.5 py-0.5 rounded-full bg-[#F4F6FA] border border-[#D5DCE8]">
                 <Tag size={12} /> {report.CategoryName}
               </span>
             </div>
@@ -233,7 +233,7 @@ export const AdminReportDetailModal: React.FC<AdminReportDetailModalProps> = ({
                 {images.map((img, idx) => (
                   <div
                     key={img.Id || idx}
-                    className="aspect-[4/3] rounded-xl overflow-hidden border border-[#152C27]/12 bg-[#E6EAE0]"
+                    className="aspect-[4/3] rounded-xl overflow-hidden border border-[#D5DCE8] bg-[#F4F6FA]"
                   >
                     <img
                       src={getImageUrl(img.ImageUrl || img.FileName)}
@@ -244,8 +244,8 @@ export const AdminReportDetailModal: React.FC<AdminReportDetailModalProps> = ({
                 ))}
               </div>
             ) : (
-              <div className="flex flex-col sm:flex-row items-center gap-4 rounded-xl border border-dashed border-[#152C27]/20 bg-[#FAFBF8] p-3.5">
-                <div className="w-full sm:w-44 aspect-[4/3] rounded-lg overflow-hidden border border-[#152C27]/10 shrink-0">
+              <div className="flex flex-col sm:flex-row items-center gap-4 rounded-xl border border-dashed border-[#B9C5D9] bg-[#F4F6FA] p-3.5">
+                <div className="w-full sm:w-44 aspect-[4/3] rounded-lg overflow-hidden border border-[#D5DCE8] shrink-0">
                   <ReportMedia
                     imageUrl={null}
                     title={report.Title}
@@ -255,86 +255,86 @@ export const AdminReportDetailModal: React.FC<AdminReportDetailModalProps> = ({
                     variant="card"
                   />
                 </div>
-                <div className="text-xs leading-relaxed text-[#5C6B63]">
-                  <strong className="block text-[#102820] mb-1">Belum ada foto asli terlampir</strong>
+                <div className="text-xs leading-relaxed text-[#4B566B]">
+                  <strong className="block text-[#111622] mb-1">Belum ada foto asli terlampir</strong>
                   Gambar di samping adalah ilustrasi visual berdasarkan jenis/kategori barang dan bukan foto bukti dari pelapor.
                 </div>
               </div>
             )}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-              <div className="rounded-xl bg-[#F6F5EF] border border-[#152C27]/10 p-3.5">
-                <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#7B8880] flex items-center gap-1">
+              <div className="rounded-xl bg-[#F4F6FA] border border-[#D5DCE8] p-3.5">
+                <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#647087] flex items-center gap-1">
                   <MapPin size={11} /> Lokasi Kejadian
                 </div>
-                <div className="mt-1 font-bold text-[#102820]">{report.Location}</div>
+                <div className="mt-1 font-bold text-[#111622]">{report.Location}</div>
               </div>
-              <div className="rounded-xl bg-[#F6F5EF] border border-[#152C27]/10 p-3.5">
-                <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#7B8880] flex items-center gap-1">
+              <div className="rounded-xl bg-[#F4F6FA] border border-[#D5DCE8] p-3.5">
+                <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#647087] flex items-center gap-1">
                   <Calendar size={11} /> Tanggal Dibuat
                 </div>
-                <div className="mt-1 font-bold text-[#102820]">
+                <div className="mt-1 font-bold text-[#111622]">
                   {formatDateTime(report.CreatedAt)}
                 </div>
               </div>
-              <div className="rounded-xl bg-[#F6F5EF] border border-[#152C27]/10 p-3.5">
-                <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#7B8880] flex items-center gap-1">
+              <div className="rounded-xl bg-[#F4F6FA] border border-[#D5DCE8] p-3.5">
+                <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#647087] flex items-center gap-1">
                   <User size={11} /> Pemilik Laporan
                 </div>
-                <div className="mt-1 font-bold text-[#102820]">{report.ReporterName}</div>
-                <div className="text-[#5C6B63]">{report.ReporterEmail}</div>
+                <div className="mt-1 font-bold text-[#111622]">{report.ReporterName}</div>
+                <div className="text-[#4B566B]">{report.ReporterEmail}</div>
                 {report.ReporterStudentNumber && (
-                  <div className="text-[#7B8880]">NIM: {report.ReporterStudentNumber}</div>
+                  <div className="text-[#647087]">NIM: {report.ReporterStudentNumber}</div>
                 )}
               </div>
-              <div className="rounded-xl bg-[#F6F5EF] border border-[#152C27]/10 p-3.5">
-                <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#7B8880] flex items-center gap-1">
+              <div className="rounded-xl bg-[#F4F6FA] border border-[#D5DCE8] p-3.5">
+                <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#647087] flex items-center gap-1">
                   <Clock size={11} /> Waktu Kejadian
                 </div>
-                <div className="mt-1 font-bold text-[#102820]">
+                <div className="mt-1 font-bold text-[#111622]">
                   {formatDateTime(report.EventAt)}
                 </div>
               </div>
               {report.Brand && (
-                <div className="rounded-xl bg-[#F6F5EF] border border-[#152C27]/10 p-3.5">
-                  <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#7B8880] flex items-center gap-1">
+                <div className="rounded-xl bg-[#F4F6FA] border border-[#D5DCE8] p-3.5">
+                  <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#647087] flex items-center gap-1">
                     <Award size={11} /> Merek
                   </div>
-                  <div className="mt-1 font-bold text-[#102820]">{report.Brand}</div>
+                  <div className="mt-1 font-bold text-[#111622]">{report.Brand}</div>
                 </div>
               )}
               {report.Color && (
-                <div className="rounded-xl bg-[#F6F5EF] border border-[#152C27]/10 p-3.5">
-                  <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#7B8880] flex items-center gap-1">
+                <div className="rounded-xl bg-[#F4F6FA] border border-[#D5DCE8] p-3.5">
+                  <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#647087] flex items-center gap-1">
                     <Palette size={11} /> Warna
                   </div>
-                  <div className="mt-1 font-bold text-[#102820]">{report.Color}</div>
+                  <div className="mt-1 font-bold text-[#111622]">{report.Color}</div>
                 </div>
               )}
             </div>
 
-            <div className="rounded-xl bg-[#FAFBF8] border border-[#152C27]/12 p-4">
-              <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#7B8880] flex items-center gap-1 mb-1.5">
+            <div className="rounded-xl bg-[#F4F6FA] border border-[#D5DCE8] p-4">
+              <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#647087] flex items-center gap-1 mb-1.5">
                 <FileText size={11} /> Deskripsi Lengkap
               </div>
-              <p className="m-0 text-sm text-[#102820] leading-relaxed whitespace-pre-line">
+              <p className="m-0 text-sm text-[#111622] leading-relaxed whitespace-pre-line">
                 {report.Description}
               </p>
             </div>
 
             {(report.ModeratorNote || report.VerifierName) && (
-              <div className="rounded-xl bg-[#EEF6DC]/70 border border-[#2B501C]/15 p-4 text-xs space-y-1">
-                <div className="font-extrabold uppercase tracking-wider text-[#2B501C] text-[10px]">
+              <div className="rounded-xl bg-[#E8EFFD]/80 border border-[#C5D6FA] p-4 text-xs space-y-1">
+                <div className="font-extrabold uppercase tracking-wider text-[#1438B8] text-[10px]">
                   Catatan Moderasi
                 </div>
                 {report.VerifierName && (
-                  <div className="text-[#1E3B14]">
+                  <div className="text-[#1438B8]">
                     Diverifikasi oleh <strong>{report.VerifierName}</strong>
                     {report.VerifiedAt ? ` · ${formatDateTime(report.VerifiedAt)}` : ''}
                   </div>
                 )}
                 {report.ModeratorNote && (
-                  <p className="m-0 text-[#1E3B14] leading-relaxed">{report.ModeratorNote}</p>
+                  <p className="m-0 text-[#1438B8] leading-relaxed">{report.ModeratorNote}</p>
                 )}
               </div>
             )}
@@ -343,17 +343,17 @@ export const AdminReportDetailModal: React.FC<AdminReportDetailModalProps> = ({
             {(report.Type === 'LOST' || (report.Findings && report.Findings.length > 0)) && (
               <section
                 aria-label="Pengajuan Temuan"
-                className="rounded-2xl bg-[#F6F5EF] border border-[#152C27]/12 p-4 space-y-3"
+                className="rounded-2xl bg-[#F4F6FA] border border-[#D5DCE8] p-4 space-y-3"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <h4 className="m-0 text-xs font-extrabold uppercase tracking-wider text-[#102820] flex items-center gap-1.5">
-                    <ShieldCheck size={14} className="text-[#2B501C]" /> Pengajuan Temuan (
+                  <h4 className="m-0 text-xs font-extrabold uppercase tracking-wider text-[#111622] flex items-center gap-1.5">
+                    <ShieldCheck size={14} className="text-[#1438B8]" /> Pengajuan Temuan (
                     {report.Findings?.length ?? 0})
                   </h4>
                 </div>
 
                 {!report.Findings || report.Findings.length === 0 ? (
-                  <p className="m-0 text-xs text-[#7B8880]">
+                  <p className="m-0 text-xs text-[#647087]">
                     Belum ada pengajuan informasi penemuan untuk laporan ini.
                   </p>
                 ) : (
@@ -361,12 +361,12 @@ export const AdminReportDetailModal: React.FC<AdminReportDetailModalProps> = ({
                     {report.Findings.map((finding) => (
                       <div
                         key={finding.Id}
-                        className="rounded-xl bg-[#FFFFFF] border border-[#152C27]/12 p-3.5 text-xs space-y-2.5"
+                        className="rounded-xl bg-white border border-[#D5DCE8] p-3.5 text-xs space-y-2.5"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div>
-                            <strong className="text-[#102820]">{finding.FinderName}</strong>
-                            <span className="text-[#7B8880] ml-2">
+                            <strong className="text-[#111622]">{finding.FinderName}</strong>
+                            <span className="text-[#647087] ml-2">
                               <Phone size={11} className="inline mr-0.5" />
                               {finding.ContactPhone}
                             </span>
@@ -374,35 +374,35 @@ export const AdminReportDetailModal: React.FC<AdminReportDetailModalProps> = ({
                           <StatusBadge status={finding.Status} size="sm" />
                         </div>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[#3D4E47]">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[#4B566B]">
                           <div>
-                            <span className="text-[#7B8880] block">Lokasi Ditemukan</span>
-                            <strong className="text-[#102820]">{finding.FoundLocation}</strong>
+                            <span className="text-[#647087] block">Lokasi Ditemukan</span>
+                            <strong className="text-[#111622]">{finding.FoundLocation}</strong>
                           </div>
                           <div>
-                            <span className="text-[#7B8880] block">Waktu Ditemukan</span>
-                            <strong className="text-[#102820]">
+                            <span className="text-[#647087] block">Waktu Ditemukan</span>
+                            <strong className="text-[#111622]">
                               {formatDateTime(finding.FoundAt)}
                             </strong>
                           </div>
                           <div>
-                            <span className="text-[#7B8880] block">Kondisi Barang</span>
-                            <strong className="text-[#102820]">{finding.ItemCondition}</strong>
+                            <span className="text-[#647087] block">Kondisi Barang</span>
+                            <strong className="text-[#111622]">{finding.ItemCondition}</strong>
                           </div>
                           <div>
-                            <span className="text-[#7B8880] block">Waktu Pengajuan</span>
-                            <strong className="text-[#102820]">
+                            <span className="text-[#647087] block">Waktu Pengajuan</span>
+                            <strong className="text-[#111622]">
                               {formatDateTime(finding.CreatedAt)}
                             </strong>
                           </div>
                         </div>
 
-                        <p className="m-0 text-[#102820] leading-relaxed">
+                        <p className="m-0 text-[#111622] leading-relaxed">
                           <strong>Deskripsi:</strong> {finding.Description}
                         </p>
 
                         {finding.ImageUrl && (
-                          <div className="w-36 aspect-[4/3] rounded-lg overflow-hidden border border-[#152C27]/12 bg-[#E6EAE0]">
+                          <div className="w-36 aspect-[4/3] rounded-lg overflow-hidden border border-[#D5DCE8] bg-[#F4F6FA]">
                             <img
                               src={getImageUrl(finding.ImageUrl)}
                               alt={`Foto bukti temuan oleh ${finding.FinderName}`}
@@ -412,7 +412,7 @@ export const AdminReportDetailModal: React.FC<AdminReportDetailModalProps> = ({
                         )}
 
                         {finding.DecisionNote && (
-                          <div className="rounded-lg bg-[#FAFBF8] border border-[#152C27]/10 px-3 py-2 text-[#3D4E47]">
+                          <div className="rounded-lg bg-[#F4F6FA] border border-[#D5DCE8] px-3 py-2 text-[#4B566B]">
                             <strong>
                               Keputusan{finding.DeciderName ? ` (${finding.DeciderName})` : ''}:
                             </strong>{' '}
@@ -422,7 +422,7 @@ export const AdminReportDetailModal: React.FC<AdminReportDetailModalProps> = ({
                         )}
 
                         {finding.Handover && (
-                          <div className="rounded-lg bg-[#EEF6DC] border border-[#2B501C]/20 px-3 py-2 text-[#1E3B14]">
+                          <div className="rounded-lg bg-[#E8EFFD] border border-[#C5D6FA] px-3 py-2 text-[#1438B8]">
                             <strong>Serah Terima:</strong> {finding.Handover.RecipientName} di{' '}
                             {finding.Handover.HandoverLocation} (
                             {formatDateTime(finding.Handover.HandedOverAt)})
@@ -437,7 +437,7 @@ export const AdminReportDetailModal: React.FC<AdminReportDetailModalProps> = ({
                             <button
                               type="button"
                               onClick={() => onDecideFinding(finding)}
-                              className="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#FF785F] text-white hover:bg-[#F0644A] border-0 cursor-pointer"
+                              className="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#C93D10] text-white hover:bg-[#B1330B] border-0 cursor-pointer transition-colors"
                             >
                               Proses Pengajuan
                             </button>
@@ -446,7 +446,7 @@ export const AdminReportDetailModal: React.FC<AdminReportDetailModalProps> = ({
                             <button
                               type="button"
                               onClick={() => onHandoverFinding(finding)}
-                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-[#102820] text-[#D8FF69] hover:bg-[#1C4236] border-0 cursor-pointer"
+                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-[#1438B8] text-white hover:bg-[#0E288A] border-0 cursor-pointer transition-colors"
                             >
                               <Handshake size={13} /> Catat Serah Terima
                             </button>
@@ -508,7 +508,7 @@ export const AdminClaimDetailModal: React.FC<AdminClaimDetailModalProps> = ({
       <div className="cf-modal !max-w-2xl" onClick={(e) => e.stopPropagation()}>
         <div className="cf-modal-head">
           <div className="min-w-0">
-            <span className="cf-kicker !text-[#B84330]">Detail &amp; Riwayat Klaim</span>
+            <span className="cf-kicker !text-[#E84E1B]">Detail &amp; Riwayat Klaim</span>
             <h3>{claim?.ReportTitle || 'Memuat Detail Klaim'}</h3>
           </div>
           <button
@@ -522,8 +522,8 @@ export const AdminClaimDetailModal: React.FC<AdminClaimDetailModalProps> = ({
         </div>
 
         {loading ? (
-          <div className="py-12 flex flex-col items-center justify-center gap-3 text-sm text-[#5C6B63]">
-            <Loader2 size={24} className="animate-spin text-[#102820]" />
+          <div className="py-12 flex flex-col items-center justify-center gap-3 text-sm text-[#4B566B]">
+            <Loader2 size={24} className="animate-spin text-[#111622]" />
             <span>Memuat detail dan riwayat klaim...</span>
           </div>
         ) : error ? (
@@ -534,68 +534,68 @@ export const AdminClaimDetailModal: React.FC<AdminClaimDetailModalProps> = ({
         ) : claim ? (
           <div className="space-y-5">
             {/* 1. Informasi Pemohon */}
-            <section className="rounded-2xl bg-[#F6F5EF] border border-[#152C27]/12 p-4 space-y-3">
+            <section className="rounded-2xl bg-[#F4F6FA] border border-[#D5DCE8] p-4 space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <h4 className="m-0 text-xs font-extrabold uppercase tracking-wider text-[#102820] flex items-center gap-1.5">
-                  <User size={14} className="text-[#486E34]" /> Informasi Pemohon
+                <h4 className="m-0 text-xs font-extrabold uppercase tracking-wider text-[#111622] flex items-center gap-1.5">
+                  <User size={14} className="text-[#0D8A65]" /> Informasi Pemohon
                 </h4>
                 <StatusBadge status={claim.Status} size="sm" />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                 <div>
-                  <span className="text-[#7B8880] block">Nama Pemohon</span>
-                  <strong className="text-[#102820]">{claim.ClaimantName}</strong>
+                  <span className="text-[#647087] block">Nama Pemohon</span>
+                  <strong className="text-[#111622]">{claim.ClaimantName}</strong>
                   {claim.ClaimantEmail && (
-                    <span className="block text-[#5C6B63]">{claim.ClaimantEmail}</span>
+                    <span className="block text-[#4B566B]">{claim.ClaimantEmail}</span>
                   )}
                 </div>
                 <div>
-                  <span className="text-[#7B8880] block">Nomor Kontak</span>
-                  <strong className="text-[#102820] inline-flex items-center gap-1">
+                  <span className="text-[#647087] block">Nomor Kontak</span>
+                  <strong className="text-[#111622] inline-flex items-center gap-1">
                     <Phone size={12} /> {claim.ContactPhone}
                   </strong>
                 </div>
                 <div>
-                  <span className="text-[#7B8880] block">Judul Barang yang Diklaim</span>
-                  <strong className="text-[#102820]">{claim.ReportTitle}</strong>
+                  <span className="text-[#647087] block">Judul Barang yang Diklaim</span>
+                  <strong className="text-[#111622]">{claim.ReportTitle}</strong>
                 </div>
                 <div>
-                  <span className="text-[#7B8880] block">Tanggal Pengajuan</span>
-                  <strong className="text-[#102820]">{formatDateTime(claim.CreatedAt)}</strong>
+                  <span className="text-[#647087] block">Tanggal Pengajuan</span>
+                  <strong className="text-[#111622]">{formatDateTime(claim.CreatedAt)}</strong>
                 </div>
               </div>
             </section>
 
             {/* 2. Bukti Kepemilikan */}
-            <section className="rounded-2xl bg-[#FFFFFF] border border-[#152C27]/12 p-4 space-y-3">
-              <h4 className="m-0 text-xs font-extrabold uppercase tracking-wider text-[#102820] flex items-center gap-1.5">
-                <ShieldCheck size={14} className="text-[#486E34]" /> Bukti Kepemilikan
+            <section className="rounded-2xl bg-white border border-[#D5DCE8] p-4 space-y-3">
+              <h4 className="m-0 text-xs font-extrabold uppercase tracking-wider text-[#111622] flex items-center gap-1.5">
+                <ShieldCheck size={14} className="text-[#0D8A65]" /> Bukti Kepemilikan
               </h4>
               <div className="space-y-2.5 text-xs">
                 <div>
-                  <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#7B8880] block">
+                  <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#647087] block">
                     Jawaban Bukti Kepemilikan
                   </span>
-                  <p className="m-0 mt-1 text-[#102820] leading-relaxed">{claim.ProofAnswer}</p>
+                  <p className="m-0 mt-1 text-[#111622] leading-relaxed">{claim.ProofAnswer}</p>
                 </div>
                 <div>
-                  <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#7B8880] block">
+                  <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#647087] block">
                     Deskripsi Barang
                   </span>
-                  <p className="m-0 mt-1 text-[#102820] leading-relaxed">
+                  <p className="m-0 mt-1 text-[#111622] leading-relaxed">
                     {claim.OwnershipDescription}
                   </p>
                 </div>
                 {claim.ReportImages && claim.ReportImages.length > 0 ? (
                   <div>
-                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#7B8880] block mb-2">
+                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#647087] block mb-2">
                       Foto Laporan Terkait
                     </span>
                     <div className="grid grid-cols-3 gap-2.5">
                       {claim.ReportImages.map((img, idx) => (
                         <div
                           key={img.Id || idx}
-                          className="aspect-[4/3] rounded-xl overflow-hidden border border-[#152C27]/12 bg-[#E6EAE0]"
+                          className="aspect-[4/3] rounded-xl overflow-hidden border border-[#D5DCE8] bg-[#F4F6FA]"
                         >
                           <img
                             src={getImageUrl(img.ImageUrl || img.FileName)}
@@ -608,10 +608,10 @@ export const AdminClaimDetailModal: React.FC<AdminClaimDetailModalProps> = ({
                   </div>
                 ) : (
                   <div>
-                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#7B8880] block mb-2">
+                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#647087] block mb-2">
                       Visual Laporan Terkait (Ilustrasi)
                     </span>
-                    <div className="w-40 aspect-[4/3] rounded-xl overflow-hidden border border-[#152C27]/12 bg-[#E6EAE0]">
+                    <div className="w-40 aspect-[4/3] rounded-xl overflow-hidden border border-[#D5DCE8] bg-[#F4F6FA]">
                       <ReportMedia
                         imageUrl={null}
                         title={claim.ReportTitle}
@@ -625,62 +625,62 @@ export const AdminClaimDetailModal: React.FC<AdminClaimDetailModalProps> = ({
             </section>
 
             {/* 3. Riwayat Keputusan */}
-            <section className="rounded-2xl bg-[#FFFFFF] border border-[#152C27]/12 p-4 space-y-3">
-              <h4 className="m-0 text-xs font-extrabold uppercase tracking-wider text-[#102820] flex items-center gap-1.5">
-                <FileText size={14} className="text-[#B84330]" /> Riwayat Keputusan
+            <section className="rounded-2xl bg-white border border-[#D5DCE8] p-4 space-y-3">
+              <h4 className="m-0 text-xs font-extrabold uppercase tracking-wider text-[#111622] flex items-center gap-1.5">
+                <FileText size={14} className="text-[#E84E1B]" /> Riwayat Keputusan
               </h4>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                 <div>
-                  <span className="text-[#7B8880] block">Keputusan Administrator</span>
-                  <strong className="text-[#102820]">{getDecisionLabel(claim.Status)}</strong>
+                  <span className="text-[#647087] block">Keputusan Administrator</span>
+                  <strong className="text-[#111622]">{getDecisionLabel(claim.Status)}</strong>
                 </div>
                 <div>
-                  <span className="text-[#7B8880] block">Diputuskan Oleh</span>
-                  <strong className="text-[#102820]">{claim.DeciderName || '—'}</strong>
+                  <span className="text-[#647087] block">Diputuskan Oleh</span>
+                  <strong className="text-[#111622]">{claim.DeciderName || '—'}</strong>
                 </div>
                 <div>
-                  <span className="text-[#7B8880] block">Tanggal Keputusan</span>
-                  <strong className="text-[#102820]">{formatDateTime(claim.DecidedAt)}</strong>
+                  <span className="text-[#647087] block">Tanggal Keputusan</span>
+                  <strong className="text-[#111622]">{formatDateTime(claim.DecidedAt)}</strong>
                 </div>
                 <div>
-                  <span className="text-[#7B8880] block">Alasan / Catatan Keputusan</span>
-                  <strong className="text-[#102820]">{claim.DecisionNote || '—'}</strong>
+                  <span className="text-[#647087] block">Alasan / Catatan Keputusan</span>
+                  <strong className="text-[#111622]">{claim.DecisionNote || '—'}</strong>
                 </div>
               </div>
             </section>
 
             {/* 4. Riwayat Serah Terima */}
-            <section className="rounded-2xl bg-[#FFFFFF] border border-[#152C27]/12 p-4 space-y-3">
-              <h4 className="m-0 text-xs font-extrabold uppercase tracking-wider text-[#102820] flex items-center gap-1.5">
-                <Handshake size={14} className="text-[#2B501C]" /> Riwayat Serah Terima
+            <section className="rounded-2xl bg-white border border-[#D5DCE8] p-4 space-y-3">
+              <h4 className="m-0 text-xs font-extrabold uppercase tracking-wider text-[#111622] flex items-center gap-1.5">
+                <Handshake size={14} className="text-[#1438B8]" /> Riwayat Serah Terima
               </h4>
               {latestHandover ? (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                   <div>
-                    <span className="text-[#7B8880] block">Nama Penerima</span>
-                    <strong className="text-[#102820]">{latestHandover.RecipientName}</strong>
+                    <span className="text-[#647087] block">Nama Penerima</span>
+                    <strong className="text-[#111622]">{latestHandover.RecipientName}</strong>
                   </div>
                   <div>
-                    <span className="text-[#7B8880] block">Lokasi Serah Terima</span>
-                    <strong className="text-[#102820]">{latestHandover.HandoverLocation}</strong>
+                    <span className="text-[#647087] block">Lokasi Serah Terima</span>
+                    <strong className="text-[#111622]">{latestHandover.HandoverLocation}</strong>
                   </div>
                   <div>
-                    <span className="text-[#7B8880] block">Tanggal Serah Terima</span>
-                    <strong className="text-[#102820]">
+                    <span className="text-[#647087] block">Tanggal Serah Terima</span>
+                    <strong className="text-[#111622]">
                       {formatDateTime(latestHandover.HandedOverAt)}
                     </strong>
                   </div>
                   <div>
-                    <span className="text-[#7B8880] block">Dicatat Oleh Administrator</span>
-                    <strong className="text-[#102820]">{latestHandover.AdminName || '—'}</strong>
+                    <span className="text-[#647087] block">Dicatat Oleh Administrator</span>
+                    <strong className="text-[#111622]">{latestHandover.AdminName || '—'}</strong>
                   </div>
                   <div className="sm:col-span-2">
-                    <span className="text-[#7B8880] block">Catatan Serah Terima</span>
-                    <strong className="text-[#102820]">{latestHandover.Note || '—'}</strong>
+                    <span className="text-[#647087] block">Catatan Serah Terima</span>
+                    <strong className="text-[#111622]">{latestHandover.Note || '—'}</strong>
                   </div>
                 </div>
               ) : (
-                <p className="m-0 text-xs text-[#7B8880]">
+                <p className="m-0 text-xs text-[#647087]">
                   Belum ada pencatatan serah terima untuk klaim ini.
                 </p>
               )}
@@ -688,14 +688,14 @@ export const AdminClaimDetailModal: React.FC<AdminClaimDetailModalProps> = ({
 
             {/* 5. Riwayat Pengajuan Ulang (Seluruh Percobaan Klaim) */}
             {history.length > 0 && (
-              <section className="rounded-2xl bg-[#F6F5EF] border border-[#152C27]/12 p-4 space-y-3">
+              <section className="rounded-2xl bg-[#F4F6FA] border border-[#D5DCE8] p-4 space-y-3">
                 <div className="flex items-center justify-between gap-2">
-                  <h4 className="m-0 text-xs font-extrabold uppercase tracking-wider text-[#102820] flex items-center gap-1.5">
-                    <History size={14} className="text-[#102820]" /> Riwayat Percobaan Klaim (
+                  <h4 className="m-0 text-xs font-extrabold uppercase tracking-wider text-[#111622] flex items-center gap-1.5">
+                    <History size={14} className="text-[#111622]" /> Riwayat Percobaan Klaim (
                     {history.length})
                   </h4>
                   {history.length > 1 && (
-                    <span className="text-[11px] font-bold text-[#2B501C] bg-[#EEF6DC] px-2.5 py-0.5 rounded-full">
+                    <span className="text-[11px] font-bold text-[#1438B8] bg-[#E8EFFD] px-2.5 py-0.5 rounded-full">
                       Pengajuan Ulang
                     </span>
                   )}
@@ -707,38 +707,38 @@ export const AdminClaimDetailModal: React.FC<AdminClaimDetailModalProps> = ({
                     return (
                       <li
                         key={attempt.Id}
-                        className={`rounded-xl bg-[#FFFFFF] border p-3.5 text-xs space-y-1.5 ${
-                          isCurrent ? 'border-[#102820]/40 shadow-sm' : 'border-[#152C27]/10'
+                        className={`rounded-xl bg-white border p-3.5 text-xs space-y-1.5 ${
+                          isCurrent ? 'border-[#1438B8]/40 shadow-sm' : 'border-[#D5DCE8]'
                         }`}
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex items-center gap-2">
-                            <span className="font-extrabold text-[#102820]">
+                            <span className="font-extrabold text-[#111622]">
                               Percobaan #{attempt.AttemptNumber}
                             </span>
                             {isCurrent && (
-                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#102820] text-[#D8FF69]">
+                              <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#1438B8] text-white">
                                 Sedang dilihat
                               </span>
                             )}
                           </div>
                           <StatusBadge status={attempt.Status} size="sm" />
                         </div>
-                        <div className="text-[#7B8880]">
+                        <div className="text-[#647087]">
                           Diajukan: {formatDateTime(attempt.CreatedAt)}
                         </div>
-                        <div className="text-[#102820]">
+                        <div className="text-[#111622]">
                           <strong>Bukti:</strong> {attempt.ProofAnswer}
                         </div>
                         {attempt.DecisionNote && (
-                          <div className="text-[#3D4E47]">
+                          <div className="text-[#4B566B]">
                             <strong>Keputusan{attempt.DeciderName ? ` (${attempt.DeciderName})` : ''}:</strong>{' '}
                             {attempt.DecisionNote}
                             {attempt.DecidedAt ? ` · ${formatDateTime(attempt.DecidedAt)}` : ''}
                           </div>
                         )}
                         {attemptHandover && (
-                          <div className="text-[#2B501C]">
+                          <div className="text-[#1438B8]">
                             <strong>Serah Terima:</strong> {attemptHandover.RecipientName} di{' '}
                             {attemptHandover.HandoverLocation} (
                             {formatDateTime(attemptHandover.HandedOverAt)})

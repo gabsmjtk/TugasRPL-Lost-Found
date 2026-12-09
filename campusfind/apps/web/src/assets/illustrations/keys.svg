@@ -1,19 +1,19 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" fill="none">
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" fill="none">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="400" y2="300" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#F3F5EC"/>
-      <stop offset="100%" stop-color="#DDE6D5"/>
+      <stop offset="0%" stop-color="#EDF2FC"/>
+      <stop offset="100%" stop-color="#DCE6F9"/>
     </linearGradient>
   </defs>
   <rect width="400" height="300" fill="url(#bg)"/>
-  <circle cx="310" cy="76" r="56" fill="#D8FF69" fill-opacity="0.26"/>
-  <circle cx="94" cy="228" r="58" fill="#FF785F" fill-opacity="0.12"/>
-  <ellipse cx="200" cy="242" rx="102" ry="12" fill="#102820" fill-opacity="0.12"/>
-  <circle cx="152" cy="122" r="34" stroke="#102820" stroke-width="10" fill="#F6F5EF"/>
-  <circle cx="152" cy="122" r="14" fill="#D8FF69" stroke="#102820" stroke-width="4"/>
-  <path d="M179 144L268 214L254 230L238 217L228 229L214 218L224 206L210 195L200 207L186 196L196 184L167 161" fill="#102820"/>
-  <path d="M180 148L258 210" stroke="#D8FF69" stroke-width="4" stroke-linecap="round"/>
-  <rect x="220" y="72" width="64" height="44" rx="14" transform="rotate(14 220 72)" fill="#FF785F" stroke="#102820" stroke-width="4"/>
-  <circle cx="232" cy="91" r="5" fill="#F6F5EF"/>
-  <path d="M182 108C198 92 216 88 228 92" stroke="#102820" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="310" cy="76" r="56" fill="#F4C430" fill-opacity="0.26"/>
+  <circle cx="94" cy="228" r="58" fill="#E84E1B" fill-opacity="0.12"/>
+  <ellipse cx="200" cy="242" rx="102" ry="12" fill="#1438B8" fill-opacity="0.12"/>
+  <circle cx="152" cy="122" r="34" stroke="#1438B8" stroke-width="10" fill="#F8FAFD"/>
+  <circle cx="152" cy="122" r="14" fill="#F4C430" stroke="#1438B8" stroke-width="4"/>
+  <path d="M179 144L268 214L254 230L238 217L228 229L214 218L224 206L210 195L200 207L186 196L196 184L167 161" fill="#1438B8"/>
+  <path d="M180 148L258 210" stroke="#F4C430" stroke-width="4" stroke-linecap="round"/>
+  <rect x="220" y="72" width="64" height="44" rx="14" transform="rotate(14 220 72)" fill="#E84E1B" stroke="#1438B8" stroke-width="4"/>
+  <circle cx="232" cy="91" r="5" fill="#F8FAFD"/>
+  <path d="M182 108C198 92 216 88 228 92" stroke="#1438B8" stroke-width="4" stroke-linecap="round"/>
 </svg>

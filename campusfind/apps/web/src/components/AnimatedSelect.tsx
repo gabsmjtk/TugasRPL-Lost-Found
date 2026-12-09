@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useRef, useState } from 'react';
+﻿import React, { useEffect, useId, useRef, useState } from 'react';
 import { ChevronDown, Check } from 'lucide-react';
 
 export interface AnimatedSelectOption {
@@ -195,7 +195,7 @@ const AnimatedSelect: React.FC<AnimatedSelectProps> = ({
               }`}
             >
               <span className="truncate">{opt.label}</span>
-              {isSelected && <Check size={15} className="shrink-0 text-[#2B501C]" aria-hidden="true" />}
+              {isSelected && <Check size={15} className="shrink-0 text-[#1438B8]" aria-hidden="true" />}
             </li>
           );
         })}

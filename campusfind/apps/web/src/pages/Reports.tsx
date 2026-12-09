@@ -1,9 +1,10 @@
-import React, { useEffect, useState, useCallback } from 'react';
+﻿import React, { useEffect, useState, useCallback } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import api from '../services/api';
 import StatusBadge from '../components/StatusBadge';
 import AnimatedSelect from '../components/AnimatedSelect';
 import ReportMedia from '../components/ReportMedia';
+import CampusRadarCanvas from '../components/CampusRadarCanvas';
 import {
   Search, MapPin, X, ChevronLeft, ChevronRight, Calendar,
   FileText, AlertCircle, SlidersHorizontal, ArrowUpRight, RotateCcw
@@ -100,6 +101,7 @@ const Reports: React.FC = () => {
       <div className="cf-section">
         {/* ── CATALOG HEADER ──────────────────────────────────────────────── */}
         <header className="cf-catalog-hero">
+          <CampusRadarCanvas variant="banner" />
           <div className="cf-catalog-hero-copy">
             <div className="cf-eyebrow">
               <span className="cf-eyebrow-dot" />
@@ -115,6 +117,10 @@ const Reports: React.FC = () => {
             </p>
           </div>
           <div className="cf-catalog-counter">
+            <div className="cw-counter-live">
+              <span className="cw-live-dot" aria-hidden="true" />
+              Katalog aktif
+            </div>
             <strong>{reports ? reports.Total : '—'}</strong>
             <span>Laporan Terverifikasi</span>
           </div>
@@ -122,7 +128,7 @@ const Reports: React.FC = () => {
 
         {/* ── SEARCH & FILTER WORKSPACE ───────────────────────────────────── */}
         <section className="cf-filter-panel" aria-label="Pencarian dan filter laporan">
-          <div className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.1em] text-[#5C6B63]">
+          <div className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.1em] text-[#4B566B]">
             <SlidersHorizontal size={14} /> Pencarian &amp; Filter
           </div>
 
@@ -245,7 +251,7 @@ const Reports: React.FC = () => {
               <button
                 type="button"
                 onClick={clearFilters}
-                className="text-xs font-bold text-[#B84330] hover:underline bg-transparent border-0 cursor-pointer px-1"
+                className="text-xs font-bold text-[#E84E1B] hover:underline bg-transparent border-0 cursor-pointer px-1"
               >
                 Reset semua
               </button>
@@ -273,7 +279,7 @@ const Reports: React.FC = () => {
         {/* ── STATES & GALLERY GRID ───────────────────────────────────────── */}
         {error ? (
           <div className="cf-catalog-empty">
-            <div className="cf-catalog-empty-icon !bg-[#FFF0EC] !text-[#C84332]">
+            <div className="cf-catalog-empty-icon !bg-[#FFF1EC] !text-[#E84E1B]">
               <AlertCircle size={28} />
             </div>
             <h3>Belum berhasil memuat laporan</h3>
@@ -311,8 +317,15 @@ const Reports: React.FC = () => {
         ) : (
           <>
             <div className="cf-report-grid">
-              {reports?.Data.map((report) => (
-                <Link key={report.Id} to={`/reports/${report.Id}`} className="cf-report-card">
+              {reports?.Data.map((report, index) => (
+                <Link
+                  key={report.Id}
+                  to={`/reports/${report.Id}`}
+                  className={`cf-report-card grg-card-reveal ${
+                    report.Type === 'LOST' ? 'grg-tone-lost' : 'grg-tone-found'
+                  }`}
+                  style={{ '--grg-stagger': `${Math.min(index * 40, 240)}ms` } as React.CSSProperties}
+                >
                   <div className="cf-report-image">
                     <ReportMedia
                       imageUrl={report.ImageUrl}

@@ -124,7 +124,7 @@ const NotificationBell: React.FC = () => {
         {unreadCount > 0 && (
           <span
             aria-label={`${unreadCount} notifikasi belum dibaca`}
-            className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#FF785F] text-white text-[10px] font-extrabold leading-[18px] text-center shadow-sm"
+            className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#E84E1B] text-white text-[10px] font-extrabold leading-[18px] text-center shadow-sm"
           >
             {unreadCount > 99 ? '99+' : unreadCount}
           </span>
@@ -135,13 +135,13 @@ const NotificationBell: React.FC = () => {
         <div
           role="region"
           aria-label="Daftar notifikasi"
-          className="absolute right-0 mt-2 w-[320px] sm:w-[360px] max-w-[calc(100vw-24px)] rounded-2xl bg-white border border-[#152C27]/15 shadow-2xl overflow-hidden z-50"
+          className="absolute right-0 mt-2 w-[320px] sm:w-[360px] max-w-[calc(100vw-24px)] rounded-2xl bg-white border border-[#B9C5D9] shadow-2xl overflow-hidden z-50"
         >
-          <div className="flex items-center justify-between gap-2 px-4 py-3 bg-[#F6F5EF] border-b border-[#152C27]/10">
+          <div className="flex items-center justify-between gap-2 px-4 py-3 bg-[#F4F6FA] border-b border-[#D5DCE8]">
             <div className="flex items-center gap-2">
-              <strong className="text-sm font-extrabold text-[#102820]">Notifikasi</strong>
+              <strong className="text-sm font-bold text-[#111622]">Notifikasi</strong>
               {unreadCount > 0 && (
-                <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-[#102820] text-[#D8FF69]">
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#1438B8] text-white">
                   {unreadCount} baru
                 </span>
               )}
@@ -150,20 +150,20 @@ const NotificationBell: React.FC = () => {
               <button
                 type="button"
                 onClick={() => void handleMarkAllRead()}
-                className="inline-flex items-center gap-1 text-[11px] font-bold text-[#2B501C] hover:underline bg-transparent border-0 cursor-pointer"
+                className="inline-flex items-center gap-1 text-[11px] font-bold text-[#1438B8] hover:underline bg-transparent border-0 cursor-pointer"
               >
                 <CheckCheck size={13} /> Tandai semua dibaca
               </button>
             )}
           </div>
 
-          <div className="max-h-[380px] overflow-y-auto divide-y divide-[#152C27]/10">
+          <div className="max-h-[380px] overflow-y-auto divide-y divide-[#D5DCE8]">
             {loading && items.length === 0 ? (
-              <div className="p-6 flex items-center justify-center gap-2 text-xs text-[#7B8880]">
+              <div className="p-6 flex items-center justify-center gap-2 text-xs text-[#647087]">
                 <Loader2 size={15} className="animate-spin" /> Memuat notifikasi...
               </div>
             ) : items.length === 0 ? (
-              <div className="p-7 text-center text-xs text-[#7B8880]">
+              <div className="p-7 text-center text-xs text-[#647087]">
                 Belum ada notifikasi saat ini.
               </div>
             ) : (
@@ -171,7 +171,7 @@ const NotificationBell: React.FC = () => {
                 <div
                   key={item.Id}
                   className={`px-4 py-3 transition-colors ${
-                    item.IsRead ? 'bg-white' : 'bg-[#F5F9EC]'
+                    item.IsRead ? 'bg-white' : 'bg-[#EEF3FD]'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
@@ -184,17 +184,17 @@ const NotificationBell: React.FC = () => {
                         {!item.IsRead && (
                           <span
                             aria-hidden="true"
-                            className="w-2 h-2 rounded-full bg-[#FF785F] shrink-0"
+                            className="w-2 h-2 rounded-full bg-[#E84E1B] shrink-0"
                           />
                         )}
-                        <span className="text-xs font-extrabold text-[#102820] line-clamp-1">
+                        <span className="text-xs font-bold text-[#111622] line-clamp-1">
                           {item.Title}
                         </span>
                       </div>
-                      <p className="m-0 mt-1 text-xs leading-relaxed text-[#3D4E47]">
+                      <p className="m-0 mt-1 text-xs leading-relaxed text-[#4B566B]">
                         {item.Message}
                       </p>
-                      <span className="block mt-1.5 text-[10.5px] font-semibold text-[#7B8880]">
+                      <span className="block mt-1.5 text-[10.5px] font-semibold text-[#647087]">
                         {formatNotifTime(item.CreatedAt)}
                       </span>
                     </button>
@@ -204,7 +204,7 @@ const NotificationBell: React.FC = () => {
                         onClick={() => void handleMarkRead(item.Id)}
                         title="Tandai sudah dibaca"
                         aria-label={`Tandai dibaca: ${item.Title}`}
-                        className="shrink-0 w-7 h-7 rounded-lg grid place-items-center bg-white border border-[#152C27]/15 text-[#2B501C] hover:bg-[#EEF6DC] cursor-pointer"
+                        className="shrink-0 w-7 h-7 rounded-full grid place-items-center bg-white border border-[#B9C5D9] text-[#1438B8] hover:bg-[#E8EFFD] cursor-pointer"
                       >
                         <Check size={13} />
                       </button>
