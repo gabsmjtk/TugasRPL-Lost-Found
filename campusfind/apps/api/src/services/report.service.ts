@@ -1,6 +1,8 @@
 import { prisma } from '../utils/prisma';
 import { ReportType, ReportStatus } from '@campusfind/shared';
-import { BadRequestError, NotFoundError } from '../utils/errors';
+import { BadRequestError, ConflictError, NotFoundError } from '../utils/errors';
+
+export const DUPLICATE_REPORT_WINDOW_MS = 5 * 60 * 1000; // 5 menit
 
 export interface CreateReportDTO {
   Title: string;
@@ -20,6 +22,33 @@ export interface CreateReportDTO {
 }
 
 export class ReportService {
+  async assertNoRecentDuplicate(
+    reporterId: string,
+    title: string,
+    location: string,
+    type: ReportType
+  ): Promise<void> {
+    if (typeof prisma.report?.findFirst !== 'function') return;
+
+    const since = new Date(Date.now() - DUPLICATE_REPORT_WINDOW_MS);
+    const duplicate = await prisma.report.findFirst({
+      where: {
+        ReporterId: reporterId,
+        Type: type,
+        Title: { equals: title.trim(), mode: 'insensitive' },
+        Location: { equals: location.trim(), mode: 'insensitive' },
+        CreatedAt: { gte: since },
+      },
+      select: { Id: true },
+    });
+
+    if (duplicate) {
+      throw new ConflictError(
+        'Laporan yang sama baru saja Anda kirim dalam 5 menit terakhir. Periksa daftar Laporan Saya sebelum mengirim ulang.'
+      );
+    }
+  }
+
   async createReport(reporterId: string, data: CreateReportDTO) {
     if (!reporterId) {
       throw new BadRequestError('Reporter ID is required');
@@ -48,6 +77,9 @@ export class ReportService {
     if (!category) {
       throw new NotFoundError('Kategori tidak ditemukan atau tidak aktif');
     }
+
+    // Anti-spam: cegah duplikasi laporan identik (user + tipe + judul + lokasi) dalam 5 menit terakhir
+    await this.assertNoRecentDuplicate(reporterId, data.Title, data.Location, data.Type);
 
     // US-02 AC 2: Status default laporan otomatis diset menjadi PENDING
     const report = await prisma.report.create({

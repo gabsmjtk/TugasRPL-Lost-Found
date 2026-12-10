@@ -1,8 +1,15 @@
-﻿import React, { useEffect, useState } from 'react';
+﻿import React, { useEffect, useRef, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import { getImageUrl } from '../utils/imageUrl';
 import { validateImageFile } from '../utils/fileValidation';
+import {
+  clearDraft,
+  getClaimDraftKey,
+  hasNonEmptyFields,
+  loadDraft,
+  saveDraft,
+} from '../utils/draftStorage';
 import { useAuth } from '../contexts/AuthContext';
 import StatusBadge from '../components/StatusBadge';
 import ReportMedia from '../components/ReportMedia';
@@ -10,7 +17,7 @@ import {
   MapPin, Calendar, Tag, User, ArrowLeft, CheckCircle2,
   Loader2, AlertCircle, X, Phone, Send,
   ShieldCheck, Sparkles, ArrowUpRight, Pencil, Palette, Award,
-  PackageCheck, Upload
+  PackageCheck, Upload, RotateCcw
 } from 'lucide-react';
 
 interface ReportDetailData {
@@ -20,7 +27,16 @@ interface ReportDetailData {
   Brand?: string | null; Color?: string | null; ModeratorNote?: string | null;
   ReporterName: string; ReporterId: string; VerifiedAt?: string | null;
   Images: Array<{ Id: string; FileName: string; FilePath?: string; ImageUrl?: string; MimeType: string; SortOrder: number; }>;
-  SimilarReports: Array<{ Id: string; Title: string; Type: string; Status: string; Location: string; CategoryName: string; }>;
+  SimilarReports: Array<{
+    Id: string;
+    Title: string;
+    Type: string;
+    Status: string;
+    Location: string;
+    CategoryName: string;
+    MatchScore?: number;
+    MatchReasons?: string[];
+  }>;
 }
 
 const ReportDetail: React.FC = () => {
@@ -33,10 +49,13 @@ const ReportDetail: React.FC = () => {
   const [selectedImg, setSelectedImg] = useState(0);
   const [showClaimForm, setShowClaimForm] = useState(false);
   const [claimData, setClaimData] = useState({ ProofAnswer: '', OwnershipDescription: '', ContactPhone: '' });
+  const [claimDraftRestored, setClaimDraftRestored] = useState(false);
   const [claimLoading, setClaimLoading] = useState(false);
   const [claimError, setClaimError] = useState('');
   const [claimSuccess, setClaimSuccess] = useState(false);
   const [showFindingForm, setShowFindingForm] = useState(false);
+  const claimSubmittingRef = useRef(false);
+  const findingSubmittingRef = useRef(false);
   const [findingData, setFindingData] = useState({
     FoundAt: '',
     FoundLocation: '',
@@ -73,6 +92,20 @@ const ReportDetail: React.FC = () => {
     setShowFindingForm(false);
     setFindingSuccess('');
     setFindingError('');
+
+    const savedClaim = loadDraft<Record<string, string>>(getClaimDraftKey(id));
+    if (savedClaim && hasNonEmptyFields(savedClaim)) {
+      setClaimData({
+        ProofAnswer: savedClaim.ProofAnswer || '',
+        OwnershipDescription: savedClaim.OwnershipDescription || '',
+        ContactPhone: savedClaim.ContactPhone || '',
+      });
+      setClaimDraftRestored(true);
+    } else {
+      setClaimData({ ProofAnswer: '', OwnershipDescription: '', ContactPhone: '' });
+      setClaimDraftRestored(false);
+    }
+
     setLoading(true);
     api.get(`/reports/${id}`)
       .then(r => setReport(r.data))
@@ -80,18 +113,60 @@ const ReportDetail: React.FC = () => {
       .finally(() => setLoading(false));
   }, [id]);
 
+  // Autosave draft form Ajukan Klaim ke localStorage dengan debounce 400ms
+  useEffect(() => {
+    if (!id || claimSuccess) return;
+    const key = getClaimDraftKey(id);
+    const timer = window.setTimeout(() => {
+      if (hasNonEmptyFields(claimData)) {
+        saveDraft(key, claimData);
+      } else {
+        clearDraft(key);
+      }
+    }, 400);
+    return () => window.clearTimeout(timer);
+  }, [id, claimData, claimSuccess]);
+
+  // Peringatan beforeunload saat form klaim/temuan memiliki isian yang belum dikirim
+  const hasUnsavedInteraction =
+    (showClaimForm && hasNonEmptyFields(claimData) && !claimSuccess) ||
+    (showFindingForm && (hasNonEmptyFields(findingData) || Boolean(findingPhoto)) && !findingSuccess);
+
+  useEffect(() => {
+    if (!hasUnsavedInteraction) return;
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [hasUnsavedInteraction]);
+
+  const handleClearClaimDraft = () => {
+    if (id) clearDraft(getClaimDraftKey(id));
+    setClaimDraftRestored(false);
+    setClaimData({ ProofAnswer: '', OwnershipDescription: '', ContactPhone: '' });
+    setClaimError('');
+  };
+
   const handleClaim = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) { navigate('/login'); return; }
+    if (claimSubmittingRef.current) return;
+    claimSubmittingRef.current = true;
     setClaimLoading(true);
     setClaimError('');
     try {
       await api.post(`/reports/${id}/claims`, claimData);
+      if (id) clearDraft(getClaimDraftKey(id));
+      setClaimDraftRestored(false);
+      setClaimData({ ProofAnswer: '', OwnershipDescription: '', ContactPhone: '' });
       setClaimSuccess(true);
       setShowClaimForm(false);
     } catch (err: any) {
       setClaimError(err.response?.data?.Message || 'Gagal mengirim klaim');
     } finally {
+      claimSubmittingRef.current = false;
       setClaimLoading(false);
     }
   };
@@ -127,6 +202,7 @@ const ReportDetail: React.FC = () => {
     e.preventDefault();
     if (!user) { navigate('/login'); return; }
     if (!id) return;
+    if (findingSubmittingRef.current) return;
 
     if (
       !findingData.FoundAt ||
@@ -139,6 +215,7 @@ const ReportDetail: React.FC = () => {
       return;
     }
 
+    findingSubmittingRef.current = true;
     setFindingLoading(true);
     setFindingError('');
     try {
@@ -172,6 +249,7 @@ const ReportDetail: React.FC = () => {
     } catch (err: any) {
       setFindingError(err.response?.data?.Message || 'Gagal mengirim informasi penemuan');
     } finally {
+      findingSubmittingRef.current = false;
       setFindingLoading(false);
     }
   };
@@ -676,6 +754,26 @@ const ReportDetail: React.FC = () => {
                 </button>
               </div>
 
+              {claimDraftRestored && (
+                <div
+                  className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#C5D6FA] bg-[#E8EFFD] px-3 py-2 text-[11px] font-semibold text-[#102E99]"
+                  role="status"
+                >
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="rounded-full bg-[#1438B8] px-2 py-0.5 text-[10px] font-bold text-white">
+                      Draft dipulihkan
+                    </span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleClearClaimDraft}
+                    className="inline-flex items-center gap-1 rounded-md border border-[#1438B8]/25 bg-white px-2 py-0.5 text-[11px] font-bold text-[#1438B8] hover:bg-[#F4F6FA] cursor-pointer"
+                  >
+                    <RotateCcw size={11} /> Hapus draft
+                  </button>
+                </div>
+              )}
+
               {claimError && (
                 <div className="cf-auth-error mb-4">
                   <AlertCircle size={16} className="shrink-0 mt-0.5" />
@@ -741,12 +839,31 @@ const ReportDetail: React.FC = () => {
               <div className="space-y-2.5">
                 {report.SimilarReports.map(s => (
                   <Link key={s.Id} to={`/reports/${s.Id}`} className="cf-similar-item">
-                    <div className="min-w-0">
-                      <div className="text-sm font-bold text-[#111622] line-clamp-1">{s.Title}</div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="text-sm font-bold text-[#111622] line-clamp-1">{s.Title}</div>
+                        {typeof s.MatchScore === 'number' && s.MatchScore > 0 && (
+                          <span className="shrink-0 rounded-full bg-[#E8EFFD] px-2 py-0.5 text-[11px] font-extrabold text-[#1438B8]">
+                            {s.MatchScore}% cocok
+                          </span>
+                        )}
+                      </div>
                       <div className="text-xs text-[#4B566B] mt-1 flex items-center gap-1">
                         <MapPin size={12} className="shrink-0 text-[#0D8A65]" />
                         <span className="truncate">{s.Location}</span>
                       </div>
+                      {Array.isArray(s.MatchReasons) && s.MatchReasons.length > 0 && (
+                        <div className="mt-1.5 flex flex-wrap gap-1">
+                          {s.MatchReasons.slice(0, 3).map((reason) => (
+                            <span
+                              key={reason}
+                              className="rounded-full bg-[#F1F4FA] border border-[#D5DCE8] px-2 py-0.5 text-[10.5px] font-semibold text-[#4B566B]"
+                            >
+                              {reason}
+                            </span>
+                          ))}
+                        </div>
+                      )}
                     </div>
                     <ArrowUpRight size={16} className="shrink-0 text-[#647087]" />
                   </Link>

@@ -138,6 +138,9 @@ export const createReport = async (req: Request, res: Response, next: NextFuncti
     const data = createReportSchema.parse(req.body);
     const files = (req.files as Express.Multer.File[]) ?? [];
 
+    // Periksa duplikasi laporan identik dalam 5 menit terakhir sebelum upload foto ke Storage
+    await reportService.assertNoRecentDuplicate(user.Id, data.Title, data.Location, data.Type);
+
     const uploadedImages =
       files.length > 0
         ? await storageService.uploadReportImages(

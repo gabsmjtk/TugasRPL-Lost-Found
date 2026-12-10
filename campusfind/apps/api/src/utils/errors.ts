@@ -31,3 +31,15 @@ export class BadRequestError extends AppError {
     super(message, 400);
   }
 }
+
+export class ConflictError extends AppError {
+  constructor(message: string = 'Conflict') {
+    super(message, 409);
+  }
+}
+
+export class TooManyRequestsError extends AppError {
+  constructor(message: string = 'Terlalu banyak permintaan. Silakan coba lagi beberapa saat lagi.') {
+    super(message, 429);
+  }
+}
