@@ -3,6 +3,7 @@ import { prisma } from '../utils/prisma';
 import { z } from 'zod';
 import { ReportType, ReportStatus, ClaimStatus } from '@campusfind/shared';
 import { storageService } from '../services/storage.service';
+import { rankSimilarReports } from '../utils/smartMatching';
 
 async function toReportSummary(r: any) {
   const resolvedImages = r.Images
@@ -129,21 +130,29 @@ export const getReportById = async (req: Request, res: Response, next: NextFunct
       }
     }
 
-    const similar = await prisma.report.findMany({
+    const candidateReports = await prisma.report.findMany({
       where: {
-        CategoryId: report.CategoryId,
         Type: report.Type === ReportType.LOST ? ReportType.FOUND : ReportType.LOST,
         Status: { in: [ReportStatus.OPEN, ReportStatus.MATCHED] },
         Id: { not: report.Id },
       },
       include: { Category: true, Images: { take: 1 }, Reporter: true },
-      orderBy: { EventAt: 'asc' },
-      take: 3,
+      orderBy: { CreatedAt: 'desc' },
+      take: 40,
     });
+
+    const rankedSimilar = rankSimilarReports(report, candidateReports, 4);
+    const similarSummaries = await Promise.all(
+      rankedSimilar.map(async ({ report: candidate, MatchScore, MatchReasons }) => ({
+        ...(await toReportSummary(candidate)),
+        MatchScore,
+        MatchReasons,
+      }))
+    );
 
     const detail = {
       ...(await toReportSummary(report)),
-      SimilarReports: await Promise.all(similar.map(toReportSummary)),
+      SimilarReports: similarSummaries,
     };
 
     res.json(detail);

@@ -1,11 +1,18 @@
-﻿import React, { useEffect, useState } from 'react';
+﻿import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import api from '../services/api';
 import { validateImageFile } from '../utils/fileValidation';
+import {
+  CREATE_REPORT_DRAFT_KEY,
+  clearDraft,
+  hasNonEmptyFields,
+  loadDraft,
+  saveDraft,
+} from '../utils/draftStorage';
 import CampusRadarCanvas from '../components/CampusRadarCanvas';
 import {
   Upload, AlertTriangle, PackageCheck, Loader2, X,
-  CheckCircle2, ArrowLeft, ShieldCheck, Send
+  CheckCircle2, ArrowLeft, ShieldCheck, Send, RotateCcw
 } from 'lucide-react';
 
 interface Category { Id: string; Name: string; }
@@ -21,15 +28,74 @@ const CreateReport: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
+  const submittingRef = useRef(false);
+
+  const initialDraft = (() => {
+    const saved = loadDraft<Record<string, string>>(CREATE_REPORT_DRAFT_KEY);
+    if (saved && hasNonEmptyFields(saved, ['Type'])) {
+      return saved;
+    }
+    return null;
+  })();
+
+  const [draftRestored, setDraftRestored] = useState(Boolean(initialDraft));
 
   const [form, setForm] = useState({
-    Title: '', Type: defaultType, CategoryId: '', Brand: '', Color: '',
-    Description: '', Location: '', EventAt: '',
+    Title: initialDraft?.Title || '',
+    Type: initialDraft?.Type === 'FOUND' || initialDraft?.Type === 'LOST' ? initialDraft.Type : defaultType,
+    CategoryId: initialDraft?.CategoryId || '',
+    Brand: initialDraft?.Brand || '',
+    Color: initialDraft?.Color || '',
+    Description: initialDraft?.Description || '',
+    Location: initialDraft?.Location || '',
+    EventAt: initialDraft?.EventAt || '',
   });
+
+  const isFormDirty = hasNonEmptyFields(form, ['Type']) || images.length > 0;
 
   useEffect(() => {
     api.get('/categories').then(r => setCategories(r.data)).catch(() => {});
   }, []);
+
+  // Autosave draft teks ke localStorage dengan debounce 400ms
+  useEffect(() => {
+    if (success) return;
+    const timer = window.setTimeout(() => {
+      if (hasNonEmptyFields(form, ['Type'])) {
+        saveDraft(CREATE_REPORT_DRAFT_KEY, form);
+      } else {
+        clearDraft(CREATE_REPORT_DRAFT_KEY);
+      }
+    }, 400);
+    return () => window.clearTimeout(timer);
+  }, [form, success]);
+
+  // Peringatan browser saat pengguna tidak sengaja menutup/refresh tab ketika form sudah diisi
+  useEffect(() => {
+    if (!isFormDirty || success) return;
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [isFormDirty, success]);
+
+  const handleClearDraft = () => {
+    clearDraft(CREATE_REPORT_DRAFT_KEY);
+    setDraftRestored(false);
+    setForm({
+      Title: '',
+      Type: defaultType,
+      CategoryId: '',
+      Brand: '',
+      Color: '',
+      Description: '',
+      Location: '',
+      EventAt: '',
+    });
+    setError('');
+  };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     setForm(p => ({ ...p, [e.target.name]: e.target.value }));
@@ -73,6 +139,8 @@ const CreateReport: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submittingRef.current) return;
+    submittingRef.current = true;
     setError('');
     setLoading(true);
 
@@ -85,9 +153,12 @@ const CreateReport: React.FC = () => {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
 
+      clearDraft(CREATE_REPORT_DRAFT_KEY);
+      setDraftRestored(false);
       setSuccess(true);
       setTimeout(() => navigate(`/reports/${res.data.Id}`), 2000);
     } catch (err: any) {
+      submittingRef.current = false;
       setError(err.response?.data?.Message || 'Gagal membuat laporan');
     } finally {
       setLoading(false);
@@ -131,6 +202,27 @@ const CreateReport: React.FC = () => {
       </header>
 
       <div className="cf-form-card">
+        {draftRestored && (
+          <div
+            className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#C5D6FA] bg-[#E8EFFD] px-4 py-3 text-xs font-semibold text-[#102E99]"
+            role="status"
+          >
+            <span className="inline-flex items-center gap-2">
+              <span className="inline-flex items-center rounded-full bg-[#1438B8] px-2.5 py-0.5 text-[11px] font-bold text-white">
+                Draft dipulihkan
+              </span>
+              Isian teks terakhir Anda berhasil dipulihkan. Pilih ulang foto bila perlu.
+            </span>
+            <button
+              type="button"
+              onClick={handleClearDraft}
+              className="inline-flex items-center gap-1 rounded-lg border border-[#1438B8]/25 bg-white px-2.5 py-1 text-xs font-bold text-[#1438B8] hover:bg-[#F4F6FA] cursor-pointer"
+            >
+              <RotateCcw size={12} /> Hapus draft
+            </button>
+          </div>
+        )}
+
         {error && (
           <div className="cf-auth-error mb-6" role="alert">
             <AlertTriangle size={17} className="shrink-0 mt-0.5" />
