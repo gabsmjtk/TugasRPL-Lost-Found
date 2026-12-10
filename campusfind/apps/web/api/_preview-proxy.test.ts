@@ -482,4 +482,42 @@ describe('Preview Static Proxy Handler (/api/proxy-handler + _preview-proxy)', (
     expect(actRes.res.statusCode).toBe(200);
     expect(actRes.getJson().Data).toHaveLength(1);
   });
+
+  it('18. Routes integration/campus-hardening-2026-12-10 Preview to its dedicated backend', async () => {
+    const hardeningOrigin =
+      PREVIEW_BACKEND_BY_BRANCH['integration/campus-hardening-2026-12-10'];
+    expect(hardeningOrigin).toBe(
+      'https://campusfind-api-git-integration-campus-hardeni-f62d8b-ariel-f746.vercel.app'
+    );
+
+    const hardeningEnv: NodeJS.ProcessEnv = {
+      ...validPreviewEnv,
+      VERCEL_GIT_COMMIT_REF: 'integration/campus-hardening-2026-12-10',
+    };
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ Status: 'ok' }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      })
+    );
+    const req = createMockReq({
+      method: 'GET',
+      url: '/api/proxy-handler?proxyPath=health',
+      query: { proxyPath: 'health' },
+      headers: {
+        host: 'tugas-rpl-lost-found-l2cdqzkby-ariel-f746.vercel.app',
+      },
+    });
+    const mockRes = createMockRes();
+
+    await handleProxyRequest(req, mockRes.res, {
+      fetchImpl: fetchMock,
+      env: hardeningEnv,
+    });
+
+    expect(fetchMock.mock.calls[0][0]).toBe(`${hardeningOrigin}/api/health`);
+    expect(mockRes.res.statusCode).toBe(200);
+    expect(mockRes.getJson()).toEqual({ Status: 'ok' });
+  });
+
 });
