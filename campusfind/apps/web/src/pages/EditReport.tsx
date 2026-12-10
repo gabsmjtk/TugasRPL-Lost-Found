@@ -52,6 +52,7 @@ const EditReport: React.FC = () => {
   const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const previewsRef = useRef<string[]>([]);
+  const submittingRef = useRef(false);
 
   const [categories, setCategories] = useState<Category[]>([]);
   const [existingImages, setExistingImages] = useState<ExistingReportImage[]>([]);
@@ -242,11 +243,13 @@ const EditReport: React.FC = () => {
 
   const performSubmit = async () => {
     if (!id) return;
+    if (submittingRef.current) return;
     if (totalImages > MAX_REPORT_IMAGES) {
       setPhotoError('Maksimal 3 foto per laporan.');
       return;
     }
 
+    submittingRef.current = true;
     setShowRemovalConfirm(false);
     setSubmitting(true);
     setError('');
@@ -295,6 +298,7 @@ const EditReport: React.FC = () => {
 
       navigate(`/reports/${id}`);
     } catch (err: any) {
+      submittingRef.current = false;
       setError(err.response?.data?.Message || 'Gagal memperbarui laporan');
     } finally {
       setSubmitting(false);
